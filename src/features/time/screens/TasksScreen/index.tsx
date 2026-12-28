@@ -13,6 +13,7 @@ import {PrimaryText} from '../../../../ui/atoms/PrimaryText';
 import {PrimaryView} from '../../../../ui/atoms/PrimaryView';
 import {AppBar} from '../../../../ui/molecules/AppBar';
 import {ListSection} from '../../../../ui/molecules/ListSection';
+import {ReorderList} from '../../../../ui/molecules/ReorderList';
 import {SectionHeader} from '../../../../ui/molecules/SectionHeader';
 import {SegmentedControl} from '../../../../ui/molecules/SegmentedControl';
 import {useToday} from '../../../../ui/hooks/useFreshWhileFocused';
@@ -22,7 +23,6 @@ import {useThemeColors} from '../../../../ui/hooks/useThemeColors';
 import {useTimeCategories} from '../../../../ui/hooks/useTimeCategories';
 import {SPACE, gs} from '../../../../ui/globalStyles';
 import {QuickAdd} from '../../components/QuickAdd';
-import {TaskOrderList} from '../../components/TaskOrderList';
 import {TaskRow} from '../../components/TaskRow';
 import {useRunningTasks} from '../../hooks/useRunningTasks';
 import {useTaskList} from '../../hooks/useTaskList';
@@ -121,7 +121,14 @@ export const TasksScreen = () => {
             <PrimaryText token="meta" color={colors.secondaryText} style={gs.mb8}>
               {t('tasks.orderHint')}
             </PrimaryText>
-            <TaskOrderList tasks={own} onReorder={ids => logRejection(reorder(ids))} />
+            <ReorderList
+              colors={colors}
+              items={own.map(task => {
+                const category = categoryOf(task.categoryId);
+                return {id: task.id, label: task.title, icon: category?.icon || 'list-checks', color: category?.color};
+              })}
+              onReorder={ids => logRejection(reorder(ids))}
+            />
           </>
         ) : (
           <ListSection>{own.map(row)}</ListSection>

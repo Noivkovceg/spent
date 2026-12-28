@@ -1575,8 +1575,6 @@
     "order": "Change the order",
     "orderDone": "Done",
     "orderHint": "Hold a handle and drag it up or down.",
-    "moveUp": "Move up",
-    "moveDown": "Move down",
     "star": "Star this task",
     "unstar": "Take the star off",
     "stepsDone": "{{done}} of {{steps}} steps",

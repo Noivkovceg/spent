@@ -39,14 +39,3 @@ export interface TaskProgress {
   /** Time spent on it by now, in ms. */
   usedMs: number;
 }
-
-/** `list` with the item at `from` moved to `to`. */
-export const movedTo = <T>(list: readonly T[], from: number, to: number): T[] => {
-  const moved = [...list];
-  const [item] = moved.splice(from, 1);
-  if (item === undefined) {
-    return moved;
-  }
-  moved.splice(Math.max(0, Math.min(moved.length, to)), 0, item);
-  return moved;
-};

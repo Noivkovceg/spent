@@ -1,5 +1,5 @@
 /** The to-do list by day (Spent, stage 4), and a task moved within a list. */
-import {groupTasks, movedTo} from '../../../src/domain/taskGroups';
+import {groupTasks} from '../../../src/domain/taskGroups';
 import {PLAIN_TASK_PLAN, type TaskData} from '../../../src/domain/time';
 import type {IsoDay} from '../../../src/domain/types';
 
@@ -51,10 +51,4 @@ it('on the last day of a week tomorrow is still tomorrow, and the rest is later'
     week: [],
     later: ['tuesday'],
   });
-});
-
-it('moves one item, never out of the list', () => {
-  expect(movedTo(['a', 'b', 'c'], 0, 2)).toEqual(['b', 'c', 'a']);
-  expect(movedTo(['a', 'b', 'c'], 2, -5)).toEqual(['c', 'a', 'b']);
-  expect(movedTo(['a', 'b', 'c'], 7, 0)).toEqual(['a', 'b', 'c']);
 });
