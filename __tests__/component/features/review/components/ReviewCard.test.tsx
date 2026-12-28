@@ -153,6 +153,21 @@ describe('the invitation', () => {
     expect(invitation()).toBeNull();
   });
 
+  it('leaves no room for the look back on a week; once it is finished, that comes', async () => {
+    await pay('Taxi', 10);
+    // Sunday, the first day of a week and the last but one of the month.
+    await showOn('2026-11-29');
+    expect(invitation()).toBeOnTheScreen();
+    expect(screen.queryByTestId('week-look-back')).toBeNull();
+    await createExpense(seed.userId, 'Lunch', 12, '', seed.snacks, '2026-11-24T12:00:00');
+    await act(async () => {
+      await updateMonthReview(seed.userId, '2026-11', {finishedAt: at('2026-11-29', '09:00')});
+    });
+    await settle();
+    expect(invitation()).toBeNull();
+    expect(screen.getByTestId('week-look-back')).toBeOnTheScreen();
+  });
+
   it('does not come for a month with hardly anything in it', async () => {
     await pay('Taxi', 1);
     await showOn('2026-12-01');

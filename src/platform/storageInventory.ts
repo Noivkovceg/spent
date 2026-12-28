@@ -80,6 +80,8 @@ export const CLEARED_PREFIXES: readonly string[] = [
   'widgetMergedCategories',
   // The habits turned down for a quiet time, by habit id (Spent): a wipe deletes the habits.
   'quietTimesDismissed',
+  // The week whose look back was put away (Spent): it was about records a wipe deletes.
+  'weekLookBackHidden',
 ];
 
 /** Removes every key not in KEPT_KEYS, and every preference reads storage again; returns the removed keys (for tests and Diagnostics). */

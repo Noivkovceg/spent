@@ -2,7 +2,11 @@ import React from 'react';
 import {StyleSheet, View} from 'react-native';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {HomeScreen} from '../features/spending/screens/HomeScreen';
-import {createBottomTabNavigator, type BottomTabBarProps} from '@react-navigation/bottom-tabs';
+import {
+  createBottomTabNavigator,
+  type BottomTabBarProps,
+  type BottomTabScreenProps,
+} from '@react-navigation/bottom-tabs';
 import type {HomeStackParamList, TabParamList} from './types';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {ReportsScreen} from '../features/reports/screens/ReportsScreen';
@@ -60,9 +64,9 @@ const Stack = createNativeStackNavigator<HomeStackParamList>();
 const Tab = createBottomTabNavigator<TabParamList>();
 
 /** Reports, with Trends as its second body for Pro (RP7); a free user's Reports never holds it (L8). */
-const ReportsTab = () => {
+const ReportsTab = ({route}: BottomTabScreenProps<TabParamList, 'ReportsScreen'>) => {
   const trends = useProFeature('trends');
-  return <ReportsScreen trendsBody={trends ? PRO_TRENDS_BODY : undefined} timeBody={TimeBody} />;
+  return <ReportsScreen trendsBody={trends ? PRO_TRENDS_BODY : undefined} timeBody={TimeBody} params={route.params} />;
 };
 
 /** The tab the timer lives on: it needs no strip to say one is running. */

@@ -38,7 +38,8 @@ const on = async (day: string) => {
   jest.setSystemTime(at(day, '09:00'));
   const {result, unmount} = await renderHookInApp(useReviewCard);
   await settle();
-  const {invitation, daysLeft, previous} = result.current;
+  const {invitation, uninvited, daysLeft, previous} = result.current;
+  expect(uninvited).toBe(invitation === null);
   await unmount();
   return {due: invitation?.month ?? null, goalsFor: invitation?.next.start ?? null, daysLeft, previous};
 };
