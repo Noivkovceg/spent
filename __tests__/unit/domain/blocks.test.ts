@@ -79,6 +79,17 @@ it('what was said about a day replaces the schedule there, and only there', () =
   expect(read([rule('Lunch', 13, 14)], [block('Dentist', MON, '12:00', '15:00')])).toEqual(['Dentist 12:00-15:00']);
 });
 
+it('lunch planned inside work still cuts it when only the hours of work were corrected', () => {
+  const rules = [rule('Work', 9, 18), rule('Lunch', 13, 14)];
+  const long = block('Work', MON, '09:20', '19:00', {ruleId: 'Work'});
+  expect(read(rules, [long])).toEqual(['Work 09:20-13:00', 'Lunch 13:00-14:00', 'Work 14:00-19:00']);
+  // Work over at noon: there was no lunch in it, and it is where it was planned.
+  expect(read(rules, [{...long, endAt: at(MON, '12:00')}])).toEqual(['Work 09:20-12:00', 'Lunch 13:00-14:00']);
+  // One that only touched work's end is not a break in it.
+  const commute = [rule('Work', 9, 18), rule('Commute', 18, 19)];
+  expect(read(commute, [long])).toEqual(['Work 09:20-19:00']);
+});
+
 it('says which block holds at a moment: its start is in it, its end is not', () => {
   const placed = placeBlocks([rule('Commute', 8, 9), rule('Work', 9, 18)], [], [MON]);
   expect(blockAt(placed, at(MON, '08:59'))?.title).toBe('Commute');
