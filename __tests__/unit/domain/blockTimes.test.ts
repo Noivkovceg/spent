@@ -18,12 +18,14 @@ const rule = (title: string, startMinute: number, endMinute: number): BlockRuleD
   untilDay: null,
 });
 
-it('a start is the nearest one to what was there: sleep from half past midnight is the night after', () => {
+it('a start is on its day, or in the night beside it when that is what it must mean', () => {
   const planned = at(DAY, '23:00');
   expect(startNear(DAY, 30, planned)).toBe(at('2026-10-06', '00:30'));
   expect(startNear(DAY, 22 * 60, planned)).toBe(at(DAY, '22:00'));
   expect(startNear(DAY, 23 * 60 + 50, at(DAY, '00:10'))).toBe(at('2026-10-04', '23:50'));
   expect(startNear(DAY, 9 * 60, at(DAY, '09:00'))).toBe(at(DAY, '09:00'));
+  // A morning's block moved to the evening stays on its day.
+  expect(startNear(DAY, 21 * 60 + 30, at(DAY, '09:00'))).toBe(at(DAY, '21:30'));
 });
 
 it('an end is the first such time after the start, at most a day later', () => {

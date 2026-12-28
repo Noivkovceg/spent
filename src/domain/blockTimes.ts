@@ -1,5 +1,6 @@
 import {momentOfMinute, type PlacedBlock} from './blocks';
 import {shiftIsoDay} from './dates';
+import {HOUR_MS} from './time';
 import type {IsoDay} from './types';
 
 /**
@@ -7,11 +8,17 @@ import type {IsoDay} from './types';
  * is the night after `day`, "woke at seven" the morning after that.
  */
 
-/** The moment nearest to `near` at which the clock shows `minute`, on `day` or the day before or after. */
-export const startNear = (day: IsoDay, minute: number, near: number): number =>
-  [-1, 0, 1]
-    .map(delta => momentOfMinute(shiftIsoDay(day, delta), minute))
-    .reduce((best, moment) => (Math.abs(moment - near) < Math.abs(best - near) ? moment : best));
+/** Further than this from the time it was planned for, a clock time is meant for the night beside `day`. */
+const OTHER_NIGHT = 16 * HOUR_MS;
+
+/**
+ * The moment the clock shows `minute` on `day`; on the day after or before it when that is what a start
+ * planned for `near` must mean: half past midnight for a night planned from eleven.
+ */
+export const startNear = (day: IsoDay, minute: number, near: number): number => {
+  const own = momentOfMinute(day, minute);
+  return Math.abs(own - near) <= OTHER_NIGHT ? own : momentOfMinute(shiftIsoDay(day, own < near ? 1 : -1), minute);
+};
 
 /** The first moment after `startAt` at which the clock shows `minute`: at most a day later. */
 export const endAfter = (startAt: number, minute: number): number => {

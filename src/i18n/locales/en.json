@@ -1638,6 +1638,8 @@
     "moneySpoken": "{{title}}, {{amount}} at {{time}}",
     "moneySpokenMany_one": "{{count}} payment around {{time}}, {{amount}}",
     "moneySpokenMany_other": "{{count}} payments around {{time}}, {{amount}} together",
+    "toDo_one": "{{count}} task to do",
+    "toDo_other": "{{count}} tasks to do",
     "timelessMoney_one": "{{count}} payment with no time",
     "timelessMoney_other": "{{count}} payments with no time",
     "freeFor": "Free for {{length}}",

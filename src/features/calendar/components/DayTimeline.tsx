@@ -16,13 +16,11 @@ import {SPACE} from '../../../ui/globalStyles';
 import type {CalendarDay} from '../../../domain/calendarDay';
 import {cardNear, heightOf, hourMarks, momentAt, openingMoment, topOf, type TimeScale} from '../../../domain/dayLayout';
 import {phoneUses24HourClock, formatDisplayDate} from '../../../platform/dateFormat';
+import type {TappedSide} from '../hooks/useAddMenu';
 import {useDayLayout, useTimeScale} from '../hooks/useDayLayout';
 import {AIR, EDGE, GUTTER, LANE, LANE_NARROW, timelineScale} from '../timelineLook';
 import {NowLine} from './NowLine';
 import {TimelineTrack, type TrackActions} from './TimelineTrack';
-
-/** Which side of the comparison was tapped; null while there is only one. */
-export type TappedSide = 'plan' | 'real' | null;
 
 interface DayTimelineProps extends TrackActions {
   picture: CalendarDay;
@@ -163,6 +161,7 @@ export const DayTimeline: React.FC<DayTimelineProps> = ({
             lane={lane}
             scale={words}
             scrolled={scrolled}
+            narrow
           />
         ) : null}
         <TimelineTrack
@@ -173,6 +172,7 @@ export const DayTimeline: React.FC<DayTimelineProps> = ({
           lane={lane}
           scale={words}
           scrolled={scrolled}
+          narrow={plan !== null}
         />
         {idea ? (
           <View

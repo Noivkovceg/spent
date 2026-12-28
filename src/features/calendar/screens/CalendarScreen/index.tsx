@@ -13,9 +13,13 @@ import {useFabScroll} from '../../../../ui/hooks/useFabScroll';
 import {useThemeColors} from '../../../../ui/hooks/useThemeColors';
 import {SPACE, gs} from '../../../../ui/globalStyles';
 import {lastDayOf} from '../../../../domain/period';
+import {logRejection} from '../../../../platform/errorLog';
 import {navigate} from '../../../../platform/navigationUtils';
 import {CalendarTitle} from '../../components/CalendarTitle';
 import {DayView} from '../../components/DayView';
+import {MonthView} from '../../components/MonthView';
+import {WeekView} from '../../components/WeekView';
+import {useAddMenu} from '../../hooks/useAddMenu';
 import {useCalendarRows} from '../../hooks/useCalendarRows';
 import {useCalendarView, type CalendarSpan} from '../../hooks/useCalendarView';
 
@@ -31,12 +35,22 @@ export const CalendarScreen = () => {
   const colors = useThemeColors();
   const view = useCalendarView();
   const {span, day, today, period} = view;
-  const rows = useCalendarRows(period.start, lastDayOf(period), AHEAD);
+  const rows = useCalendarRows(period.start, lastDayOf(period), span === 'day' ? AHEAD : 0);
   const fabScroll = useFabScroll();
   const barSpace = useBottomBarSpace();
   const {fabLift} = useUndo();
   const [compare, setCompare] = useState(false);
-  const add = useCallback(() => undefined, []);
+  const openAddMenu = useAddMenu(day);
+  const add = useCallback(() => logRejection(openAddMenu(null)), [openAddMenu]);
+
+  const page = {
+    period,
+    today,
+    rows,
+    onOpenDay: view.openDay,
+    onScroll: fabScroll.onScroll,
+    scrollEventThrottle: fabScroll.scrollEventThrottle,
+  };
 
   return (
     <>
@@ -78,7 +92,11 @@ export const CalendarScreen = () => {
             onScroll={fabScroll.onScroll}
             scrollEventThrottle={fabScroll.scrollEventThrottle}
           />
-        ) : null}
+        ) : span === 'week' ? (
+          <WeekView key={period.start} {...page} />
+        ) : (
+          <MonthView key={period.start} {...page} />
+        )}
       </PrimaryView>
       {view.holdsToday ? null : (
         <View pointerEvents="box-none" style={[styles.today, {bottom: barSpace + 22 + fabLift}]}>

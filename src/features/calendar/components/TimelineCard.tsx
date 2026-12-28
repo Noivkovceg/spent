@@ -4,6 +4,7 @@ import {Icon} from '../../../ui/atoms/Icons';
 import {PrimaryText} from '../../../ui/atoms/PrimaryText';
 import {useThemeColors} from '../../../ui/hooks/useThemeColors';
 import {useTheme} from '../../../ui/context/ThemeContext';
+import {hexToRgba} from '../../../ui/colorUtils';
 import {RADIUS} from '../../../ui/globalStyles';
 import {TYPE} from '../../../ui/typeScale';
 
@@ -42,10 +43,13 @@ interface TimelineCardProps {
 
 const BAR = 4;
 const PAD = 7;
-/** A card as narrow as this names itself and no more. */
+/** Under its name a card this narrow says how long it was, a wider one from when to when, and past that both. */
 const NARROW = 92;
+const WIDE = 150;
 /** A glyph beside the name needs a card this wide. */
-const ROOMY = 150;
+const ROOMY = 170;
+/** A card on another one is tinted with its own colour, or white would lie on white. */
+const RAISED_TINT = 0.16;
 
 /** Something done, or planned, where it stands on the day's time line. */
 export const TimelineCard: React.FC<TimelineCardProps> = React.memo(
@@ -119,10 +123,10 @@ export const TimelineCard: React.FC<TimelineCardProps> = React.memo(
             numberOfLines={1}
             maxFontSizeMultiplier={scale}
             style={styles.times}>
-            {narrow ? length : `${times} · ${length}`}
+            {narrow ? length : wordsWidth < WIDE ? times : `${times} · ${length}`}
           </PrimaryText>
         ) : narrow ? null : (
-          <PrimaryText token="micro" variant="number" color={quiet} numberOfLines={1} maxFontSizeMultiplier={scale}>
+          <PrimaryText token="micro" variant="number" color={quiet} maxFontSizeMultiplier={scale}>
             {length}
           </PrimaryText>
         )}
@@ -150,6 +154,9 @@ export const TimelineCard: React.FC<TimelineCardProps> = React.memo(
             fromBefore && styles.flatTop,
             goesOn && styles.flatFoot,
           ]}>
+          {raised && !outlined && !running ? (
+            <View style={[StyleSheet.absoluteFill, {backgroundColor: hexToRgba(color, RAISED_TINT)}]} />
+          ) : null}
           {outlined || running ? null : <View style={[styles.bar, {backgroundColor: color}]} />}
           <View
             style={[

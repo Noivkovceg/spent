@@ -2,6 +2,7 @@ import React, {useMemo} from 'react';
 import {Pressable, StyleSheet} from 'react-native';
 import type {SharedValue} from 'react-native-reanimated';
 import {useTranslation} from 'react-i18next';
+import {Icon} from '../../../ui/atoms/Icons';
 import {PrimaryText} from '../../../ui/atoms/PrimaryText';
 import {useFormatAmount} from '../../../ui/hooks/useFormatAmount';
 import {useFormatDuration} from '../../../ui/hooks/useFormatDuration';
@@ -28,12 +29,15 @@ interface TimelineTrackProps extends TrackLayout, TrackActions {
   lane: number;
   scale: number;
   scrolled: SharedValue<number>;
+  /** Half the width (the comparison): money on a card is a glyph, and the card keeps its words. */
+  narrow: boolean;
 }
 
 /** A mark's height; it is tapped in a box of 48. */
 const MARK = 22;
 /** Words of a card beside a mark end before it. */
 const MARK_ROOM = 66;
+const GLYPH_ROOM = 24;
 const MARK_SLOP = {top: 13, bottom: 13, left: 10, right: 10};
 
 const clock = (moment: number): string => formatDisplayDate(new Date(moment), 'time');
@@ -52,7 +56,7 @@ const lookOf = (thing: CalendarThing): CardLook =>
  * side with money ends where the line does.
  */
 export const TimelineTrack: React.FC<TimelineTrackProps> = React.memo(
-  ({bands, cards, marks, left, width, lane, scale, scrolled, onOpenThing, onOpenBlock, onOpenMoney}) => {
+  ({bands, cards, marks, left, width, lane, scale, scrolled, narrow, onOpenThing, onOpenBlock, onOpenMoney}) => {
     const {t} = useTranslation();
     const colors = useThemeColors();
     const categoryOf = useTimeCategories();
@@ -69,8 +73,8 @@ export const TimelineTrack: React.FC<TimelineTrackProps> = React.memo(
 
     return (
       <>
-        {bands.map(({about, top, height, fromBefore, goesOn}) => {
-          const length = formatDuration(about.wholeEnd - about.wholeStart);
+        {bands.map(({about, top, height, fromBefore, goesOn, length: ms}) => {
+          const length = formatDuration(ms);
           return (
             <BlockBand
               key={about.key}
@@ -110,7 +114,8 @@ export const TimelineTrack: React.FC<TimelineTrackProps> = React.memo(
           const cardLeft = left + strip + share * room;
           const cardWidth = width - AIR - (cardLeft - left);
           const right = words.right * room - share * room;
-          const money = words.right === 1 && besideMoney(top + words.top, words.height) ? MARK_ROOM : 0;
+          const money =
+            words.right === 1 && besideMoney(top + words.top, words.height) ? (narrow ? GLYPH_ROOM : MARK_ROOM) : 0;
           return (
             <TimelineCard
               key={about.key}
@@ -147,6 +152,9 @@ export const TimelineTrack: React.FC<TimelineTrackProps> = React.memo(
         {marks.map(mark => {
           const [first] = mark.rows;
           const amount = formatAmount(mark.amount);
+          const glyph =
+            narrow &&
+            cards.some(card => mark.top + MARK / 2 > card.top && mark.top - MARK / 2 < card.top + card.height);
           return (
             <Pressable
               key={mark.key}
@@ -165,19 +173,22 @@ export const TimelineTrack: React.FC<TimelineTrackProps> = React.memo(
                   top: mark.top - MARK / 2,
                   right: AIR + 4,
                   backgroundColor: colors.accentSoft,
-                  borderColor: colors.primaryBackground,
                 },
                 pressed && styles.pressed,
               ]}>
-              <PrimaryText
-                token="micro"
-                weight="semibold"
-                variant="number"
-                color={colors.onAccentSoft}
-                numberOfLines={1}
-                maxFontSizeMultiplier={1.3}>
-                {amount}
-              </PrimaryText>
+              {glyph ? (
+                <Icon name="wallet" size={12} color={colors.onAccentSoft} />
+              ) : (
+                <PrimaryText
+                  token="micro"
+                  weight="semibold"
+                  variant="number"
+                  color={colors.onAccentSoft}
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={1.3}>
+                  {amount}
+                </PrimaryText>
+              )}
             </Pressable>
           );
         })}
@@ -190,7 +201,7 @@ const styles = StyleSheet.create({
   mark: {
     position: 'absolute',
     minHeight: MARK,
-    paddingHorizontal: 7,
+    paddingHorizontal: 6,
     borderRadius: RADIUS.full,
     justifyContent: 'center',
     maxWidth: 110,

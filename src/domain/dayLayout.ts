@@ -64,13 +64,24 @@ const standingOf = (span: Span, scale: TimeScale, least: number): Standing | nul
   };
 };
 
-export type LaidBand<T> = Standing & {about: T};
+export type LaidBand<T> = Standing & {
+  about: T;
+  /** How long the whole block is, both sides of midnight, without what cuts into it (lunch in work). */
+  length: number;
+};
 
 /** The time blocks as bands. They never overlap (placeBlocks), so each only needs its place. */
-export const layOutBands = <T extends Span>(blocks: readonly T[], scale: TimeScale): LaidBand<T>[] =>
+export const layOutBands = <T extends Span & {wholeStart: number; wholeEnd: number}>(
+  blocks: readonly T[],
+  scale: TimeScale,
+): LaidBand<T>[] =>
   blocks.flatMap(about => {
     const standing = standingOf(about, scale, 0);
-    return standing ? [{...standing, about}] : [];
+    const whole = {start: about.wholeStart, end: about.wholeEnd};
+    // Another piece of the same block is no cut in it.
+    const cuts = blocks.filter(other => other.wholeStart !== whole.start || other.wholeEnd !== whole.end);
+    const cut = cuts.reduce((sum, other) => sum + overlapMs(other, whole), 0);
+    return standing ? [{...standing, about, length: whole.end - whole.start - cut}] : [];
   });
 
 /** A card on the line: something done, or something planned. */
