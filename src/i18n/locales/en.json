@@ -1302,7 +1302,7 @@
     "keepLabel": "Keep a copy for each of the last",
     "keepDays_one": "{{count}} day",
     "keepDays_other": "{{count}} days",
-    "keepHint": "Older backups are deleted by zero. Other files in the folder are never touched.",
+    "keepHint": "Older backups are deleted by Spent. Other files in the folder are never touched.",
     "changePassphraseTitle": "New passphrase",
     "changePassphraseHint": "New backups use the new passphrase. Backups already in the folder still open only with the old one.",
     "save": "Save",
