@@ -34,8 +34,8 @@ it('counts a night whole on the day it began, with what was timed and paid after
   await waitFor(() => expect(result.current).not.toBeNull());
   expect(result.current?.map(total => [total.title, total.ms / HOUR_MS, total.namedMs / HOUR_MS, total.spent])).toEqual(
     [
-      ['Sleep', 8, 1, 90],
       ['Work', 8, 0, 0],
+      ['Sleep', 8, 1, 90],
       ['Commute', 1, 0, 0],
       ['Lunch', 1, 0, 0],
     ],
