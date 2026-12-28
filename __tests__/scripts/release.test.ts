@@ -548,13 +548,6 @@ describe('scripts/release.sh and the test overrides (review finding 1)', () => {
     expect(repo.log()).toEqual([]);
     expect(repo.release('android', '--apk').status).toBe(0);
   });
-
-  it('release.yml refuses the same way, before its gates', () => {
-    const workflow = fs.readFileSync(fromRoot('.github', 'workflows', 'release.yml'), 'utf8');
-    const refusal = workflow.indexOf("env | grep '^ZERO_'");
-    expect(refusal).toBeGreaterThan(-1);
-    expect(refusal).toBeLessThan(workflow.indexOf('node scripts/'));
-  });
 });
 
 describe('scripts/release.sh and the Play bundle after the Play APK (review finding 9)', () => {

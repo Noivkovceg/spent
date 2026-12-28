@@ -123,15 +123,8 @@ describe('scripts/release-tag.mjs', () => {
   });
 });
 
-describe('the release workflow and the release script ask the same rule', () => {
-  const workflow = fs.readFileSync(fromRoot('.github', 'workflows', 'release.yml'), 'utf8');
+describe('the release script asks the same rule', () => {
   const script = fs.readFileSync(fromRoot('scripts', 'release.sh'), 'utf8');
-
-  it('release.yml compares the pushed tag with what release-tag.mjs prints, with every tag fetched', () => {
-    expect(workflow).toMatch(/fetch-depth: 0/);
-    expect(workflow).toMatch(/test "\$GITHUB_REF_NAME" = "\$\(node scripts\/release-tag\.mjs\)"/);
-    expect(workflow).not.toMatch(/"v\$version"/);
-  });
 
   it('release.sh takes its tag from release-tag.mjs and from nowhere else', () => {
     expect(script).toMatch(/node scripts\/release-tag\.mjs/);

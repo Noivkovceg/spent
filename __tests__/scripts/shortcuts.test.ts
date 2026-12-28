@@ -21,7 +21,7 @@ const targetsOf = (sourceSet: string): string[] => {
 };
 
 it('reads the ids from build.gradle', () => {
-  expect(applicationId).toBe('com.anotherwhy.zero');
+  expect(applicationId).toBe('io.github.noivkovceg.spent');
   expect(qaSuffix).toBe('.qa');
 });
 
@@ -57,7 +57,7 @@ describe('build-variant.sh', () => {
       'export const isPro = (state: EntitlementState): boolean => PRO_STATES.includes(state);\n',
     );
     put('android/app/build.gradle', `applicationId "${applicationId ?? ''}"\ndef qaIdSuffix = ".qa"\n`);
-    put('android/app/src/qa/res/values/strings.xml', '<string name="app_name">zero QA</string>\n');
+    put('android/app/src/qa/res/values/strings.xml', '<string name="app_name">Spent test</string>\n');
     put('android/app/src/qa/res/xml/shortcuts.xml', realShortcuts);
     // The stub build keeps the shortcuts it saw, then makes an APK (or fails, as a real build can).
     put(

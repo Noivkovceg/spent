@@ -138,7 +138,7 @@ if os.environ['PLATFORM'] == 'android':
     gradle = open(target('android/app/build.gradle')).read()
     app_id = re.search(r'applicationId "([^"]+)"', gradle).group(1)
     swap('android/app/build.gradle', 'def qaIdSuffix = ".qa"', 'def qaIdSuffix = "%s"' % suffix)
-    swap('android/app/src/qa/res/values/strings.xml', '>zero QA<', '>%s<' % label)
+    swap('android/app/src/qa/res/values/strings.xml', '>Spent test<', '>%s<' % label)
     # The QA copy of the static launcher shortcuts names its package literally
     # (manual-2026-12 F30), so it is pointed at the variant's id too.
     path = target('android/app/src/qa/res/xml/shortcuts.xml')
