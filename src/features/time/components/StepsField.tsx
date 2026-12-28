@@ -6,7 +6,7 @@ import {IconButton} from '../../../ui/atoms/IconButton';
 import {PrimaryText} from '../../../ui/atoms/PrimaryText';
 import {useThemeColors} from '../../../ui/hooks/useThemeColors';
 import {MIN_TOUCH, SPACE, gs} from '../../../ui/globalStyles';
-import {Tick} from './Tick';
+import {Tick} from '../../../ui/atoms/Tick';
 
 interface Step {
   id: string;

@@ -1,5 +1,5 @@
 import {blockAt, placeBlocks, type BlockData, type BlockRuleData, type PlacedBlock} from './blocks';
-import {goalWeeks, weeksOver, windowOf} from './goalProgress';
+import {askedDays, goalWeeks, weeksOver, windowOf} from './goalProgress';
 import type {MonthGoalData, TimeGoalData} from './goals';
 import {keptShare, type Bound, type HabitData, type HabitEntryData} from './habits';
 import {parseDate, shiftIsoDay, toDayKey} from './dates';
@@ -125,6 +125,7 @@ export type Finding =
       ms: number;
       beforeMs: number;
     }
+  | {kind: 'longest'; title: string; categoryId: string | null; ms: number; percent: number}
   | {kind: 'timeCategory'; change: 'more' | 'less'; categoryId: string; ms: number; beforeMs: number}
   | {kind: 'unnamed'; title: string; plannedMs: number; namedMs: number}
   | {
@@ -170,6 +171,7 @@ export const areaOf = (finding: Finding): 'money' | 'time' | 'habits' => {
     case 'during':
       return 'money';
     case 'activity':
+    case 'longest':
     case 'timeCategory':
     case 'unnamed':
     case 'plans':
@@ -324,24 +326,29 @@ const newestOf = (payments: readonly ReviewPayment[]): ReviewPayment | undefined
     undefined,
   );
 
-const moneyFindings = (
-  rows: ReviewRows,
-  {month, before, now}: ReviewMonths,
-  blocks: readonly PlacedBlock[],
-): Weighed[] => {
+/** The money rows of the month and of the one before, and whether that one was recorded well enough to compare with. */
+const moneyOf = (rows: ReviewRows, {month, before}: ReviewMonths) => {
   const within = <T extends {date: string}>(list: readonly T[], period: Period): T[] =>
     list.filter(row => periodHas(period, toDayKey(row.date)));
-  const payments = within(rows.payments, month);
-  const refunds = within(rows.refunds, month);
+  const paymentsBefore = within(rows.payments, before);
+  return {
+    payments: within(rows.payments, month),
+    refunds: within(rows.refunds, month),
+    paymentsBefore,
+    refundsBefore: within(rows.refunds, before),
+    comparable:
+      paymentsBefore.length >= LEAST_PAYMENTS &&
+      paymentsBefore.some(payment => dayNumberIn(before, toDayKey(payment.date)) <= BEGAN_BY_DAY),
+  };
+};
+
+const moneyFindings = (rows: ReviewRows, months: ReviewMonths, blocks: readonly PlacedBlock[]): Weighed[] => {
+  const {month, now} = months;
+  const {payments, refunds, paymentsBefore, refundsBefore, comparable} = moneyOf(rows, months);
   const total = netSpent(payments, refunds);
   if (payments.length < LEAST_PAYMENTS || total <= 0) {
     return [];
   }
-  const paymentsBefore = within(rows.payments, before);
-  const refundsBefore = within(rows.refunds, before);
-  const comparable =
-    paymentsBefore.length >= LEAST_PAYMENTS &&
-    paymentsBefore.some(payment => dayNumberIn(before, toDayKey(payment.date)) <= BEGAN_BY_DAY);
   const placesOf = placesIn(rows.entries, blocks);
   const found: Weighed[] = [];
 
@@ -558,7 +565,7 @@ const moneyFindings = (
       });
       const spent = netSpent(inside, []);
       const share = spent / netSpent(chosen, []);
-      if (inside.length >= 5 && share >= 0.45 && Math.max(...inside.map(p => p.amount)) <= 0.5 * spent) {
+      if (inside.length >= 5 && share >= MOST && Math.max(...inside.map(p => p.amount)) <= 0.5 * spent) {
         found.push({
           finding: {
             kind: 'hours',
@@ -617,21 +624,26 @@ const coveredWithin = (spans: readonly Span[], window: Span): number =>
       .map(span => ({start: Math.max(span.start, window.start), end: Math.min(span.end, window.end)})),
   );
 
-const timeFindings = (
-  rows: ReviewRows,
-  {month, before, now, weekOffset}: ReviewMonths,
-  blocks: readonly PlacedBlock[],
-): Weighed[] => {
+/** The time recorded in the month and in the one before, and whether that one was recorded well enough to compare with. */
+const timeOf = (rows: ReviewRows, {month, before, now}: ReviewMonths) => {
+  const spans = rows.entries.map(entry => spanOf(entry, now));
+  const recordedBefore = coveredWithin(spans, windowOf(before));
+  const began = rows.entries.reduce((first, entry) => Math.min(first, entry.startAt), Infinity);
+  return {
+    recorded: coveredWithin(spans, windowOf(month)),
+    recordedBefore,
+    comparable: recordedBefore >= LEAST_TIME && began < daySpan(shiftIsoDay(before.start, BEGAN_BY_DAY)).start,
+  };
+};
+
+const timeFindings = (rows: ReviewRows, months: ReviewMonths, blocks: readonly PlacedBlock[]): Weighed[] => {
+  const {month, before, now, weekOffset} = months;
   const found: Weighed[] = [];
   const window = windowOf(month);
   const windowBefore = windowOf(before);
-  const spans = rows.entries.map(entry => spanOf(entry, now));
-  const recorded = coveredWithin(spans, window);
-  const recordedBefore = coveredWithin(spans, windowBefore);
+  const {recorded, comparable} = timeOf(rows, months);
 
   if (recorded >= LEAST_TIME) {
-    const began = Math.min(...rows.entries.map(entry => entry.startAt));
-    const comparable = recordedBefore >= LEAST_TIME && began < daySpan(shiftIsoDay(before.start, BEGAN_BY_DAY)).start;
     const changesOf = (keyOf: (entry: TimeEntryData) => string) => {
       const here = new Map(totalsBy(rows.entries, keyOf, window, now).map(total => [total.key, total.ms]));
       const there = new Map(totalsBy(rows.entries, keyOf, windowBefore, now).map(total => [total.key, total.ms]));
@@ -684,6 +696,23 @@ const timeFindings = (
             weight: (0.7 * Math.abs(change)) / recorded,
           });
         });
+    } else {
+      // With nothing to compare with, what took the most time is the first thing to know.
+      const totals = totalsBy(rows.entries, entry => titleKey(entry.title), window, now).filter(({key}) => key !== '');
+      const top = topOf(new Map(totals.map(({key, ms}): [string, number] => [key, ms])));
+      const named = rows.entries.filter(entry => titleKey(entry.title) === top?.key).pop();
+      if (top && named && totals.length > 1) {
+        found.push({
+          finding: {
+            kind: 'longest',
+            title: named.title.trim(),
+            categoryId: named.categoryId,
+            ms: top.total,
+            percent: Math.min(100, Math.round((100 * top.total) / recorded)),
+          },
+          weight: 0.3 * Math.min(1, top.total / recorded) + 0.05,
+        });
+      }
     }
 
     // Blocks with time in them that nobody has named.
@@ -776,21 +805,14 @@ const timeFindings = (
   return found;
 };
 
-const habitFindings = (rows: ReviewRows, {month, before, now}: ReviewMonths): Weighed[] => {
+/** How much of each habit was kept in the month, and in the one before; those with too few days are left out. */
+const habitsKept = (rows: ReviewRows, {month, before, now}: ReviewMonths) => {
   const today = toDayKey(new Date(now));
   const byHabit = groupBy(rows.habitEntries, entry => entry.habitId);
-  const kept = rows.habits.flatMap(habit => {
+  return rows.habits.flatMap(habit => {
     const entries = byHabit.get(habit.id) ?? [];
-    const first = entries.reduce<string | null>(
-      (day, entry) => (day === null || entry.day < day ? entry.day : day),
-      null,
-    );
-    if (first === null) {
-      return [];
-    }
-    // A habit begun on the 20th is not asked about the days before it.
     const share = (period: Period): number | null => {
-      const days = daysOf(period).filter(day => day >= first && day <= today);
+      const days = askedDays(entries, period, today);
       return days.length < 14 ? null : keptShare(habit, entries, days);
     };
     const here = share(month);
@@ -799,6 +821,10 @@ const habitFindings = (rows: ReviewRows, {month, before, now}: ReviewMonths): We
       ? []
       : [{habit, percent: Math.round(100 * here), before: there === null ? null : Math.round(100 * there)}];
   });
+};
+
+const habitFindings = (rows: ReviewRows, months: ReviewMonths): Weighed[] => {
+  const kept = habitsKept(rows, months);
   const ranked = [...kept].sort((a, b) => b.percent - a.percent);
   const [best, second] = ranked;
   const worst = ranked[ranked.length - 1];
@@ -832,6 +858,29 @@ const habitFindings = (rows: ReviewRows, {month, before, now}: ReviewMonths): We
       ? [about(worst, 'least', 0.1 + 0.25 * (1 - worst.percent / 100))]
       : []),
   ];
+};
+
+/** The three figures over a review. A figure is null when it was not recorded, or there is nothing to compare with. */
+export interface MonthTotals {
+  spent: number | null;
+  spentBefore: number | null;
+  ms: number | null;
+  msBefore: number | null;
+  /** The habits' own shares, averaged. */
+  habitPercent: number | null;
+}
+
+export const monthTotals = (rows: ReviewRows, months: ReviewMonths): MonthTotals => {
+  const money = moneyOf(rows, months);
+  const time = timeOf(rows, months);
+  const habits = habitsKept(rows, months);
+  return {
+    spent: money.payments.length === 0 ? null : netSpent(money.payments, money.refunds),
+    spentBefore: money.comparable ? netSpent(money.paymentsBefore, money.refundsBefore) : null,
+    ms: time.recorded === 0 ? null : time.recorded,
+    msBefore: time.comparable ? time.recordedBefore : null,
+    habitPercent: habits.length === 0 ? null : Math.round(sumBy(habits, habit => habit.percent) / habits.length),
+  };
 };
 
 /** The most a review says: more would be a wall of figures. */
@@ -890,6 +939,7 @@ export const goalFrom = (finding: Finding): GoalSeed | null => {
     case 'largest':
       return about('money', '', finding.categoryId, finding.spent);
     case 'activity':
+    case 'longest':
       return about('time', finding.title, finding.categoryId, Math.round(finding.ms / MINUTE_MS));
     case 'timeCategory':
       return about('time', '', finding.categoryId, Math.round(finding.ms / MINUTE_MS));
@@ -908,10 +958,22 @@ export const goalFrom = (finding: Finding): GoalSeed | null => {
   }
 };
 
+/** Whether a goal like this one is among those already set: about the same thing, in money or times, in time, or a habit. */
+export const isGoalSet = (seed: GoalSeed, goals: readonly MonthGoalData[]): boolean => {
+  const measure = (kind: MonthGoalData['kind']) => (kind === 'count' ? 'money' : kind);
+  return goals.some(goal =>
+    seed.kind === 'habit'
+      ? goal.kind === 'habit' && goal.habitId === seed.habitId
+      : measure(goal.kind) === measure(seed.kind) &&
+        titleKey(goal.title) === titleKey(seed.title) &&
+        (seed.title !== '' || goal.categoryId === seed.categoryId),
+  );
+};
+
 /** Whether a month holds enough for a look back. */
 export const isWorthReviewing = (counts: {payments: number; entries: number; habitDays: number}): boolean =>
   counts.payments >= LEAST_PAYMENTS || counts.entries >= 5 || counts.habitDays >= 7;
 
-/** The days of a month that are over when `now` comes: all of it once it has ended. */
+/** The days a month still has, today included; 0 once it is over. */
 export const daysLeftIn = (period: Period, today: string): number =>
   Math.max(0, daysIn(period) - dayNumberIn(period, today) + 1);

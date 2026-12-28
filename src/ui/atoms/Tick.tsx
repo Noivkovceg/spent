@@ -1,8 +1,8 @@
 import React from 'react';
 import {Pressable, StyleSheet} from 'react-native';
-import {Icon} from '../../../ui/atoms/Icons';
-import {useThemeColors} from '../../../ui/hooks/useThemeColors';
-import {RADIUS} from '../../../ui/globalStyles';
+import {Icon} from './Icons';
+import {useThemeColors} from '../hooks/useThemeColors';
+import {RADIUS} from '../globalStyles';
 
 interface TickProps {
   done: boolean;
@@ -11,7 +11,7 @@ interface TickProps {
   testID?: string;
 }
 
-/** The round tick at the start of a task or a step, a 48 target around a 26 ring. */
+/** The round tick at the start of a task, a step or a goal, a 48 target around a 26 ring. */
 export const Tick: React.FC<TickProps> = ({done, label, onPress, testID}) => {
   const colors = useThemeColors();
   return (

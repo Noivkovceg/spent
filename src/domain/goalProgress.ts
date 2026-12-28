@@ -1,6 +1,7 @@
+import {toDayKey} from './dates';
 import type {GoalKind, MonthGoalData, TimeGoalData} from './goals';
-import type {Bound} from './habits';
-import type {Period} from './period';
+import {keptShare, type Bound, type HabitData, type HabitEntryData} from './habits';
+import {daysOf, type Period} from './period';
 import {netSpent} from './periodMath';
 import {coveredMs, daySpan, MINUTE_MS, overlapMs, spanOf, type Span, type TimeEntryData} from './time';
 import {reportPeriod} from './timeReport';
@@ -135,6 +136,19 @@ export const monthGoalStanding = (
   return standingOf(goal, value, passed);
 };
 
+/**
+ * The days of a period a habit is asked about by `today`: from the day it was first noted, so one
+ * begun on the 20th is not held to the days before. `entries` are the habit's own, and may reach
+ * back before the period.
+ */
+export const askedDays = (entries: readonly Pick<HabitEntryData, 'day'>[], period: Period, today: string): IsoDay[] => {
+  const first = entries.reduce<string | null>(
+    (day, entry) => (day === null || entry.day < day ? entry.day : day),
+    null,
+  );
+  return first === null ? [] : daysOf(period).filter(day => day >= first && day <= today);
+};
+
 /** How much of a window is over, 0 to 1. */
 export const passedOf = (window: Span, now: number): number =>
   Math.min(1, Math.max(0, (now - window.start) / (window.end - window.start)));
@@ -144,6 +158,80 @@ export const windowOf = (period: Period): Span => ({
   start: daySpan(period.start).start,
   end: daySpan(period.next).start,
 });
+
+/** What the month goals are measured by. Payments and refunds are the month's own; entries of both kinds may reach out of it. */
+export interface GoalRows {
+  payments: readonly PaidRow[];
+  refunds: readonly PaidRow[];
+  entries: readonly TimeEntryData[];
+  habits: readonly HabitData[];
+  habitEntries: readonly HabitEntryData[];
+}
+
+/** A month's goal with how far it is. */
+export interface GoalNow {
+  goal: MonthGoalData;
+  /** The habit it is about, by name; '' for another goal. */
+  habit: string;
+  value: number | null;
+  standing: Standing;
+  /** The month is over: the standing is how it turned out. */
+  over: boolean;
+}
+
+/** How each goal of a month stands. */
+export const goalsNow = (goals: readonly MonthGoalData[], rows: GoalRows, period: Period, now: number): GoalNow[] => {
+  const window = windowOf(period);
+  const passed = passedOf(window, now);
+  const today = toDayKey(new Date(now));
+  return goals.map(goal => {
+    const habit = rows.habits.find(one => one.id === goal.habitId);
+    const noted = habit ? rows.habitEntries.filter(entry => entry.habitId === habit.id) : [];
+    // Today counts once something is noted: until then it can still be kept.
+    const asked = askedDays(noted, period, today).filter(
+      day => day < today || noted.some(entry => entry.day === today),
+    );
+    const share = habit ? keptShare(habit, noted, asked) : null;
+    const value = goalValue(goal.kind, subjectFacts(goal, rows, window, now), share);
+    return {
+      goal,
+      habit: habit?.title ?? (goal.kind === 'habit' ? goal.title : ''),
+      value,
+      standing: monthGoalStanding(goal, value, passed),
+      over: passed >= 1,
+    };
+  });
+};
+
+/** The length of a goal's bar, 0 to 1. */
+export const goalShare = (target: number, value: number): number =>
+  target > 0 ? Math.min(1, Math.max(0, value / target)) : value > 0 ? 1 : 0;
+
+/** The things there was most of in a month, by name: what a new goal is probably about. */
+export const commonTitles = (
+  kind: 'money' | 'count' | 'time',
+  rows: Pick<GoalRows, 'payments' | 'entries'>,
+  window: Span,
+  now: number,
+  limit: number,
+): string[] => {
+  const found = new Map<string, {title: string; size: number}>();
+  const add = (title: string, size: number) => {
+    const key = titleKey(title);
+    if (key !== '' && size > 0) {
+      found.set(key, {title: title.trim(), size: (found.get(key)?.size ?? 0) + size});
+    }
+  };
+  if (kind === 'time') {
+    rows.entries.forEach(entry => add(entry.title, overlapMs(spanOf(entry, now), window)));
+  } else {
+    rows.payments.forEach(payment => add(payment.title, kind === 'money' ? payment.amount : 1));
+  }
+  return [...found.values()]
+    .sort((a, b) => b.size - a.size || (a.title < b.title ? -1 : 1))
+    .slice(0, limit)
+    .map(one => one.title);
+};
 
 /** The user's weeks that have a day in `period`, whole, in order. */
 export const weeksOver = (period: Period, weekOffset: number): Period[] => {
@@ -194,6 +282,24 @@ const roundish = (value: number): number => {
   return step >= 1 ? Math.round(value / step) * step : Number((Math.round(value / step) * step).toFixed(2));
 };
 
+/**
+ * Which way a new goal points before the user says so: money and times are cut down, unless there was
+ * nothing to cut; time that grew is held back, and time that shrank is won back.
+ */
+export const startingDirection = (kind: GoalKind, last: number, before: number): Bound => {
+  switch (kind) {
+    case 'money':
+      return 'atMost';
+    case 'count':
+      return last > 0 ? 'atMost' : 'atLeast';
+    case 'time':
+      return last > before ? 'atMost' : 'atLeast';
+    case 'habit':
+    case 'words':
+      return 'atLeast';
+  }
+};
+
 /** What a new goal starts from, before the user changes it: clearly different from last time, and within reach. */
 export const startingTarget = (kind: GoalKind, direction: Bound, baseline: number): number => {
   const less = direction === 'atMost';
@@ -212,6 +318,28 @@ export const startingTarget = (kind: GoalKind, direction: Bound, baseline: numbe
     case 'words':
       return 0;
   }
+};
+
+/** The largest target the plus button goes to, by kind; money is typed. */
+const MOST_TARGET = {count: 999, time: 744 * 60, habit: 100} as const;
+
+/**
+ * The next target up or down: one time, one hour, ten percent; larger steps once the figure is large.
+ * It stays within what makes sense, and "at least nothing" is no goal.
+ */
+export const steppedTarget = (
+  kind: 'count' | 'time' | 'habit',
+  direction: Bound,
+  target: number,
+  by: -1 | 1,
+): number => {
+  const unit = kind === 'time' ? 60 : kind === 'habit' ? 10 : 1;
+  const large = kind === 'habit' ? Infinity : 20 * unit;
+  const step = (by > 0 ? target >= large : target > large) ? 5 * unit : unit;
+  // Onto the next whole step: 33 hours and five more is 35.
+  const next = by > 0 ? (Math.floor(target / step) + 1) * step : (Math.ceil(target / step) - 1) * step;
+  const least = kind === 'count' && direction === 'atMost' ? 0 : unit;
+  return Math.min(MOST_TARGET[kind], Math.max(least, next));
 };
 
 /** What reaching a goal leaves in the pocket next to last time; null when it is not about spending less. */

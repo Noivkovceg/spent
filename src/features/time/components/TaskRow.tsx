@@ -11,7 +11,7 @@ import type {TaskProgress} from '../../../domain/taskGroups';
 import {MINUTE_MS, type TaskData} from '../../../domain/time';
 import type {CategoryRef, IsoDay} from '../../../domain/types';
 import {formatDisplayDate} from '../../../platform/dateFormat';
-import {Tick} from './Tick';
+import {Tick} from '../../../ui/atoms/Tick';
 
 interface TaskRowProps {
   task: TaskData;

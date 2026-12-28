@@ -10,8 +10,9 @@ import {getTimeGoals} from './goalService';
 import {getHabitEntries, getHabits} from './habitService';
 import {getRefundRowsByMonth} from './refundService';
 import {getEntriesIn} from './timeService';
-import {windowOf} from '../../domain/goalProgress';
+import {windowOf, type GoalRows} from '../../domain/goalProgress';
 import type {ReviewRows} from '../../domain/monthFindings';
+import {shiftIsoDay} from '../../domain/dates';
 import {lastDayOf, type Period} from '../../domain/period';
 import type {Span, TimeEntryData} from '../../domain/time';
 import type {TaskProgress} from '../../domain/taskGroups';
@@ -86,6 +87,22 @@ export const getReviewRows = async (userId: string, month: Period, before: Perio
     habitEntries,
     timeGoals,
   };
+};
+
+/** A habit's entries are read from this many days before a month, to know whether it had begun by then. */
+const HABIT_LOOK_BACK = 31;
+
+/** What the goals of a month are measured by. */
+export const getGoalRows = async (userId: string, period: Period): Promise<GoalRows> => {
+  const [payments, refunds, entries, habits, habitEntries] = await Promise.all([
+    getAllExpensesByMonth(userId, period),
+    getRefundRowsByMonth(userId, period),
+    getEntriesIn(userId, windowOf(period)),
+    // Given up ones too: a goal about one keeps its name.
+    getHabits(userId, true),
+    getHabitEntries(userId, shiftIsoDay(period.start, -HABIT_LOOK_BACK), lastDayOf(period)),
+  ]);
+  return {payments, refunds, entries, habits, habitEntries};
 };
 
 /** How much a month holds: whether there is anything to look back on. */

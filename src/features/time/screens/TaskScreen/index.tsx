@@ -29,7 +29,7 @@ import {useRecord} from '../../../../ui/hooks/useRecord';
 import {useThemeColors} from '../../../../ui/hooks/useThemeColors';
 import {SPACE, gs} from '../../../../ui/globalStyles';
 import {CategoryField} from '../../../../ui/molecules/CategoryField';
-import {FormPart, MoreParts} from '../../components/FormPart';
+import {FormPart, MoreParts} from '../../../../ui/molecules/FormPart';
 import {LengthField} from '../../components/LengthField';
 import {ReminderField} from '../../components/ReminderField';
 import {RepeatField} from '../../components/RepeatField';

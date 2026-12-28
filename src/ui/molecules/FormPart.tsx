@@ -1,10 +1,10 @@
 import React from 'react';
 import {StyleSheet, View} from 'react-native';
-import {Pill} from '../../../ui/atoms/Pill';
-import {PrimaryText} from '../../../ui/atoms/PrimaryText';
-import type {IconName} from '../../../ui/atoms/IconRegistry';
-import {useThemeColors} from '../../../ui/hooks/useThemeColors';
-import {SPACE} from '../../../ui/globalStyles';
+import {Pill} from '../atoms/Pill';
+import {PrimaryText} from '../atoms/PrimaryText';
+import type {IconName} from '../atoms/IconRegistry';
+import {useThemeColors} from '../hooks/useThemeColors';
+import {SPACE} from '../globalStyles';
 
 /** One question of a form under its quiet heading. */
 export const FormPart: React.FC<{label: string; children: React.ReactNode}> = ({label, children}) => {
