@@ -86,7 +86,9 @@ export const RhythmFields: React.FC<RhythmFieldsProps> = ({draft, onChange}) => 
             value={days}
             min={2}
             max={MOST_DAYS}
-            onChange={next => onChange({days: next, times: Math.min(times, Math.max(1, next - 1))})}
+            onChange={next =>
+              onChange(rhythm === 'times' ? {days: next, times: Math.min(times, next - 1)} : {days: next})
+            }
             label={daysWords}
             fewerLabel={t('habits.fewerDays')}
             moreLabel={t('habits.moreDays')}
