@@ -82,6 +82,8 @@
       <!-- Reminders (3.0, P9): an alarm posts one; a restart, an update, or a change of time zone
            or clock arms them again at their local time (launch item E-06). -->
       <receiver android:name=".reminders.ReminderReceiver" android:exported="false" />
+      <!-- "Done" under a habit's reminder. -->
+      <receiver android:name=".reminders.HabitDoneReceiver" android:exported="false" />
       <receiver android:name=".reminders.RearmReceiver" android:exported="false">
         <intent-filter>
           <action android:name="android.intent.action.BOOT_COMPLETED" />
@@ -137,6 +139,20 @@
         <meta-data
             android:name="android.appwidget.provider"
             android:resource="@xml/spent_timer_info" />
+      </receiver>
+      <!-- The home-screen habits (Spent). Not exported, as the timer's. -->
+      <receiver
+        android:name=".habits.HabitWidgetProvider"
+        android:label="@string/habit_widget_name"
+        android:exported="false">
+        <intent-filter>
+            <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            <action android:name="android.intent.action.TIME_SET" />
+            <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+        </intent-filter>
+        <meta-data
+            android:name="android.appwidget.provider"
+            android:resource="@xml/spent_habits_info" />
       </receiver>
       <!-- "Still doing this?" about a timer that has run for hours: its alarm, and its "Yes". -->
       <receiver android:name=".timer.TimerNoticeReceiver" android:exported="false" />
