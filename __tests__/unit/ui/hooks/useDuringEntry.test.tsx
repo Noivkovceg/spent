@@ -37,9 +37,10 @@ const Wrapper = ({children}: {children: React.ReactNode}) => <Provider store={st
 interface Form {
   editing?: {id: string; date: string; timeEntryId?: string | null};
   date: string;
+  timeSaid?: boolean;
 }
 const form = async (initialProps: Form) => {
-  const hook = await renderHook((props: Form) => useDuringEntry(props.editing, props.date), {
+  const hook = await renderHook((props: Form) => useDuringEntry(props.editing, props.date, props.timeSaid), {
     wrapper: Wrapper,
     initialProps,
   });
@@ -107,4 +108,12 @@ it('an edited expense shows the time it has, and lets go of it when moved to ano
   await waitFor(() => expect(result.current).toMatchObject({shown: false, chosen: null}));
   await rerender({editing, date: editing.date});
   await waitFor(() => expect(result.current).toMatchObject({shown: true, value: 'Walk', chosen: undefined}));
+});
+
+it('on a day gone by the time of now says nothing, and a time picked by hand says what was going on', async () => {
+  await did('Cooking', '11:00', '13:00', YESTERDAY);
+  const {result, rerender} = await form({date: `${YESTERDAY}T12:00:00`});
+  expect(result.current).toMatchObject({shown: true, value: 'time.duringNothing'});
+  await rerender({date: `${YESTERDAY}T12:00:00`, timeSaid: true});
+  expect(result.current).toMatchObject({value: 'Cooking'});
 });

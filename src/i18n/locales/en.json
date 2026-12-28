@@ -317,6 +317,7 @@
     "descriptionPlaceholder": "e.g. With Sam",
     "amountLabel": "Amount",
     "dateLabel": "Date",
+    "timeLabel": "Time",
     "categoryLabel": "Category",
     "addCategoryButton": "Add category",
     "noCategoryYet": "No category yet",

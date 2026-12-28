@@ -1,4 +1,4 @@
-import {Keyboard, TextInput, View} from 'react-native';
+import {Keyboard, StyleSheet, TextInput, View} from 'react-native';
 import React, {useRef, useState, memo} from 'react';
 import {useTranslation} from 'react-i18next';
 import {PrimaryView} from '../../../ui/atoms/PrimaryView';
@@ -14,9 +14,10 @@ import {PrimaryButton} from '../../../ui/atoms/PrimaryButton';
 import {useThemeColors} from '../../../ui/hooks/useThemeColors';
 import {goBack} from '../../../platform/navigationUtils';
 import {DatePicker} from '../../../ui/atoms/DatePicker';
+import {TimeOfDateField} from '../../../ui/molecules/TimeOfDateField';
 import {expenseDescriptionSchema, optionalTitleSchema, type FieldRules} from '../../../i18n/validationSchema';
 import {logRejection} from '../../../platform/errorLog';
-import {gs} from '../../../ui/globalStyles';
+import {SPACE, gs} from '../../../ui/globalStyles';
 import {AmountInput} from '../../../ui/atoms/AmountInput';
 import {useExpenseForm, type EditedExpense} from '../hooks/useExpenseForm';
 import {ExpenseRefunds} from './ExpenseRefunds';
@@ -71,6 +72,7 @@ const ExpenseEntryComponent: React.FC<ExpenseEntryProps> = ({editing, draft, car
     fromHistory,
     createdAt,
     setCreatedAt,
+    sayTime,
     expenseTitle,
     setExpenseTitle,
     expenseDescription,
@@ -208,14 +210,30 @@ const ExpenseEntryComponent: React.FC<ExpenseEntryProps> = ({editing, draft, car
 
         {/* No future dates: the month picker cannot browse future months, so a
           future-dated expense would be saved and then unreachable (B4). */}
-        <DatePicker
-          setShowDatePicker={setShowDatePicker}
-          createdAt={createdAt}
-          showDatePicker={showDatePicker}
-          setCreatedAt={setCreatedAt}
-          label={t('transaction.dateLabel')}
-          maxDate={new Date()}
-        />
+        <View style={styles.when}>
+          <View style={styles.day}>
+            <DatePicker
+              setShowDatePicker={setShowDatePicker}
+              createdAt={createdAt}
+              showDatePicker={showDatePicker}
+              setCreatedAt={setCreatedAt}
+              label={t('transaction.dateLabel')}
+              maxDate={new Date()}
+              flush
+            />
+          </View>
+          {/* Where it stands on the calendar, and what was going on then. A rule has a day and no time. */}
+          {repeat.repeats ? null : (
+            <View style={gs.flex1}>
+              <TimeOfDateField
+                label={t('transaction.timeLabel')}
+                value={createdAt}
+                onChange={sayTime}
+                testID="expense-time"
+              />
+            </View>
+          )}
+        </View>
 
         <View ref={categoryBlockRef} style={[gs.rowCenter, gs.gap6, gs.mb6, gs.mt15]}>
           <PrimaryText token="meta" color={colors.secondaryText}>
@@ -284,3 +302,8 @@ const ExpenseEntryComponent: React.FC<ExpenseEntryProps> = ({editing, draft, car
 };
 
 export const ExpenseEntry = memo(ExpenseEntryComponent);
+
+const styles = StyleSheet.create({
+  when: {flexDirection: 'row', gap: SPACE.sm, alignItems: 'flex-start', marginBottom: 15},
+  day: {flex: 1.4},
+});

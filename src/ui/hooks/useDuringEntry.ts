@@ -17,15 +17,17 @@ interface Choice {
 
 /**
  * The expense form's "During" row: what the user was doing when they paid. A new expense dated today
- * takes the timer going on at its time; any other starts with nothing. The row is there only when the
+ * takes the timer going on at its time, and so does one whose time was picked; any other starts with nothing. The row is there only when the
  * day has time to choose from, so a user who times nothing never sees it.
  *
  * @param editing The expense being edited; absent when adding one.
  * @param date The form's date and time.
+ * @param timeSaid The time was picked by hand. A day gone by keeps the time it is now until then, which says nothing.
  */
 export const useDuringEntry = (
   editing: {id: string; date: string; timeEntryId?: string | null} | undefined,
   date: string,
+  timeSaid = false,
 ) => {
   const {t} = useTranslation();
   const userId = useAppSelector(selectUserId);
@@ -79,7 +81,7 @@ export const useDuringEntry = (
       moved
       ? null
       : own
-    : day === todayIsoDay()
+    : day === todayIsoDay() || timeSaid
       ? entryAt(entries, parseDate(date).valueOf())
       : null;
   const selected = picked ? (entries.find(entry => entry.id === picked.entryId) ?? null) : automatic;

@@ -110,7 +110,12 @@ export const useExpenseForm = (
   }, [editingId]);
   const account = useEntryAccount(currentAccountId, draft?.accountId);
   // What the user was doing when they paid: the running timer, unless they pick something else.
-  const during = useDuringEntry(editing, createdAt);
+  const [timeSaid, setTimeSaid] = useState(false);
+  const during = useDuringEntry(editing, createdAt, timeSaid);
+  const sayTime = useCallback((date: string) => {
+    setTimeSaid(true);
+    setCreatedAt(date);
+  }, []);
   // Repeat (Pro, adding only): the rule starts on the entry's day (board a-add-repeat).
   const repeat = useRepeat(toDayKey(createdAt) as IsoDay); // toDayKey gives YYYY-MM-DD
   const repeating = !editing && repeat.repeats;
@@ -376,6 +381,7 @@ export const useExpenseForm = (
     fromHistory,
     createdAt,
     setCreatedAt,
+    sayTime,
     expenseTitle,
     setExpenseTitle,
     expenseDescription,
