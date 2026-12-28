@@ -75,7 +75,8 @@ export const isKept = (
 
 /**
  * How much of what a habit asks for was kept over `days`, 0 to 1: "3 times in 7 days" kept 6 times in
- * 28 days is a half. A skipped day asks for nothing. Null when nothing was asked.
+ * 28 days is a half. A number wanted over several days ("10 km in 7 days") goes by its sum, whichever
+ * days it came on. A skipped day asks for nothing. Null when nothing was asked.
  */
 export const keptShare = (
   habit: Pick<HabitData, 'kind' | 'target' | 'targetKind' | 'times' | 'perDays'>,
@@ -88,5 +89,12 @@ export const keptShare = (
     return null;
   }
   const asked = (counted.length * habit.times) / habit.perDays;
+  if (habit.kind === 'number' && habit.perDays > 1 && habit.target > 0) {
+    const done = counted.map(day => byDay.get(day)).filter(entry => entry?.state === 'done');
+    const reached = done.reduce((sum, entry) => sum + (entry?.value ?? 0), 0) / (asked * habit.target);
+    // Nothing said is nothing kept, also under a limit; over the limit it falls to none at twice the limit.
+    const share = habit.targetKind === 'atLeast' ? reached : done.length === 0 ? 0 : 2 - reached;
+    return Math.min(1, Math.max(0, share));
+  }
   return Math.min(1, counted.filter(day => isKept(habit, byDay.get(day))).length / asked);
 };
