@@ -12,6 +12,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.anotherwhy.zero.MainActivity
 import com.anotherwhy.zero.R
+import com.anotherwhy.zero.habits.HabitStore
+import com.anotherwhy.zero.habits.HabitWidgetProvider
 import java.util.Calendar
 import java.util.GregorianCalendar
 import java.util.Locale
@@ -35,11 +37,19 @@ data class Reminder(
     val wallClock: String? = null,
     /** The page it opens, a `zero://` link the app knows; the app where it was without one. */
     val link: String? = null,
+    /** The habit and day a "Done" button under it ticks; no button without one. */
+    val habit: HabitDay? = null,
 ) {
+  /** [done] is the button's word, in the app's language. */
+  data class HabitDay(val id: String, val day: String, val done: String)
+
   fun toJson(): JSONObject =
       JSONObject().put("id", id).put("title", title).put("body", body).put("fireAtMs", fireAtMs).apply {
         if (wallClock != null) put("wallClock", wallClock)
         if (link != null) put("link", link)
+        if (habit != null) {
+          put("habit", JSONObject().put("id", habit.id).put("day", habit.day).put("done", habit.done))
+        }
       }
 
   /** With the wall-clock time `fireAtMs` reads in the phone's zone now, unless it already has one. */
@@ -60,6 +70,9 @@ data class Reminder(
               if (json.has("wallClock")) json.getString("wallClock") else null,
               // Written by the app itself; anything else would open another app from its notification.
               if (json.has("link")) json.getString("link").takeIf { it.startsWith("zero://") } else null,
+              json.optJSONObject("habit")?.let {
+                HabitDay(it.getString("id"), it.getString("day"), it.getString("done"))
+              },
           )
         } catch (e: JSONException) {
           null
@@ -197,11 +210,28 @@ object Reminders {
     }
   }
 
+  /** One "Done" per reminder: its own data URI keeps the PendingIntents apart, as with the alarms. */
+  private fun donePressed(context: Context, id: String, habit: Reminder.HabitDay): PendingIntent =
+      PendingIntent.getBroadcast(
+          context,
+          0,
+          Intent(context, HabitDoneReceiver::class.java)
+              .setData(Uri.parse("zero-reminder:$id"))
+              .putExtra(EXTRA_ID, id)
+              .putExtra(HabitWidgetProvider.EXTRA_HABIT, habit.id)
+              .putExtra(HabitWidgetProvider.EXTRA_DAY, habit.day),
+          PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+      )
+
   /** Posts a stored reminder's notification and forgets it. One that is no longer stored was replaced: nothing. */
   fun post(context: Context, id: String) {
     val all = stored(context)
     val reminder = all.firstOrNull { it.id == id } ?: return
     store(context, all.filter { it.id != id })
+    // Ticked on the home screen since the app planned it: nothing to remind of.
+    if (reminder.habit?.let { HabitStore.isDone(context, it.id, it.day) } == true) {
+      return
+    }
     val manager = NotificationManagerCompat.from(context)
     if (!manager.areNotificationsEnabled()) {
       return
@@ -229,6 +259,7 @@ object Reminders {
             .setContentIntent(open)
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .apply { reminder.habit?.let { addAction(0, it.done, donePressed(context, reminder.id, it)) } }
             .build()
     try {
       manager.notify(reminder.id.hashCode(), notification)
