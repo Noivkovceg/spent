@@ -2133,7 +2133,7 @@
     "weekTimesMore_other": "{{count}} more than the week before",
     "weekTimesFewer_one": "{{count}} fewer than the week before",
     "weekTimesFewer_other": "{{count}} fewer than the week before",
-    "weekHint": "Opens that week on the Stats page",
+    "weekHint": "Opens the stats of that week",
     "weekHide": "Hide last week",
     "newGoal": "New goal for {{month}}",
     "changeGoal": "Change the goal",
