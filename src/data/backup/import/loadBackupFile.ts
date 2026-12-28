@@ -13,7 +13,7 @@ import {isEncryptedBackupBase64} from '../vault';
  */
 export const MAX_IMPORT_BYTES = 25 * 1024 * 1024;
 
-interface PickedFile {
+export interface PickedFile {
   /** `string` from the picker; `undefined` only for callers that build this by hand. */
   uri: string | undefined;
   name: string | null;
@@ -27,11 +27,18 @@ interface PickedFile {
   error?: string | null;
 }
 
+type ReadFile = (path: string, encoding: 'utf8' | 'base64') => Promise<string>;
+
+/** Why a picked file's bytes could not be had. */
+type ReadRefusal =
+  | {ok: false; reason: 'invalidPath' | 'tooLarge'; sizeBytes?: number}
+  | {ok: false; reason: 'unreadable'; cause: unknown};
+
 type LoadedBackup =
   | {ok: true; kind: 'json'; json: unknown}
   | {ok: true; kind: 'encrypted'; base64: string}
-  | {ok: false; reason: 'invalidPath' | 'tooLarge' | 'invalidJson'; sizeBytes?: number}
-  | {ok: false; reason: 'unreadable'; cause: unknown};
+  | {ok: false; reason: 'invalidJson'; sizeBytes?: number}
+  | ReadRefusal;
 
 /** Strips the `file:` scheme and percent-encoding; '' when the uri is missing or undecodable. @internal test */
 export const normalizeBackupPath = (uri: string | undefined): string => {
@@ -53,10 +60,11 @@ const base64ByteLength = (base64: string): number => {
   return Math.floor((base64.length * 3) / 4) - padding;
 };
 
-export const loadBackupFile = async (
+/** A picked file's bytes, as base64, within the size limit: any kind of file (a backup, Loop's database). */
+export const readPickedFile = async (
   file: PickedFile,
-  readFile: (path: string, encoding: 'utf8' | 'base64') => Promise<string>,
-): Promise<LoadedBackup> => {
+  readFile: ReadFile,
+): Promise<{ok: true; path: string; base64: string} | ReadRefusal> => {
   const path = normalizeBackupPath(file.uri);
   if (!path) {
     return {ok: false, reason: 'invalidPath'};
@@ -85,6 +93,15 @@ export const loadBackupFile = async (
       return {ok: false, reason: 'tooLarge', sizeBytes};
     }
   }
+  return {ok: true, path, base64};
+};
+
+export const loadBackupFile = async (file: PickedFile, readFile: ReadFile): Promise<LoadedBackup> => {
+  const read = await readPickedFile(file, readFile);
+  if (!read.ok) {
+    return read;
+  }
+  const {path, base64} = read;
   if (isEncryptedBackupBase64(base64)) {
     return {ok: true, kind: 'encrypted', base64};
   }
