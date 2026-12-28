@@ -1,6 +1,6 @@
 import {dayNumberOf, dayOfNumber} from './dayNumber';
 import {isKept, type HabitData, type HabitEntryData} from './habits';
-import {daysIn, periodFor} from './period';
+import {daysIn, periodFor, periodKeyOf} from './period';
 import type {IsoDay} from './types';
 
 /**
@@ -39,7 +39,7 @@ const roundLength = (perDays: number, begin: number): number => {
   if (perDays !== 30 && perDays !== 31) {
     return perDays;
   }
-  const lengthOf = (dayNumber: number): number => daysIn(periodFor(dayOfNumber(dayNumber).slice(0, 7)));
+  const lengthOf = (dayNumber: number): number => daysIn(periodFor(periodKeyOf(dayOfNumber(dayNumber))));
   const length = lengthOf(begin);
   // Begun on a month's last day, it runs over the month after.
   return Number(dayOfNumber(begin).slice(8, 10)) === length ? lengthOf(begin + 1) : length;

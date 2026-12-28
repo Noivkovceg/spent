@@ -171,12 +171,14 @@ const valueOf = (type: number, bytes: Uint8Array): SqliteValue => {
   if (type >= 12) {
     return type % 2 === 1 ? textOf(bytes) : null;
   }
-  // A whole number, big end first; the first bit is its sign.
+  // A whole number, big end first; the first bit is its sign. A negative one is read by its complement:
+  // eight bytes less 2^64 would lose the last digits.
+  const negative = (bytes[0] ?? 0) >= 128;
   let value = 0;
   for (const byte of bytes) {
-    value = value * 256 + byte;
+    value = value * 256 + (negative ? 255 - byte : byte);
   }
-  return (bytes[0] ?? 0) >= 128 ? value - 256 ** bytes.length : value;
+  return negative ? -value - 1 : value;
 };
 
 const recordOf = (payload: Uint8Array): SqliteValue[] => {

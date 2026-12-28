@@ -120,6 +120,17 @@ export const withKind = (draft: HabitDraft, kind: HabitKind): HabitDraft => {
   return {...draft, kind, rhythm: known.includes(draft.rhythm) ? draft.rhythm : 'daily'};
 };
 
+/** What choosing a rhythm sets: its figures start where they mean something, not as "every day" said oddly. */
+export const withRhythm = (
+  {times, days}: Pick<HabitDraft, 'times' | 'days'>,
+  rhythm: Rhythm,
+): Pick<HabitDraft, 'rhythm' | 'times' | 'days'> => {
+  if (rhythm === 'week') {
+    return {rhythm, times: Math.min(times, WEEK - 1), days};
+  }
+  return {rhythm, times, days: rhythm === 'times' && days <= times ? Math.max(2 * WEEK, times + 1) : days};
+};
+
 const DAY_MINUTES = 1440;
 /** Typed minutes as a whole number within a day; 0 for none. */
 const minutesOf = (text: string): number => Math.min(DAY_MINUTES, Math.round(readFigure(text) ?? 0));

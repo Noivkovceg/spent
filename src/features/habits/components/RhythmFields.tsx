@@ -6,7 +6,7 @@ import {Stepper} from '../../../ui/atoms/Stepper';
 import {ChoiceChips} from '../../../ui/molecules/ChoiceChips';
 import {SPACE, gs} from '../../../ui/globalStyles';
 import {useThemeColors} from '../../../ui/hooks/useThemeColors';
-import {MOST_DAYS, NUMBER_RHYTHMS, YES_NO_RHYTHMS, type HabitDraft, type Rhythm} from '../habitForm';
+import {MOST_DAYS, NUMBER_RHYTHMS, YES_NO_RHYTHMS, withRhythm, type HabitDraft, type Rhythm} from '../habitForm';
 
 interface RhythmFieldsProps {
   draft: Pick<HabitDraft, 'kind' | 'rhythm' | 'times' | 'days'>;
@@ -52,7 +52,7 @@ export const RhythmFields: React.FC<RhythmFieldsProps> = ({draft, onChange}) => 
       <ChoiceChips<Rhythm>
         choices={(isNumber ? NUMBER_RHYTHMS : YES_NO_RHYTHMS).map(key => ({key, label: names[key]}))}
         value={rhythm}
-        onChange={next => onChange({rhythm: next})}
+        onChange={next => onChange(withRhythm(draft, next))}
       />
       {!isNumber && rhythm === 'week' ? (
         <Count label={t('habits.timesAWeek', {count: timesInWeek})}>

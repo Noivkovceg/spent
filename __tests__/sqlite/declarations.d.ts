@@ -9,13 +9,15 @@ declare module 'bun:sqlite' {
   export interface Statement<Row> {
     all(...params: Array<string | number | null>): Row[];
     get(...params: Array<string | number | null>): Row | null;
-    run(...params: Array<string | number | null>): void;
+    run(...params: Array<string | number | null | Uint8Array>): void;
   }
   export class Database {
     constructor(filename?: string);
     exec(sql: string): void;
     query<Row = Record<string, unknown>>(sql: string): Statement<Row>;
     prepare<Row = Record<string, unknown>>(sql: string): Statement<Row>;
+    /** The database's file, as its bytes. */
+    serialize(): Uint8Array;
     close(): void;
   }
 }

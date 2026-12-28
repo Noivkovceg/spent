@@ -1619,7 +1619,6 @@
   },
   "habits": {
     "title": "Habits",
-    "habit": "Habit",
     "add": "Add a habit",
     "import": "Bring habits from Loop",
     "editTitle": "Edit habit",

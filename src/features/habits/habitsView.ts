@@ -24,7 +24,7 @@ export const arrangeHabits = (habits: readonly HabitItem[], view: HabitsView): H
 /** A day's column: a 48 target. */
 export const DAY_WIDTH = 48;
 /** What a habit's name needs beside the days, its ring included. */
-const NAME_WIDTH = 156;
+const NAME_WIDTH = 150;
 const MOST_DAYS = 14;
 
 /** How many days fit beside the names on a screen this wide, inside the page's and the card's edges. */
