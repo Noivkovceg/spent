@@ -70,9 +70,10 @@ class TimerWidgetProvider : AppWidgetProvider() {
 
     private fun midnightAction(context: Context) = "${context.packageName}.timer.MIDNIGHT"
 
-    /** Redraws every placed timer, and the running one's notification. */
+    /** Redraws every placed timer, the running one's notification and the button in the pull-down panel. */
     fun updateAll(context: Context) {
       TimerNotice.sync(context)
+      TimerTile.refresh(context)
       val manager = AppWidgetManager.getInstance(context) ?: return
       val ids = manager.getAppWidgetIds(ComponentName(context, TimerWidgetProvider::class.java))
       if (ids.isEmpty()) return

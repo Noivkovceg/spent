@@ -156,10 +156,13 @@ internal object TimerRenderer {
       PendingIntent.getActivity(
           context,
           request,
-          Intent(context, TimerFinishActivity::class.java)
-              .putExtra(TimerFinishActivity.EXTRA_ENTRY, running.id)
-              .putExtra(TimerFinishActivity.EXTRA_NAMED, running.title.isNotEmpty())
-              .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+          finishIntent(context, running),
           FLAGS,
       )
+
+  fun finishIntent(context: Context, running: TimerState.Running): Intent =
+      Intent(context, TimerFinishActivity::class.java)
+          .putExtra(TimerFinishActivity.EXTRA_ENTRY, running.id)
+          .putExtra(TimerFinishActivity.EXTRA_NAMED, running.title.isNotEmpty())
+          .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 }

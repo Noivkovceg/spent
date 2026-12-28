@@ -140,6 +140,21 @@
       </receiver>
       <!-- "Still doing this?" about a timer that has run for hours: its alarm, and its "Yes". -->
       <receiver android:name=".timer.TimerNoticeReceiver" android:exported="false" />
+      <!-- Start and stop from the pull-down panel. Exported because the system draws the panel: the
+           permission lets nobody else in. -->
+      <service
+        android:name=".timer.TimerTile"
+        android:exported="true"
+        android:icon="@drawable/ic_timer_play"
+        android:label="@string/timer_widget_name"
+        android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+        <intent-filter>
+            <action android:name="android.service.quicksettings.action.QS_TILE" />
+        </intent-filter>
+        <meta-data
+            android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+            android:value="true" />
+      </service>
       <!-- Stops a timer with no name from the widget and opens the app to ask what it was. -->
       <activity
         android:name=".timer.TimerFinishActivity"

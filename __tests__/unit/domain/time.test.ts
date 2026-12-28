@@ -21,7 +21,6 @@ import {
   totalsBy,
   type TaskData,
 } from '../../../src/domain/time';
-import type {IsoDay} from '../../../src/domain/types';
 
 const at = (clock: string, day = 5): number => {
   const [hours = 0, minutes = 0] = clock.split(':').map(Number);
