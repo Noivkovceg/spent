@@ -1,7 +1,7 @@
 /**
  * The Time report's period (Spent, stage 1). The figures are domain/timeReport's; here: the user's own
- * first day of the week, never past the current period, and one period's figures never under another's
- * name while it is read.
+ * first day of the week, never past the current period, one period's figures never under another's
+ * name while it is read, and the week another page asks for.
  */
 import {act, waitFor} from '@testing-library/react-native';
 import {useTimeReport} from '../../../../../src/features/time/hooks/useTimeReport';
@@ -65,4 +65,25 @@ it("never shows one period's figures under another's name, and goes no later tha
   await act(async () => result.current.chooseLength('month'));
   expect(result.current.back).toBe(0);
   expect(result.current.period.period).toEqual({start: '2026-11-01', next: '2026-12-01'});
+});
+
+it('opens the week it is asked for, each time it is asked', async () => {
+  weekStartPreference.set('monday');
+  let asked: {week: '2026-11-01'} | undefined;
+  const {result, rerender} = await renderHookInApp(() => useTimeReport(asked));
+  expect(result.current.back).toBe(0);
+  const ask = async () => {
+    asked = {week: '2026-11-01'};
+    await rerender(undefined);
+  };
+  await act(async () => result.current.chooseLength('month'));
+  await ask();
+  expect(result.current).toMatchObject({length: 'week', back: 1});
+  await waitFor(() => expect(result.current.report?.totalMs).toBe(HOUR_MS));
+  // Left where it is moved to, until it is asked for again.
+  await act(async () => result.current.shift(1));
+  await rerender(undefined);
+  expect(result.current.back).toBe(0);
+  await ask();
+  expect(result.current.back).toBe(1);
 });

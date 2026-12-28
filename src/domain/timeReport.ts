@@ -1,5 +1,5 @@
 import {shiftIsoDay} from './dates';
-import {daysOf, daysSoFarIn, periodFor, periodKeyOf, shiftPeriodKey, type Period} from './period';
+import {dayNumberIn, daysOf, daysSoFarIn, periodFor, periodKeyOf, shiftPeriodKey, type Period} from './period';
 import {netSpent} from './periodMath';
 import {
   coveredMs,
@@ -36,6 +36,10 @@ export const weekOf = (day: IsoDay, weekOffset: number): Period => {
   const start = shiftIsoDay(day, -into);
   return {start, next: shiftIsoDay(start, 7)};
 };
+
+/** How many weeks before the one `today` is in the week of `day` is; 0 for this one and any later. */
+export const weeksBack = (day: IsoDay, today: IsoDay, weekOffset: number): number =>
+  Math.max(0, (dayNumberIn(weekOf(day, weekOffset), weekOf(today, weekOffset).start) - 1) / 7);
 
 /** The week or month `back` periods before the one `today` is in. */
 export const reportPeriod = (

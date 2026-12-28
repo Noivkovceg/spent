@@ -5,6 +5,7 @@ import {
   getMonthCounts,
   getReviewRows,
   getTaskProgress,
+  getWeekRows,
 } from '../../../../src/data/services/reviewService';
 import {createHabit, setHabitArchived, setHabitEntry} from '../../../../src/data/services/habitService';
 import {updateMonthReview} from '../../../../src/data/services/goalService';
@@ -70,6 +71,20 @@ it('reads both months, and the tasks ticked off in the later one with all the ti
   expect(rows.taskEntries.map(entry => entry.taskId)).toEqual([report, report]);
   expect(rows.habits.map(one => one.title)).toEqual(['Read']);
   expect(rows.habitEntries.map(entry => entry.day)).toEqual(['2026-10-01']);
+});
+
+it('reads a week’s habits from far enough back to know how its first days read', async () => {
+  await pay('Lunch', '2026-11-02T00:00:00');
+  await pay('Too early', '2026-11-01T23:59:00');
+  const run = await createHabit(seed.userId, {title: 'Run', color: '#112233', times: 1, perDays: 7});
+  for (const day of ['2026-10-17', '2026-10-18', '2026-11-15', '2026-11-16'] as const) {
+    await setHabitEntry(run, day, {state: 'done', value: 0});
+  }
+  const week = {start: '2026-11-09', next: '2026-11-16'} as const;
+  const rows = await getWeekRows(seed.userId, week, {start: '2026-11-02', next: '2026-11-09'});
+  expect(rows.payments.map(payment => payment.title)).toEqual(['Lunch']);
+  // Two rounds of seven days and one more before the 2nd.
+  expect(rows.habitEntries.map(entry => entry.day)).toEqual(['2026-10-18', '2026-11-15']);
 });
 
 it('counts a month by its own days, also when it begins on the 10th', async () => {

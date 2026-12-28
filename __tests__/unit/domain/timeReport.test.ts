@@ -2,7 +2,7 @@
  * The time report's figures (Spent, stage 1): which days a week or month holds, what it is fairly compared
  * with, and how time and money add up by category and by activity.
  */
-import {busiestHours, reportPeriod, timeReport, type ReportPeriod} from '../../../src/domain/timeReport';
+import {busiestHours, reportPeriod, timeReport, weeksBack, type ReportPeriod} from '../../../src/domain/timeReport';
 import {HOUR_MS, MINUTE_MS, daySpan, type TimeEntryData} from '../../../src/domain/time';
 
 const MONDAY_FIRST = {weekOffset: 1, monthStartDay: 1};
@@ -46,6 +46,14 @@ describe('the period', () => {
       end: daySpan('2026-09-28').start,
     });
   });
+});
+
+it('counts the weeks back to a day by the user’s own weeks', () => {
+  // Sunday the 4th: last week when weeks start on Monday, this one when they start on Sunday.
+  expect(weeksBack('2026-10-04', THURSDAY, 1)).toBe(1);
+  expect(weeksBack('2026-10-04', THURSDAY, 0)).toBe(0);
+  expect(weeksBack('2026-09-21', THURSDAY, 1)).toBe(2);
+  expect(weeksBack('2026-10-20', THURSDAY, 1)).toBe(0);
 });
 
 describe('the figures', () => {

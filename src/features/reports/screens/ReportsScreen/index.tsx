@@ -1,4 +1,4 @@
-import React, {useCallback, useState, type ReactNode} from 'react';
+import React, {useCallback, useEffect, useState, type ReactNode} from 'react';
 import {ScrollView, StyleSheet, TouchableOpacity, View} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import {AppBar} from '../../../../ui/molecules/AppBar';
@@ -13,6 +13,8 @@ import {MoneyInStrip} from '../../components/MoneyInStrip';
 import {useReports} from './useReports';
 import {usePeriodArticulation} from '../../../../ui/hooks/usePeriodArticulation';
 import {lastDayOf} from '../../../../domain/period';
+import type {IsoDay} from '../../../../domain/types';
+import type {TabParamList} from '../../../../navigation/types';
 import {useMonthPdf} from '../../hooks/useMonthPdf';
 import {PrimaryView} from '../../../../ui/atoms/PrimaryView';
 import {EmptyState} from '../../../../ui/atoms/EmptyState';
@@ -52,13 +54,15 @@ interface ReportsScreenProps {
    */
   trendsBody?: React.ComponentType<{renderHeader: (share: ReactNode) => ReactNode}>;
   /** Where the time went: the time feature's own body, handed over because no feature imports another. */
-  timeBody: React.ComponentType<{renderHeader: (share: ReactNode) => ReactNode}>;
+  timeBody: React.ComponentType<{renderHeader: (share: ReactNode) => ReactNode; asked?: {week: IsoDay}}>;
+  /** Another page (Today's look back) asked for a week on Time: the route's params, new each time it does. */
+  params?: TabParamList['ReportsScreen'];
 }
 
 /** The bodies of this one screen, under one bar. */
 type ReportView = 'money' | 'time' | 'trends';
 
-export const ReportsScreen: React.FC<ReportsScreenProps> = ({trendsBody: Trends, timeBody: Time}) => {
+export const ReportsScreen: React.FC<ReportsScreenProps> = ({trendsBody: Trends, timeBody: Time, params}) => {
   // A failed load is not "no insights yet": the banner says so.
   const dataError = useDataError(REPORTS_DOMAINS);
   const {colors, month, totals, budget, chart, currency} = useReports();
@@ -80,7 +84,19 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({trendsBody: Trends,
   const formatSpend = useFormatSpend();
   // Money, Time and Trends are bodies of this one screen under one bar (RP7).
   const trendsOn = useProFeature('trends') && Trends !== undefined;
-  const [view, setView] = useState<ReportView>('money');
+  const [view, setView] = useState<ReportView>(params ? 'time' : 'money');
+  // Until a tab is picked here: coming back to Time by hand opens this week again.
+  const [asked, setAsked] = useState(params);
+  useEffect(() => {
+    if (params) {
+      setView('time');
+      setAsked(params);
+    }
+  }, [params]);
+  const pickView = useCallback((next: ReportView) => {
+    setView(next);
+    setAsked(undefined);
+  }, []);
   const showing = view === 'trends' && !trendsOn ? 'money' : view;
   // One figure for the headline and the money-in card (RP1): with Pro both read the month's whole sum.
   const spent = change?.spent ?? totals.spent;
@@ -138,16 +154,15 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({trendsBody: Trends,
           ...(trendsOn ? [{key: 'trends' as const, label: t('reports.tabTrends')}] : []),
         ]}
         value={showing}
-        onChange={setView}
+        onChange={pickView}
       />
     </>
   );
 
-  const Body = showing === 'trends' ? Trends : showing === 'time' ? Time : undefined;
-  if (Body) {
+  if (showing !== 'money') {
     return (
       <PrimaryView colors={colors} useBottomPadding={false}>
-        <Body renderHeader={bar} />
+        {showing === 'time' ? <Time renderHeader={bar} asked={asked} /> : Trends ? <Trends renderHeader={bar} /> : null}
       </PrimaryView>
     );
   }

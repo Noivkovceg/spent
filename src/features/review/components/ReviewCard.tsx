@@ -15,6 +15,7 @@ import {RADIUS, SPACE, gs} from '../../../ui/globalStyles';
 import {useReviewCard} from '../hooks/useReviewCard';
 import {useSay} from '../hooks/useSay';
 import {GoalLine} from './GoalLine';
+import {WeekCard} from './WeekCard';
 
 /** The rest is one tap away: Today is about the day. */
 const GOALS_SHOWN = 4;
@@ -24,7 +25,7 @@ const TodayCard: React.FC = () => {
   const {t} = useTranslation();
   const colors = useThemeColors();
   const say = useSay();
-  const {invitation, goals, period, daysLeft, previous, tick} = useReviewCard();
+  const {invitation, uninvited, goals, period, daysLeft, previous, tick} = useReviewCard();
   const openGoals = () => navigate('MonthReviewScreen', {month: previous});
   const more = goals.length - GOALS_SHOWN;
   return (
@@ -52,6 +53,7 @@ const TodayCard: React.FC = () => {
           </View>
         </View>
       ) : null}
+      {uninvited ? <WeekCard /> : null}
       {goals.length > 0 ? (
         <ListSection
           title={t('review.goalsFor', {month: monthTitleOf(period).shown})}
@@ -73,7 +75,7 @@ const TodayCard: React.FC = () => {
   );
 };
 
-/** On Today: the month's goals so far, and the review that is due. */
+/** On Today: the month's goals so far, and one look back: the monthly review that is due, or else the last week. */
 export const ReviewCard: React.FC<{day: IsoDay}> = ({day}) => {
   const today = useToday();
   return day === today ? <TodayCard /> : null;

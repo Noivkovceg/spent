@@ -18,6 +18,7 @@ import {SPACE, TABS_GAP, gs} from '../../../../ui/globalStyles';
 import {MINUTE_MS} from '../../../../domain/time';
 import {busiestHours, type ReportLength} from '../../../../domain/timeReport';
 import {lastDayOf, type Period} from '../../../../domain/period';
+import type {IsoDay} from '../../../../domain/types';
 import {formatDisplayDate, formatMonthLabel} from '../../../../platform/dateFormat';
 import {navigate} from '../../../../platform/navigationUtils';
 import {DayBars} from '../../../../ui/molecules/DayBars';
@@ -35,17 +36,19 @@ interface TimeReportBodyProps {
   renderHeader: (share: ReactNode) => ReactNode;
   /** Other features' parts of this page, handed over because no feature imports another. */
   parts?: Record<'blocks' | 'goals', React.ComponentType<{period: Period}>>;
+  /** A week to open, asked for by another page (useTimeReport). */
+  asked?: {week: IsoDay};
 }
 
 /** The Stats tab's Time body: how much, on which days, on what, at which hours, and what it cost. */
-export const TimeReportBody: React.FC<TimeReportBodyProps> = ({renderHeader, parts}) => {
+export const TimeReportBody: React.FC<TimeReportBodyProps> = ({renderHeader, parts, asked}) => {
   const {t} = useTranslation();
   const colors = useThemeColors();
   const barSpace = useBottomBarSpace();
   const formatDuration = useFormatDuration();
   const formatAmount = useFormatAmount();
   const categoryOf = useTimeCategories();
-  const {length, chooseLength, back, shift, period, report} = useTimeReport();
+  const {length, chooseLength, back, shift, period, report} = useTimeReport(asked);
   const [pickedDay, setPickedDay] = useState<string | null>(null);
   const [allShown, setAllShown] = useState(false);
   const week = length === 'week';

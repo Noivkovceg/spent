@@ -11,6 +11,7 @@ import {getHabitEntries, getHabits} from './habitService';
 import {getRefundRowsByMonth} from './refundService';
 import {getEntriesIn} from './timeService';
 import {windowOf, type GoalRows} from '../../domain/goalProgress';
+import {lookBack} from '../../domain/habitDays';
 import type {ReviewRows} from '../../domain/monthFindings';
 import {shiftIsoDay} from '../../domain/dates';
 import {lastDayOf, type Period} from '../../domain/period';
@@ -86,6 +87,19 @@ export const getReviewRows = async (userId: string, month: Period, before: Perio
     habits,
     habitEntries,
     timeGoals,
+  };
+};
+
+/**
+ * The same for a week and the one before it. Habits are read further back: what was done before a week
+ * can decide how its first days read.
+ */
+export const getWeekRows = async (userId: string, week: Period, before: Period): Promise<ReviewRows> => {
+  const rows = await getReviewRows(userId, week, before);
+  const reach = Math.max(0, ...rows.habits.map(lookBack));
+  return {
+    ...rows,
+    habitEntries: await getHabitEntries(userId, shiftIsoDay(before.start, -reach), lastDayOf(week)),
   };
 };
 

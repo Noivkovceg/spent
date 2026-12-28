@@ -38,24 +38,21 @@ export const useReviewCard = () => {
   const previous = shiftPeriodKey(month, -1);
   const due = daysLeft <= REVIEW_FROM_DAYS_LEFT ? month : dayNumberIn(period, today) <= INVITE_DAYS ? previous : null;
 
-  const load = useCallback(async (): Promise<Invitation | null> => {
+  const load = useCallback(async (): Promise<{invitation: Invitation | null}> => {
     if (!userId || due === null) {
-      return null;
+      return {invitation: null};
     }
     const dueDays = periodFor(due, monthStartDay);
     const review = await getMonthReview(userId, due);
     if ((review?.finishedAt ?? null) !== null || !isWorthReviewing(await getMonthCounts(userId, dueDays))) {
-      return null;
+      return {invitation: null};
     }
-    return {
-      month: due,
-      period: dueDays,
-      next: periodFor(shiftPeriodKey(due, 1), monthStartDay),
-      started: review !== null,
-    };
+    const next = periodFor(shiftPeriodKey(due, 1), monthStartDay);
+    return {invitation: {month: due, period: dueDays, next, started: review !== null}};
   }, [userId, due, monthStartDay]);
 
-  const invitation = useFreshRead(load, TABLES);
+  const read = useFreshRead(load, TABLES);
+  const invitation = read?.invitation ?? null;
   const goals: GoalNow[] = useMonthGoals(month) ?? [];
   const reportFailure = useReportFailure('review.saveFailed');
   const tick = async ({goal}: GoalNow) => {
@@ -65,5 +62,14 @@ export const useReviewCard = () => {
       await reportFailure(error);
     }
   };
-  return {invitation, goals, period, daysLeft, previous, tick};
+  return {
+    invitation,
+    /** Known to be none, not only not read yet: then there is room for the look back on a week. */
+    uninvited: read !== null && invitation === null,
+    goals,
+    period,
+    daysLeft,
+    previous,
+    tick,
+  };
 };
