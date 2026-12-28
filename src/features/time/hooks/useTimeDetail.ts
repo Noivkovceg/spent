@@ -1,0 +1,80 @@
+import {useCallback, useMemo, useRef, useState} from 'react';
+import {useAppSelector} from '../../../store/hooks';
+import {selectUserId} from '../../../store/slices/userIdSlice';
+import {getTimeReportRows, type TimeReportRows} from '../../../data/services/timeReportService';
+import type {WatchedTable} from '../../../data/services/tableChanges';
+import {activitiesOf, detailPeriods, entriesOfSubject, perPeriod, timeDetail} from '../../../domain/timeDetail';
+import type {ReportLength} from '../../../domain/timeReport';
+import {appendErrorLog} from '../../../platform/errorLog';
+import {weekStartOffset, weekStartPreference} from '../../../platform/weekStart';
+import {usePreference} from '../../../ui/hooks/usePreference';
+import {useFreshWhileFocused, useToday} from '../../../ui/hooks/useFreshWhileFocused';
+import {useMonthStartDay} from '../../../ui/hooks/useMonthStartDay';
+
+const TABLES: readonly WatchedTable[] = ['time_entries', 'expenses'];
+
+/** One activity or category over the last weeks or months, and one of those looked at closely. */
+export const useTimeDetail = (
+  of: 'activity' | 'category',
+  key: string,
+  opening: {length: ReportLength; back: number},
+) => {
+  const userId = useAppSelector(selectUserId);
+  const today = useToday();
+  const weekStart = usePreference(weekStartPreference);
+  const monthStartDay = useMonthStartDay();
+  const [length, setLength] = useState<ReportLength>(opening.length);
+  const [back, setBack] = useState(opening.back);
+  const periods = useMemo(
+    () => detailPeriods(length, back, today, {weekOffset: weekStartOffset(weekStart), monthStartDay}),
+    [length, back, today, weekStart, monthStartDay],
+  );
+  /** The period looked at, by its first day; the last one until another bar is tapped. */
+  const [pickedStart, setPickedStart] = useState<string | null>(null);
+
+  const [read, setRead] = useState<{of: typeof periods; rows: TimeReportRows; now: number} | null>(null);
+  const request = useRef(0);
+  const load = useCallback(() => {
+    const first = periods[0];
+    const last = periods[periods.length - 1];
+    if (!userId || !first || !last) {
+      return;
+    }
+    const mine = ++request.current;
+    getTimeReportRows(userId, first.before, last.window)
+      .then(rows => {
+        if (mine === request.current) {
+          setRead({of: periods, rows, now: Date.now()});
+        }
+      })
+      .catch((error: unknown) => appendErrorLog(error, false));
+  }, [userId, periods]);
+  useFreshWhileFocused(load, TABLES);
+
+  const shown = useMemo(() => {
+    const picked = periods.find(({period}) => period.start === pickedStart) ?? periods[periods.length - 1];
+    // Another stretch's figures are never shown under this one's name while it loads.
+    if (!read || read.of !== periods || !picked) {
+      return null;
+    }
+    const entries = entriesOfSubject(read.rows.entries, {of, key});
+    const detail = timeDetail({entries, paid: read.rows.paid}, picked, read.now);
+    return {
+      period: picked.period,
+      /** Whether it is the week or month going on now. */
+      current: back === 0 && picked === periods[periods.length - 1],
+      bars: perPeriod(entries, periods, read.now),
+      detail,
+      activities: of === 'category' ? activitiesOf(detail.sessions, picked.window, read.now) : [],
+      now: read.now,
+    };
+  }, [read, periods, pickedStart, of, key, back]);
+
+  const chooseLength = useCallback((next: ReportLength) => {
+    setLength(next);
+    setBack(0);
+    setPickedStart(null);
+  }, []);
+
+  return {length, chooseLength, back, shown, pick: setPickedStart};
+};

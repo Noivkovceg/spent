@@ -16,6 +16,7 @@ import {weekStartPreference, type WeekStartDay} from '../../../platform/weekStar
 import {widgetAmountsPreference} from '../../../platform/widgetPreferences';
 import {swipeActionsPreference} from '../../../platform/swipeActions';
 import {calculatorPreference} from '../../../platform/calculatorPreference';
+import {timerAskHoursPreference, timerNoticePreference} from '../../../platform/timerPreferences';
 
 /**
  * Settings' Personalisation and Preferences sections: each setting's value
@@ -90,6 +91,13 @@ export const useSettingsPreferences = () => {
     calculator: {
       enabled: usePreference(calculatorPreference),
       set: (enabled: boolean) => save(calculatorPreference, enabled),
+    },
+    // The timer's publisher subscribes to both and tells the phone.
+    timer: {
+      shown: usePreference(timerNoticePreference),
+      setShown: (shown: boolean) => save(timerNoticePreference, shown),
+      askHours: usePreference(timerAskHoursPreference),
+      setAskHours: (hours: number) => save(timerAskHoursPreference, hours),
     },
     // The widget publisher subscribes to this preference and rewrites the snapshot.
     widgetAmounts: {

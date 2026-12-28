@@ -3,6 +3,7 @@ package com.anotherwhy.zero.reminders
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.anotherwhy.zero.timer.TimerNotice
 
 /**
  * Alarms do not survive a restart (or an update of the app), and an alarm is an
@@ -20,7 +21,11 @@ class RearmReceiver : BroadcastReceiver() {
       Intent.ACTION_TIMEZONE_CHANGED -> Reminders.rearm(context, intent.getStringExtra("time-zone"))
       Intent.ACTION_BOOT_COMPLETED,
       Intent.ACTION_MY_PACKAGE_REPLACED,
-      Intent.ACTION_TIME_CHANGED -> Reminders.rearm(context)
+      Intent.ACTION_TIME_CHANGED -> {
+        Reminders.rearm(context)
+        // A restart clears the notifications and the alarms: a timer still running gets its own back.
+        TimerNotice.sync(context)
+      }
     }
   }
 }

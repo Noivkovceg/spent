@@ -19,6 +19,7 @@ import {MINUTE_MS} from '../../../../domain/time';
 import {busiestHours, type ReportLength} from '../../../../domain/timeReport';
 import {lastDayOf, type Period} from '../../../../domain/period';
 import {formatDisplayDate, formatMonthLabel} from '../../../../platform/dateFormat';
+import {navigate} from '../../../../platform/navigationUtils';
 import {DayBars} from '../../../../ui/molecules/DayBars';
 import {HourBars} from '../../../../ui/molecules/HourBars';
 import {ShareRow} from '../../../../ui/molecules/ShareRow';
@@ -182,10 +183,19 @@ export const TimeReportBody: React.FC<TimeReportBodyProps> = ({renderHeader, par
                     }
                     noteEnd={total.spent > 0 ? t('time.spentDuring', {amount: formatAmount(total.spent)}) : undefined}
                     share={total.ms / longest}
+                    onPress={() => navigate('TimeDetailScreen', {of: 'category', key: total.key, length, back})}
                   />
                 );
               })}
             </ListSection>
+            {report.doubledMs >= MINUTE_MS ? (
+              <PrimaryText token="meta" color={colors.secondaryText} style={styles.under}>
+                {t('timeReport.atOnce', {
+                  sum: formatDuration(report.totalMs + report.doubledMs),
+                  length: formatDuration(report.doubledMs),
+                })}
+              </PrimaryText>
+            ) : null}
 
             <ListSection title={t('timeReport.byActivity')}>
               {(allShown ? activities : activities.slice(0, TOP)).map(activity => {
@@ -206,6 +216,15 @@ export const TimeReportBody: React.FC<TimeReportBodyProps> = ({renderHeader, par
                     amount={formatDuration(activity.ms)}
                     amountNote={
                       activity.spent > 0 ? t('time.spentDuring', {amount: formatAmount(activity.spent)}) : undefined
+                    }
+                    onPress={() =>
+                      navigate('TimeDetailScreen', {
+                        of: 'activity',
+                        key: activity.key,
+                        title: activity.title,
+                        length,
+                        back,
+                      })
                     }
                   />
                 );
@@ -246,5 +265,6 @@ const styles = StyleSheet.create({
   scroll: {paddingTop: TABS_GAP},
   period: {flexDirection: 'row', alignItems: 'center', marginLeft: -12, marginVertical: SPACE.xs},
   card: {padding: SPACE.lg},
+  under: {marginTop: SPACE.sm, marginHorizontal: SPACE.lg},
   more: {alignItems: 'flex-start', marginTop: SPACE.sm},
 });

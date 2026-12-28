@@ -18,6 +18,7 @@ import {MonthYearPickerSheet} from '../../../src/ui/sheets/MonthYearPickerSheet'
 import {ThemePickerSheet} from '../../../src/features/settings/sheets/ThemePickerSheet';
 import {AccentPickerSheet} from '../../../src/features/settings/sheets/AccentPickerSheet';
 import {WeekStartPickerSheet} from '../../../src/features/settings/sheets/WeekStartPickerSheet';
+import {TimerAskPickerSheet} from '../../../src/features/settings/sheets/TimerAskPickerSheet';
 import {LanguagePickerSheet} from '../../../src/features/settings/sheets/LanguagePickerSheet';
 import {MonthStartPickerSheet} from '../../../src/features/settings/sheets/MonthStartPickerSheet';
 import {BudgetSheet} from '../../../src/ui/sheets/BudgetSheet';
@@ -46,6 +47,7 @@ const registered = (): Array<[string, (props: object) => React.ReactElement]> =>
 
 const EXPECTED: Record<string, unknown> = {
   'icon-picker-sheet': IconPickerSheet,
+  'timer-ask-picker-sheet': TimerAskPickerSheet,
   'color-picker-sheet': ColorPickerSheet,
   'date-picker-sheet': DatePickerSheet,
   'currency-picker-sheet': CurrencyPickerSheet,

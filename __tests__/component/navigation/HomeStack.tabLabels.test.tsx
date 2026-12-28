@@ -9,7 +9,7 @@ import {NavigationContainer} from '@react-navigation/native';
 import {StyleSheet} from 'react-native';
 import {screen} from '@testing-library/react-native';
 import {HomeStack} from '../../../src/navigation/HomeStack';
-import {renderWithTheme} from '../../harness/render';
+import {renderInApp} from '../../harness/render';
 
 jest.mock('react-i18next', () => require('../../harness/mocks/reactI18next'));
 jest.mock('../../../src/pro/entitlementStore', () => require('../../harness/mocks/entitlement').entitlementStoreMock());
@@ -61,7 +61,7 @@ jest.mock('../../../src/features/money/screens/UpdateDebtorScreen', () => ({Upda
 const TABS = ['tabs.today', 'tabs.money', 'tabs.stats'] as const;
 
 it.each(TABS)('the %s label is micro (11 / 14) on one line, capped at 1.5x', async label => {
-  await renderWithTheme(
+  await renderInApp(
     <NavigationContainer>
       <HomeStack />
     </NavigationContainer>,

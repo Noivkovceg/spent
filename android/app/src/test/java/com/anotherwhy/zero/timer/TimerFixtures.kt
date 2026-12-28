@@ -22,6 +22,13 @@ internal object TimerFixtures {
           "minutes" to "{m} min",
           "startOf" to "Start {t}",
           "openToStart" to "Open Spent to begin",
+          "also" to "Also going: {t}",
+          "ask" to "Still going: {t}?",
+          "ranFor" to "The timer has been running for {t}.",
+          "keep" to "Yes",
+          "endedEarlier" to "It ended earlier",
+          "channelRunning" to "Running timer",
+          "channelAsk" to "Forgotten timer",
       )
 
   /** The day key of [at], as the app writes it. */
@@ -45,12 +52,17 @@ internal object TimerFixtures {
       dayMs: Long = 0,
       running: JSONObject? = null,
       quick: List<JSONObject> = emptyList(),
+      below: JSONObject? = null,
+      askAfterMs: Long = 0,
   ): JSONObject =
       JSONObject()
           .put("ready", ready)
           .put("day", day)
           .put("dayMs", dayMs)
           .put("running", running ?: JSONObject.NULL)
+          .put("below", below ?: JSONObject.NULL)
+          .put("notice", true)
+          .put("askAfterMs", askAfterMs)
           .put("quick", JSONArray().also { list -> quick.forEach { list.put(it) } })
           .put("light", face("#1F6F5B", "#2C8069", "#CDE7DF"))
           .put("dark", face("#164F41", "#205F50", "#A9CFC4"))

@@ -15,7 +15,7 @@ type Settings = ReturnType<typeof useSettings>;
  */
 export const useSettingsSheets = ({preferences, budget}: Pick<Settings, 'preferences' | 'budget'>) => {
   const budgetScopes = useBudgetScopes(budget.yearMonth);
-  const {currency, theme, weekStart} = preferences;
+  const {currency, theme, weekStart, timer} = preferences;
 
   const openBudgetSheet = () => {
     void SheetManager.show('budget-sheet', {
@@ -54,6 +54,12 @@ export const useSettingsSheets = ({preferences, budget}: Pick<Settings, 'prefere
     });
   };
 
+  const openTimerAskPicker = () => {
+    void SheetManager.show('timer-ask-picker-sheet', {
+      payload: {current: timer.askHours, onSelect: timer.setAskHours},
+    });
+  };
+
   const openThemePicker = () => {
     void SheetManager.show('theme-picker-sheet', {
       payload: {
@@ -85,6 +91,7 @@ export const useSettingsSheets = ({preferences, budget}: Pick<Settings, 'prefere
     openCurrencySheet,
     openNoiseFloor,
     openWeekStartPicker,
+    openTimerAskPicker,
     openThemePicker,
     openAccentPicker,
     // The same rename flow as the Home header's avatar (useUserName).

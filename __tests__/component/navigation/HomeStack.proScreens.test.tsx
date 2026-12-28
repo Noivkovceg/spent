@@ -11,7 +11,7 @@ import {act, screen} from '@testing-library/react-native';
 import {HomeStack} from '../../../src/navigation/HomeStack';
 import {getAppliedPro} from '../../../src/pro/proGate';
 import {resetEntitlement, setEntitlement} from '../../harness/mocks/entitlement';
-import {renderWithTheme} from '../../harness/render';
+import {renderInApp} from '../../harness/render';
 
 jest.mock('react-i18next', () => require('../../harness/mocks/reactI18next'));
 jest.mock('../../../src/pro/entitlementStore', () => require('../../harness/mocks/entitlement').entitlementStoreMock());
@@ -63,7 +63,7 @@ jest.mock('../../../src/features/money/screens/UpdateDebtorScreen', () => ({Upda
 const navigation = createNavigationContainerRef<Record<string, undefined>>();
 
 const mount = async () => {
-  await renderWithTheme(
+  await renderInApp(
     <NavigationContainer ref={navigation}>
       <HomeStack />
       <Text>mounted</Text>

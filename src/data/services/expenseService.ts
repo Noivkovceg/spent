@@ -6,7 +6,8 @@ import {Expense} from '../database/models/Expense';
 import {TimeEntry} from '../database/models/TimeEntry';
 import {EXPENSE_YEARS_SQL, parseExpenseYears, type ExpenseYearRow} from './expenseYearsQuery';
 import {assertUserId} from './assertUserId';
-import {TITLE_HISTORY_SQL} from './titleHistory';
+import {RECENT_TITLES_SQL, TITLE_HISTORY_SQL} from './titleHistory';
+import {closestTitle} from '../../domain/looseTitle';
 import {titleKey} from '../../domain/titleKey';
 import {dayDateClauses, periodClauses} from './expenseDateRange';
 import type {Period} from '../../domain/period';
@@ -398,10 +399,15 @@ export const getAllExpensesByCategoryAndMonth = async (
 
 /**
  * "Categorise from history" (2.8): the category of the user's newest expense
- * with this title (by titleKey), or null. Measured:
+ * with this title (by titleKey); with none, unless `sameOnly`, that of the
+ * one most like it ("taxi home" finds "Taxi", domain/looseTitle). Or null. Measured:
  * references/play-vitals/perf/v2.8/phase5-entry-quality-2026-11-07.md.
  */
-export const findCategoryIdForTitle = async (userId: string, title: string): Promise<string | null> => {
+export const findCategoryIdForTitle = async (
+  userId: string,
+  title: string,
+  {sameOnly = false}: {sameOnly?: boolean} = {},
+): Promise<string | null> => {
   const key = titleKey(title);
   if (!userId || key === '') {
     return null;
@@ -412,7 +418,23 @@ export const findCategoryIdForTitle = async (userId: string, title: string): Pro
     .query(Q.unsafeSqlQuery(TITLE_HISTORY_SQL, [key, userId]))
     .unsafeFetchRaw()) as Array<{category_id?: unknown}>;
   const id = rows[0]?.category_id;
-  return typeof id === 'string' && id !== '' ? id : null;
+  if (typeof id === 'string' && id !== '') {
+    return id;
+  }
+  if (sameOnly) {
+    return null;
+  }
+  // As above: this query selects title and category_id only.
+  const recent = (await database
+    .get<Expense>('expenses')
+    .query(Q.unsafeSqlQuery(RECENT_TITLES_SQL, [userId]))
+    .unsafeFetchRaw()) as Array<{title?: unknown; category_id?: unknown}>;
+  const known = recent.flatMap(row =>
+    typeof row.title === 'string' && typeof row.category_id === 'string' && row.category_id !== ''
+      ? [{title: row.title, categoryId: row.category_id}]
+      : [],
+  );
+  return closestTitle(title, known)?.categoryId ?? null;
 };
 
 /**

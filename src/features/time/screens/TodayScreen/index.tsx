@@ -63,13 +63,17 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({parts}) => {
   const listEnd = useListEndSpace();
   const [laterShown, setLaterShown] = useState(false);
 
-  const running = isToday ? data?.entries.find(entry => entry.endAt === null) : undefined;
+  // The one started last first: that is the one Stop stops.
+  const going = isToday ? (data?.entries ?? []).filter(entry => entry.endAt === null).reverse() : [];
+  const [running] = going;
   const now = useNow(running ? HALF_MINUTE : null);
 
   const shift = useCallback((delta: -1 | 1) => setPast(shiftIsoDay(day, delta)), [day]);
   const startSubject = useCallback((subject?: Parameters<typeof start>[0]) => logRejection(start(subject)), [start]);
   const startTask = useCallback((task: TaskData) => startSubject({taskId: task.id}), [startSubject]);
   const stopNow = useCallback(() => logRejection(stop()), [stop]);
+  const stopEntry = useCallback((entry: TimeEntryData) => logRejection(stop(entry.id)), [stop]);
+  const startMeanwhile = useCallback(() => logRejection(start({}, true)), [start]);
   const tickTask = useCallback((task: TaskData) => logRejection(tick(task)), [tick]);
 
   const tasks = useMemo(() => arrangeTasks(data?.tasks ?? [], today), [data?.tasks, today]);
@@ -119,9 +123,10 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({parts}) => {
             day={day}
             label={heroLabel}
             entries={data?.entries ?? []}
-            running={running}
+            running={going}
             onStart={isToday ? () => startSubject() : undefined}
-            onStop={stopNow}
+            onMeanwhile={startMeanwhile}
+            onStop={stopEntry}
             onChange={openEntry}
           />
           <parts.blocks day={day} />

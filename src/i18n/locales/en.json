@@ -461,6 +461,14 @@
     "calculator": "Calculator in amount fields",
     "linkFailed": "That link couldn't be opened on this device.",
     "widgetAmounts": "Show amounts on widgets",
+    "sectionTimer": "Timer",
+    "timerNotice": "Show the running timer",
+    "timerNoticeHint": "In your notifications, with a Stop button",
+    "timerAsk": "Ask if it is still going",
+    "timerAskHint": "In case you forget to stop it",
+    "timerAskNever": "Never",
+    "timerAskAfter_one": "After {{count}} hour",
+    "timerAskAfter_other": "After {{count}} hours",
     "sectionPro": "zero Pro",
     "autoBackup": "Automatic backup",
     "autoBackupOff": "Off",
@@ -1489,7 +1497,11 @@
     "saveFailed": "This time couldn't be saved. The cause is recorded in Settings → Diagnostics.",
     "duringLabel": "During",
     "duringTitle": "What were you doing?",
-    "duringNothing": "Nothing timed"
+    "duringNothing": "Nothing timed",
+    "meanwhile": "Meanwhile",
+    "alsoGoing": "Also going: {{title}}, since {{time}}",
+    "runningOpen": "{{title}} is running, {{length}}. Open it",
+    "stopOf": "Stop {{title}}"
   },
   "tasks": {
     "title": "To do",
@@ -1545,12 +1557,26 @@
     "showFewer": "Show fewer",
     "emptyTitle": "No time recorded here",
     "emptyBody": "Start a timer on the Today page and this page fills up.",
-    "wasBefore": "before: {{length}}"
+    "wasBefore": "before: {{length}}",
+    "atOnce": "Together these make {{sum}}: for {{length}} two things were going on at once.",
+    "byWeeks": "By weeks",
+    "byMonths": "By months",
+    "lastWeeks": "The last weeks",
+    "lastMonths": "The last months",
+    "tapABar": "Tap a bar to look at that time.",
+    "madeOf": "What it was made of",
+    "byWeekday": "On which days",
+    "sessions": "Every time"
   },
   "timerWidget": {
     "running": "Running",
     "startOf": "Start {{title}}",
-    "openToStart": "Open Spent to begin"
+    "openToStart": "Open Spent to begin",
+    "also": "Also going: {{title}}",
+    "ask": "Still going: {{title}}?",
+    "ranFor": "The timer has been running for {{length}}.",
+    "keep": "Yes",
+    "endedEarlier": "It ended earlier"
   },
   "schedule": {
     "title": "Calendar",
