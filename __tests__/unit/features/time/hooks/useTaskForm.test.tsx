@@ -12,6 +12,10 @@ import {seedAccounts, type AccountsSeed} from '../../../../harness/accountsSeed'
 import {renderHookInApp} from '../../../../harness/render';
 
 jest.mock('react-i18next', () => require('../../../../harness/mocks/reactI18next'));
+jest.mock('@react-navigation/native', () => ({
+  ...jest.requireActual('@react-navigation/native'),
+  ...require('../../../../harness/mocks/focusEffect'),
+}));
 jest.mock('../../../../../src/platform/navigationUtils', () => ({goBack: jest.fn(), navigate: jest.fn()}));
 jest.mock('../../../../../src/ui/context/DialogContext', () =>
   require('../../../../harness/mocks/dialogs').dialogContextMock(),

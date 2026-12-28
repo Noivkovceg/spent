@@ -6,6 +6,7 @@ import {setTaskDone} from '../../../data/services/taskService';
 import {resumeTimer, startTimer, stopTimer} from '../../../data/services/timeService';
 import {durationOf, type TaskData} from '../../../domain/time';
 import {navigate} from '../../../platform/navigationUtils';
+import {rerunProducers} from '../../../pro/producers';
 import {useUndo} from '../../../ui/context/UndoContext';
 import {useFormatDuration} from '../../../ui/hooks/useFormatDuration';
 import {useReportFailure} from '../../../ui/hooks/useReportFailure';
@@ -74,8 +75,13 @@ export const useTimerActions = () => {
   const tick = useCallback(
     async (task: TaskData) => {
       const done = task.doneAt === null;
+      // A task ticked off is not reminded of any more, and its next round is.
+      const write = async (to: boolean) => {
+        await setTaskDone(task.id, to);
+        await rerunProducers();
+      };
       try {
-        await setTaskDone(task.id, done);
+        await write(done);
       } catch (error) {
         await reportFailure(error);
         return;
@@ -86,7 +92,7 @@ export const useTimerActions = () => {
           message,
           undoLabel: t('common.undo'),
           announce: message,
-          undo: () => setTaskDone(task.id, false),
+          undo: () => write(false),
           onFailed: reportFailure,
         });
       }

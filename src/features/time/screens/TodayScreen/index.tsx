@@ -30,6 +30,7 @@ import {TaskRow} from '../../components/TaskRow';
 import {TimerHero} from '../../components/TimerHero';
 import {useDay} from '../../hooks/useDay';
 import {useTimeCategories} from '../../../../ui/hooks/useTimeCategories';
+import {useTaskProgress} from '../../hooks/useTaskProgress';
 import {useTimerActions} from '../../hooks/useTimerActions';
 
 const DOMAINS = ['user', 'currency', 'category'];
@@ -37,6 +38,7 @@ const HALF_MINUTE = 30_000;
 
 const openEntry = (entry: TimeEntryData) => navigate('TimeEntryScreen', {entryId: entry.id});
 const openTask = (task: TaskData) => navigate('TaskScreen', {taskId: task.id});
+const openTasks = () => navigate('TasksScreen');
 const openAutoBackup = () => navigate('AutoBackupScreen');
 
 /** Other features' parts of this page, handed over because no feature imports another. */
@@ -73,6 +75,7 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({parts}) => {
   const tickTask = useCallback((task: TaskData) => logRejection(tick(task)), [tick]);
 
   const tasks = useMemo(() => arrangeTasks(data?.tasks ?? [], today), [data?.tasks, today]);
+  const progress = useTaskProgress(data?.tasks ?? [], now);
   const again = (data?.recent ?? []).filter(recent => !running || recent.title !== running.title);
   // Newest first: the one to correct is almost always the last.
   const entries = [...(data?.entries ?? [])].reverse();
@@ -91,6 +94,7 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({parts}) => {
       category={categoryOf(task.categoryId)}
       today={today}
       running={running?.taskId === task.id}
+      progress={progress.get(task.id)}
       onOpen={openTask}
       onTick={tickTask}
       onStart={startTask}
@@ -164,6 +168,7 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({parts}) => {
                 chevron={false}
                 testID="add-task"
               />
+              <Row icon="list-checks" title={t('tasks.all')} onPress={openTasks} testID="all-tasks" />
             </ListSection>
           ) : null}
           {isToday && tasks.later.length > 0 ? (
