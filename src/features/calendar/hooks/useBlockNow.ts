@@ -33,7 +33,10 @@ export const useBlockNow = (day: IsoDay) => {
   const {offer} = useUndo();
   const reportFailure = useReportFailure('schedule.saveFailed');
   const isToday = day === useToday();
-  const now = useNow(isToday ? MINUTE_MS / 2 : null);
+  const clock = useNow(isToday ? MINUTE_MS / 2 : null);
+  // A block just ended by hand is over now, not at the clock's next step.
+  const [tappedAt, setTappedAt] = useState(0);
+  const now = Math.max(clock, tappedAt);
   const [rows, setRows] = useState<Rows | null>(null);
   const request = useRef(0);
   const read = useCallback(() => {
@@ -79,6 +82,7 @@ export const useBlockNow = (day: IsoDay) => {
       };
       try {
         const said = await set(times);
+        setTappedAt(Date.now());
         offer({
           message,
           undoLabel: t('common.undo'),

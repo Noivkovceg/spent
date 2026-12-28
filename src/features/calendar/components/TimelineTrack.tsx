@@ -73,34 +73,32 @@ export const TimelineTrack: React.FC<TimelineTrackProps> = React.memo(
 
     return (
       <>
-        {bands.map(({about, top, height, fromBefore, goesOn, length: ms}) => {
-          const length = formatDuration(ms);
-          return (
-            <BlockBand
-              key={about.key}
-              id={about.key}
-              title={about.title}
-              length={length}
-              spoken={t('schedule.blockSpoken', {
-                title: about.title,
-                from: clock(about.start),
-                to: clock(about.end),
-                length,
-              })}
-              color={about.color}
-              top={top}
-              height={height}
-              left={left}
-              width={width}
-              lane={lane}
-              fromBefore={fromBefore}
-              goesOn={goesOn}
-              scale={scale}
-              scrolled={scrolled}
-              onPress={onOpenBlock}
-            />
-          );
-        })}
+        {bands.map(({about, top, height, fromBefore, goesOn, length}) => (
+          <BlockBand
+            key={about.key}
+            id={about.key}
+            title={about.title}
+            length={formatDuration(length)}
+            // Said piece by piece, so the times and the length belong together.
+            spoken={t('schedule.blockSpoken', {
+              title: about.title,
+              from: clock(about.start),
+              to: clock(about.end),
+              length: formatDuration(about.end - about.start),
+            })}
+            color={about.color}
+            top={top}
+            height={height}
+            left={left}
+            width={width}
+            lane={lane}
+            fromBefore={fromBefore}
+            goesOn={goesOn}
+            scale={scale}
+            scrolled={scrolled}
+            onPress={onOpenBlock}
+          />
+        ))}
         {cards.map(({about, top, height, level, left: share, words, fromBefore, goesOn}) => {
           const subject = about.kind === 'entry' ? about.entry : about.task;
           const category = categoryOf(subject.categoryId);

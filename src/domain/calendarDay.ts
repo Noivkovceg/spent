@@ -53,6 +53,7 @@ export interface CalendarDay {
   open: readonly CalendarThing[];
   /** The day's tasks that name no time. */
   untimed: readonly TaskData[];
+  /** In the order they were made. */
   payments: readonly PlacedPayment[];
   /** How many payments say no time of day. */
   timeless: number;
@@ -85,10 +86,12 @@ export const calendarDay = (rows: CalendarRows, day: IsoDay, now: number): Calen
     ];
   });
   const paid = rows.expenses.filter(expense => toDayKey(expense.date) === day);
-  const payments = paid.flatMap(({id, title, amount, date}) => {
-    const at = momentOfDate(date);
-    return at === null ? [] : [{id, title, amount, at}];
-  });
+  const payments = paid
+    .flatMap(({id, title, amount, date}) => {
+      const at = momentOfDate(date);
+      return at === null ? [] : [{id, title, amount, at}];
+    })
+    .sort((a, b) => a.at - b.at);
   return {
     day,
     blocks: placeBlocks(rows.rules, rows.blocks, [day]),

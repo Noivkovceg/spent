@@ -227,6 +227,8 @@ describe('time blocks as bands', () => {
     ]);
     expect(bands[0]).toMatchObject({fromBefore: true, goesOn: false});
     expect(bands[4]).toMatchObject({fromBefore: false, goesOn: true});
+    // Each piece knows how long its whole block is: the night past midnight, work without the lunch in it.
+    expect(bands.map(band => band.length / (60 * MINUTE_MS))).toEqual([8, 8, 1, 8, 8]);
   });
 });
 
