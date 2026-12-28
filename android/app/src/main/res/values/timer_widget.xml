@@ -2,6 +2,8 @@
 <!-- The home-screen timer: its name in the widget picker, and the quick starts' looks. -->
 <resources>
     <string name="timer_widget_name">Timer</string>
+    <string name="timer_shortcut">Start timer</string>
+    <string name="timer_shortcut_started">Timer started</string>
     <string name="timer_widget_description">Start and stop a timer from the home screen, and see how long it has run.</string>
     <string name="timer_widget_preview_clock" translatable="false">24:10</string>
     <string name="timer_widget_open">Open Spent to begin</string>

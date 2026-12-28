@@ -9,7 +9,7 @@ import {store} from '../../../../../src/store/store';
 import {fetchCategories} from '../../../../../src/store/slices/categoryDataSlice';
 import en from '../../../../../src/i18n/locales/en.json';
 import {TimeDetailScreen} from '../../../../../src/features/time/screens/TimeDetailScreen';
-import {createTimeEntry, getRunningEntry} from '../../../../../src/data/services/timeService';
+import {createTimeEntry, getRunningEntry, startTimer} from '../../../../../src/data/services/timeService';
 import {goBack, navigate} from '../../../../../src/platform/navigationUtils';
 import type {HomeStackParamList} from '../../../../../src/navigation/types';
 import {resetLocalizeMock, setMockUses24HourClock} from '../../../../harness/mocks/localize';
@@ -74,6 +74,17 @@ it('an activity: this week beside the last, another week on a tap, every time it
   await fireEvent.press(screen.getByRole('button', {name: 'Start timer'}));
   expect(await getRunningEntry(seed.userId)).toMatchObject({title: 'Reading', categoryId: seed.snacks});
   expect(goBack).toHaveBeenCalled();
+});
+
+it('an activity being timed now is stopped from its page, not started again', async () => {
+  await startTimer(seed.userId, {title: 'Reading'});
+  mockParams = {of: 'activity', key: 'reading', title: 'Reading', length: 'week', back: 0};
+  await renderInApp(<TimeDetailScreen />);
+  const stop = await screen.findByRole('button', {name: 'Stop'});
+  expect(screen.queryByRole('button', {name: 'Start timer'})).toBeNull();
+  await fireEvent.press(stop);
+  expect(await screen.findByRole('button', {name: 'Start timer'})).toBeTruthy();
+  expect(await getRunningEntry(seed.userId)).toBeNull();
 });
 
 it('a category says what it was made of, and each opens its own page', async () => {

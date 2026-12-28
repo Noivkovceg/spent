@@ -3,7 +3,7 @@ import {StyleSheet, View} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import {IconButton} from '../../../ui/atoms/IconButton';
 import {PrimaryText} from '../../../ui/atoms/PrimaryText';
-import {SPACE, gs} from '../../../ui/globalStyles';
+import {MIN_TOUCH, SPACE, gs} from '../../../ui/globalStyles';
 import {useMonthStartDay} from '../../../ui/hooks/useMonthStartDay';
 import {usePreference} from '../../../ui/hooks/usePreference';
 import {useThemeColors} from '../../../ui/hooks/useThemeColors';
@@ -119,5 +119,6 @@ const styles = StyleSheet.create({
   name: {flexShrink: 1, textAlign: 'center'},
   week: {flexDirection: 'row'},
   weekday: {flex: 1, textAlign: 'center'},
-  ahead: {flex: 1, alignItems: 'center', paddingTop: SPACE.xs},
+  // As high as a day to tap, so the weeks keep one rhythm.
+  ahead: {flex: 1, alignItems: 'center', paddingTop: SPACE.xs, minHeight: MIN_TOUCH},
 });

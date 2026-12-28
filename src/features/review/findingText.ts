@@ -257,8 +257,11 @@ export const wordsForGoal = (finding: Finding, {t}: Say): string | null => {
   }
 };
 
-/** What two bars beside each other show: this month and the one before. Null where the figure stands alone. */
-export const comparedIn = (finding: Finding): {here: number; before: number} | null => {
+/**
+ * What two bars beside each other show: this month and the one before. Null where the figure
+ * stands alone. A share is drawn as part of its `whole`: kept a third of the time is a third of the bar.
+ */
+export const comparedIn = (finding: Finding): {here: number; before: number; whole?: number} | null => {
   switch (finding.kind) {
     case 'title':
       return {here: finding.spent, before: finding.before.spent};
@@ -268,7 +271,7 @@ export const comparedIn = (finding: Finding): {here: number; before: number} | n
     case 'timeCategory':
       return {here: finding.ms, before: finding.beforeMs};
     case 'habit':
-      return finding.before === null ? null : {here: finding.percent, before: finding.before};
+      return finding.before === null ? null : {here: finding.percent, before: finding.before, whole: 100};
     default:
       return null;
   }

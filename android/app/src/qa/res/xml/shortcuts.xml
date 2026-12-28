@@ -20,6 +20,17 @@
             <extra android:name="kind" android:value="expense" />
         </intent>
     </shortcut>
+    <!-- Starts at once, over the home screen; what it was is asked when it is stopped. -->
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_timer"
+        android:shortcutId="start_timer"
+        android:shortcutShortLabel="@string/timer_shortcut">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.anotherwhy.zero.timer.TimerStartActivity"
+            android:targetPackage="io.github.noivkovceg.spent.qa" />
+    </shortcut>
     <shortcut
         android:enabled="true"
         android:icon="@drawable/ic_shortcut_income"

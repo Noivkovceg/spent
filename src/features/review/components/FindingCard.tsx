@@ -13,6 +13,8 @@ import {RADIUS, SPACE, gs} from '../../../ui/globalStyles';
 interface Compared {
   here: number;
   before: number;
+  /** What a full bar stands for; the longer of the two when left out. */
+  whole?: number;
   /** The two months' short names, under which the bars stand. */
   hereLabel: string;
   beforeLabel: string;
@@ -51,7 +53,7 @@ export const FindingCard: React.FC<FindingCardProps> = ({
   const {t} = useTranslation();
   const colors = useThemeColors();
   const tint = category?.color ?? colors.accent;
-  const longest = compared ? Math.max(compared.here, compared.before) : 0;
+  const longest = compared ? (compared.whole ?? Math.max(compared.here, compared.before)) : 0;
   const bar = (label: string, value: number, color: string, index: number) => (
     <View style={styles.line}>
       <PrimaryText token="meta" color={colors.secondaryText} style={styles.month} numberOfLines={1}>
@@ -110,7 +112,7 @@ const styles = StyleSheet.create({
   line: {flexDirection: 'row', alignItems: 'center', gap: SPACE.sm},
   month: {minWidth: 36},
   track: {flex: 1, height: 8},
-  // 12 between two lines of pills keeps their 48 targets apart.
+  // From the card's own edge, where both fit beside each other. 12 between two lines of pills keeps their 48 targets apart.
   actions: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -118,7 +120,6 @@ const styles = StyleSheet.create({
     columnGap: SPACE.sm,
     rowGap: SPACE.md,
     marginTop: SPACE.md,
-    marginStart: 36 + SPACE.md,
   },
   set: {flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, flexShrink: 1},
 });

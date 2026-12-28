@@ -92,6 +92,11 @@ it('says only what there is: a plan with no time used, or time used with no plan
   expect(screen.getByText('1 h so far')).toBeTruthy();
 });
 
+it('with a time and a length says from when to when, and under its own day not the date again', async () => {
+  await show({plannedDay: '2026-11-07', startMinute: 960, minutes: 30}, {dayKnown: true});
+  expect(screen.getByText('16:00 – 16:30')).toBeTruthy();
+});
+
 it('a late one can be moved to today in one tap, where that is offered', async () => {
   const onToday = jest.fn();
   await show({}, {onToday});

@@ -48,6 +48,8 @@ interface TransactionListProps {
   onRowsCommitted?: () => void;
   /** Home and the day screen (2.8): a "Sort" chip under the header and the chosen order. Else by date. */
   sortable?: boolean;
+  /** With `sortable`: "Search" on the same line (Money). */
+  onSearch?: () => void;
   /** Pro: account names by id (useAccountNames), so each row says "Category · Account". Empty without Pro. */
   accountNames?: ReadonlyMap<string, string>;
   /** The screen's scroll direction for its add button (useFabScroll, X17). */
@@ -97,6 +99,7 @@ const TransactionListComponent: React.FC<TransactionListProps> = ({
   tutorialSwipeRef,
   onRowsCommitted,
   sortable = false,
+  onSearch,
   accountNames = NO_NAMES,
   onScroll,
   onDayPress,
@@ -279,15 +282,15 @@ const TransactionListComponent: React.FC<TransactionListProps> = ({
   // The sort chip sits under the screen's own header, once there is something to sort.
   const header = useMemo(
     () =>
-      sortable && rows.length > 1 ? (
+      sortable && rows.length > (onSearch ? 0 : 1) ? (
         <>
           {ListHeaderComponent}
-          <SortChip edgeToEdge={edgeToEdge} spaced={startsWithRow} />
+          <SortChip edgeToEdge={edgeToEdge} spaced={startsWithRow} sortable={rows.length > 1} onSearch={onSearch} />
         </>
       ) : (
         ListHeaderComponent
       ),
-    [sortable, rows.length, ListHeaderComponent, edgeToEdge, startsWithRow],
+    [sortable, onSearch, rows.length, ListHeaderComponent, edgeToEdge, startsWithRow],
   );
 
   return (

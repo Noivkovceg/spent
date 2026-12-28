@@ -14,7 +14,7 @@ import {
   type RecentTitle,
 } from '../../../data/services/timeService';
 import type {WatchedTable} from '../../../data/services/tableChanges';
-import {DAY_MS, HOUR_MS, MINUTE_MS, daySpan, type Span, type TimeEntryData} from '../../../domain/time';
+import {DAY_MS, HOUR_MS, MINUTE_MS, daySpan, type Span, type TaskData, type TimeEntryData} from '../../../domain/time';
 import {titleKey} from '../../../domain/titleKey';
 import {todayIsoDay} from '../../../domain/dates';
 import type {IsoDay} from '../../../domain/types';
@@ -60,6 +60,32 @@ const settleEnd = (startAt: number, endAt: number): number => {
   return endAt <= startAt && next <= Date.now() + MINUTE_MS && next - startAt < DAY_MS ? next : endAt;
 };
 
+/**
+ * What it may have been, the likeliest first: the tasks that are due and what was done lately, some of
+ * each among those that show, then the rest, and the tasks for another day last. A title that is a
+ * task's stands for the task.
+ */
+const likelyTitles = (tasks: readonly TaskData[], recent: readonly RecentTitle[], today: IsoDay): RecentTitle[] => {
+  const asTitle = (task: TaskData): RecentTitle => ({
+    title: task.title,
+    categoryId: task.categoryId,
+    taskId: task.id,
+  });
+  const isDue = (task: TaskData): boolean => task.plannedDay !== null && task.plannedDay <= today;
+  const due = tasks.filter(isDue).map(asTitle);
+  const others = tasks.filter(task => !isDue(task)).map(asTitle);
+  const ofTask = new Map([...others, ...due].map(item => [titleKey(item.title), item]));
+  const each = SUGGESTIONS / 2;
+  const byKey = new Map<string, RecentTitle>();
+  for (const item of [...due.slice(0, each), ...recent.slice(0, each), ...due.slice(each), ...recent, ...others]) {
+    const key = titleKey(item.title);
+    if (!byKey.has(key)) {
+      byKey.set(key, ofTask.get(key) ?? item);
+    }
+  }
+  return [...byKey.values()];
+};
+
 /** State and save for a stretch of time: `entry` null to type in a new one, on `day` or over `gap`. */
 export const useTimeEntryForm = (entry: TimeEntryData | null, day: IsoDay, gap: Span | null = null) => {
   const {t} = useTranslation();
@@ -72,7 +98,6 @@ export const useTimeEntryForm = (entry: TimeEntryData | null, day: IsoDay, gap: 
   const [paid, setPaid] = useState<readonly PaidDuring[]>([]);
   const category = useCategoryChoice(title, entry?.categoryId ?? null, Boolean(entry?.categoryId || entry?.taskId));
 
-  // What it may have been: the open tasks, then what was done lately.
   useEffect(() => {
     if (!userId) {
       return undefined;
@@ -83,17 +108,7 @@ export const useTimeEntryForm = (entry: TimeEntryData | null, day: IsoDay, gap: 
         if (!live) {
           return;
         }
-        const byKey = new Map<string, RecentTitle>();
-        for (const item of [
-          ...tasks.map(task => ({title: task.title, categoryId: task.categoryId, taskId: task.id})),
-          ...recent,
-        ]) {
-          const key = titleKey(item.title);
-          if (!byKey.has(key)) {
-            byKey.set(key, item);
-          }
-        }
-        setKnown([...byKey.values()]);
+        setKnown(likelyTitles(tasks, recent, todayIsoDay()));
       })
       .catch((error: unknown) => appendErrorLog(error, false));
     return () => {

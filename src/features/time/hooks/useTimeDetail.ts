@@ -66,6 +66,8 @@ export const useTimeDetail = (
       bars: perPeriod(entries, periods, read.now),
       detail,
       activities: of === 'category' ? activitiesOf(detail.sessions, picked.window, read.now) : [],
+      /** The timer going on it now, whichever week is looked at. */
+      running: entries.find(entry => entry.endAt === null) ?? null,
       now: read.now,
     };
   }, [read, periods, pickedStart, of, key, back]);

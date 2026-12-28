@@ -71,8 +71,9 @@ export const TasksScreen = () => {
   const tickTask = useCallback((task: TaskData) => logRejection(tick(task)), [tick]);
   const oneToToday = useCallback((task: TaskData) => logRejection(moveToToday([task])), [moveToToday]);
 
-  const row = (task: TaskData) => (
+  const row = (task: TaskData, dayKnown = false) => (
     <TaskRow
+      dayKnown={dayKnown}
       key={task.id}
       task={task}
       category={categoryOf(task.categoryId)}
@@ -103,7 +104,7 @@ export const TasksScreen = () => {
             style={styles.fold}
             testID="done-lately"
           />
-          {doneShown ? <ListSection>{own.map(row)}</ListSection> : null}
+          {doneShown ? <ListSection>{own.map(task => row(task))}</ListSection> : null}
         </View>
       );
     }
@@ -131,7 +132,7 @@ export const TasksScreen = () => {
             />
           </>
         ) : (
-          <ListSection>{own.map(row)}</ListSection>
+          <ListSection>{own.map(task => row(task, group === 'tomorrow'))}</ListSection>
         )}
         {group === 'late' && own.length > 1 ? (
           <View style={styles.action}>

@@ -12,11 +12,17 @@ export const SpanSummary: React.FC<{title: string; ms: number; spent: number}> =
   const {t} = useTranslation();
   const colors = useThemeColors();
   const length = useFormatDuration()(ms);
-  const amount = useFormatAmount()(spent);
+  const formatAmount = useFormatAmount();
+  // More came back than went out: said as on Money, not as a spending below nothing.
+  const amount = spent < 0 ? t('refund.back', {amount: formatAmount(-spent)}) : formatAmount(spent);
   return (
     <View
       accessible
-      accessibilityLabel={[title, t('schedule.timedSpoken', {length}), t('time.spentDuring', {amount})].join(', ')}
+      accessibilityLabel={[
+        title,
+        t('schedule.timedSpoken', {length}),
+        spent < 0 ? amount : t('time.spentDuring', {amount}),
+      ].join(', ')}
       testID="span-summary"
       style={styles.words}>
       <PrimaryText token="meta" weight="semibold">

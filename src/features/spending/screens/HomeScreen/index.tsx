@@ -13,7 +13,6 @@ import {useProFeature} from '../../../../ui/hooks/useProFeature';
 import {useHome} from './useHome';
 import {useSwipeTutorial} from '../../../../ui/hooks/useSwipeTutorial';
 import {SwipeTutorialTooltip} from '../../../../ui/atoms/SwipeTutorialTooltip';
-import {IconButton} from '../../../../ui/atoms/IconButton';
 import {PrimaryView} from '../../../../ui/atoms/PrimaryView';
 import {PrimaryText} from '../../../../ui/atoms/PrimaryText';
 import {EmptyState} from '../../../../ui/atoms/EmptyState';
@@ -287,7 +286,6 @@ export const HomeScreen = () => {
                 testID="home-period"
               />
             }
-            actions={[<IconButton icon="search" accessibilityLabel={t('search.title')} onPress={openSearch} />]}
           />
         </View>
         {shouldShowTutorial && <SwipeTutorialTooltip onDismiss={dismissTutorial} />}
@@ -308,6 +306,7 @@ export const HomeScreen = () => {
           onScroll={fabScroll.onScroll}
           onRowsCommitted={markTimeToInteractive}
           sortable
+          onSearch={openSearch}
           onDayPress={openDay}
         />
       </PrimaryView>

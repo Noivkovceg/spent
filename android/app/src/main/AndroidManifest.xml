@@ -179,6 +179,14 @@
         android:noHistory="true"
         android:taskAffinity=""
         android:theme="@android:style/Theme.NoDisplay" />
+      <!-- "Start timer" under the app's icon, held down. -->
+      <activity
+        android:name=".timer.TimerStartActivity"
+        android:exported="false"
+        android:excludeFromRecents="true"
+        android:noHistory="true"
+        android:taskAffinity=""
+        android:theme="@android:style/Theme.NoDisplay" />
 
       <!-- 3.0 (P12): lets the app the user picks in the share sheet read the one PDF report
            being shared, through a one-time grant. Not exported: nothing can ask for a file. -->

@@ -27,11 +27,13 @@ interface TaskRowProps {
   onStop: (entryId: string) => void;
   /** Offered in place of Start on a late task: it is for today now. */
   onToday?: (task: TaskData) => void;
+  /** It stands under its day already ("Tomorrow"): the date is not said again. */
+  dayKnown?: boolean;
 }
 
 /** One task: tick it off, start its timer, or tap it to change it. */
 export const TaskRow: React.FC<TaskRowProps> = React.memo(
-  ({task, category, today, runningEntryId, progress, onOpen, onTick, onStart, onStop, onToday}) => {
+  ({task, category, today, runningEntryId, progress, onOpen, onTick, onStart, onStop, onToday, dayKnown = false}) => {
     const {t} = useTranslation();
     const colors = useThemeColors();
     const formatDuration = useFormatDuration();
@@ -39,25 +41,32 @@ export const TaskRow: React.FC<TaskRowProps> = React.memo(
     const done = task.doneAt !== null;
     const overdue = !done && task.plannedDay !== null && task.plannedDay < today;
     const when =
-      task.plannedDay === null || task.plannedDay === today
+      task.plannedDay === null || task.plannedDay === today || (dayKnown && !overdue)
         ? ''
         : overdue
           ? t('tasks.overdue', {day: formatDisplayDate(task.plannedDay, 'dayMonth')})
           : formatDisplayDate(task.plannedDay, 'weekdayDayMonth');
-    const time =
-      task.startMinute === null
-        ? ''
-        : formatDisplayDate(new Date(momentOfMinute(task.plannedDay ?? today, task.startMinute)), 'time');
     const steps =
       progress && progress.steps > 0 ? t('tasks.stepsDone', {done: progress.stepsDone, steps: progress.steps}) : '';
     const usedMs = progress?.usedMs ?? 0;
     const planned = task.minutes === null ? '' : formatDuration(task.minutes * MINUTE_MS);
+    const clock = (minute: number): string =>
+      formatDisplayDate(new Date(momentOfMinute(task.plannedDay ?? today, minute)), 'time');
+    // From when to when says the length too, in less room; once time was spent, that is what matters.
+    const endMinute =
+      task.startMinute !== null && task.minutes !== null && usedMs < MINUTE_MS ? task.startMinute + task.minutes : null;
+    const time =
+      task.startMinute === null
+        ? ''
+        : endMinute !== null
+          ? t('time.fromTo', {from: clock(task.startMinute), to: clock(endMinute)})
+          : clock(task.startMinute);
     const length =
       usedMs >= MINUTE_MS
         ? planned
           ? t('tasks.usedOfPlanned', {used: formatDuration(usedMs), planned})
           : t('tasks.used', {length: formatDuration(usedMs)})
-        : planned
+        : planned && endMinute === null
           ? t('tasks.planned', {length: planned})
           : '';
     const parts = [when, time, steps, length, category?.name].filter((part): part is string => Boolean(part));

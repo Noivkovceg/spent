@@ -87,7 +87,8 @@ export const DayStrip: React.FC<DayStripProps> = ({tasks, timeless, onOpenTask, 
 };
 
 const styles = StyleSheet.create({
-  strip: {flexGrow: 0, marginBottom: SPACE.xs},
+  // A sideways list gives way by default: the time line under it squeezed the tasks to half their height.
+  strip: {flexGrow: 0, flexShrink: 0, marginBottom: SPACE.xs},
   row: {paddingHorizontal: SPACE.lg, gap: SPACE.sm},
   chip: {flexDirection: 'row', alignItems: 'center', borderRadius: RADIUS.full, minHeight: MIN_TOUCH - 4},
   money: {paddingHorizontal: SPACE.md, gap: 6},

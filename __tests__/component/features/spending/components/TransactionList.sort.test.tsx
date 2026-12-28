@@ -7,7 +7,7 @@
  * scroll and the props it is given are what is checked.
  */
 import React from 'react';
-import {act} from '@testing-library/react-native';
+import {act, fireEvent, screen} from '@testing-library/react-native';
 import {TransactionList} from '../../../../../src/features/spending/components/TransactionList';
 import {listSortPreference} from '../../../../../src/features/spending/listSort';
 import {renderInApp} from '../../../../harness/render';
@@ -61,13 +61,14 @@ const expenses = [
   {id: 'e2', title: 'Bus', amount: 30, description: '', categoryId: 'bus', userId: 'u1', date: '2026-11-05T09:00:00'},
 ];
 
+type SortChipProps = {spaced?: boolean; sortable?: boolean; onSearch?: () => void};
 /** The sort chip FlashList was handed as part of its header. */
-const sortChip = (): React.ReactElement<{spaced?: boolean}> | undefined => {
+const sortChip = (): React.ReactElement<SortChipProps> | undefined => {
   // TransactionList hands FlashList a fragment element: the screen's header, then the chip.
   const header = mockListProps.at(-1)?.['ListHeaderComponent'] as
     React.ReactElement<{children: React.ReactNode}> | undefined;
   return React.Children.toArray(header?.props.children).find(
-    (child): child is React.ReactElement<{spaced?: boolean}> =>
+    (child): child is React.ReactElement<SortChipProps> =>
       React.isValidElement(child) && (child.type as {name?: string}).name === 'SortChip', // element types here are function components
   );
 };
@@ -85,3 +86,16 @@ it.each([
     expect(sortChip()?.props.spaced).toBe(spaced);
   },
 );
+
+it('on Money the line also holds Search, even over a single payment, which has no order', async () => {
+  const onSearch = jest.fn();
+  await renderInApp(
+    <TransactionList allExpenses={expenses.slice(0, 1)} targetMonth="2026-11" sortable onSearch={onSearch} />,
+  );
+  const chip = sortChip();
+  expect(chip?.props).toMatchObject({sortable: false, onSearch});
+  await renderInApp(chip!);
+  await fireEvent.press(screen.getByRole('button', {name: 'search.title'}));
+  expect(onSearch).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole('button', {name: 'listSort.chip'})).toBeNull();
+});

@@ -42,13 +42,14 @@ export const TimeDetailScreen: React.FC = () => {
   const formatDuration = useFormatDuration();
   const formatAmount = useFormatAmount();
   const categoryOf = useTimeCategories();
-  const {start} = useTimerActions();
+  const {start, stop} = useTimerActions();
   const {params} = useRoute<RouteProp<HomeStackParamList, 'TimeDetailScreen'>>();
   const {length, chooseLength, back, shown, pick} = useTimeDetail(params.of, params.key, params);
   const [allShown, setAllShown] = useState(false);
   const week = length === 'week';
   const detail = shown?.detail;
   const latest = detail?.sessions[0];
+  const running = shown?.running;
 
   const title =
     params.of === 'category'
@@ -150,7 +151,16 @@ export const TimeDetailScreen: React.FC = () => {
             ) : null}
             {params.of === 'activity' && params.title ? (
               <View style={[styles.start, compared ? gs.mt10 : undefined]}>
-                <HeroButton tone="main" icon="play" label={t('time.start')} onPress={startAgain} />
+                {running ? (
+                  <HeroButton
+                    tone="main"
+                    icon="square"
+                    label={t('time.stop')}
+                    onPress={() => logRejection(stop(running.id))}
+                  />
+                ) : (
+                  <HeroButton tone="main" icon="play" label={t('time.start')} onPress={startAgain} />
+                )}
               </View>
             ) : null}
           </HeroCard>

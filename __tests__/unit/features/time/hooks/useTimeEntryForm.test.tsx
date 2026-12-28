@@ -98,8 +98,9 @@ describe('the words', () => {
     expect(form.current.category.categoryId).toBe(seed.snacks);
   });
 
-  it('offers the open tasks first, then what was done lately, each once', async () => {
-    await createTask(seed.userId, {title: 'Laundry'});
+  it('offers the tasks that are due, then what was done lately, then the other tasks, each once', async () => {
+    await createTask(seed.userId, {title: 'Dentist', plannedDay: '2030-01-01'});
+    const laundry = await createTask(seed.userId, {title: 'Laundry', plannedDay: TODAY});
     for (const [title, clock] of [
       ['Walk', '08:00'],
       ['laundry', '09:00'],
@@ -110,8 +111,9 @@ describe('the words', () => {
     }
     const form = await add();
     await waitFor(() =>
-      expect(form.current.suggestions.map(item => item.title)).toEqual(['Laundry', 'Cooking', 'Walk']),
+      expect(form.current.suggestions.map(item => item.title)).toEqual(['Laundry', 'Cooking', 'Walk', 'Dentist']),
     );
+    expect(form.current.suggestions[0]).toMatchObject({taskId: laundry});
   });
 
   it('a pause in typing fills in the category the same words had last time', async () => {
