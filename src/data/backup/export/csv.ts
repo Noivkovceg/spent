@@ -1,6 +1,6 @@
 import type {ExportData} from './validate';
 import {compareDateKeys, formatDate, toDayKey} from '../../../domain/dates';
-import {clockOf, MINUTE_MS} from '../../../domain/time';
+import {MINUTE_MS} from '../../../domain/time';
 import {primaryIncomeCategory} from '../../../domain/incomeCategories';
 
 /**
@@ -186,8 +186,8 @@ export const timeToCsv = ({timeEntries, tasks}: Pick<ExportData, 'timeEntries' |
       return [
         [
           formatDate(new Date(entry.startAt)),
-          clockOf(entry.startAt),
-          clockOf(entry.endAt),
+          formatDate(new Date(entry.startAt), 'HH:mm'),
+          formatDate(new Date(entry.endAt), 'HH:mm'),
           String(Math.round((entry.endAt - entry.startAt) / MINUTE_MS)),
           escapeField(entry.title || (entry.task === undefined ? '' : (taskTitle.get(entry.task) ?? ''))),
           escapeField(entry.category?.name ?? ''),

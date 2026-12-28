@@ -48,6 +48,7 @@ export const KEPT_KEYS: ReadonlySet<string> = new Set([
   'timerNotice',
   'timerAskHours',
   'timerNoticeAsked',
+  'gettingStartedHidden',
   // P10: how many days of automatic backups the folder keeps, a preference like the rest
   'backup_keep_days',
   // a measurement of this device's keyboard, not a choice

@@ -27,6 +27,7 @@ import {logRejection} from '../../../../platform/errorLog';
 import {navigate} from '../../../../platform/navigationUtils';
 import {DayTitle} from '../../../../ui/molecules/DayTitle';
 import {EntryRow} from '../../components/EntryRow';
+import {GettingStarted} from '../../components/GettingStarted';
 import {GapRow} from '../../components/GapRow';
 import {TaskRow} from '../../components/TaskRow';
 import {TimerHero} from '../../components/TimerHero';
@@ -149,6 +150,7 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({parts}) => {
             onStop={stopEntry}
             onChange={openEntry}
           />
+          {isToday ? <GettingStarted onStartTimer={startSubject} /> : null}
           <parts.blocks day={day} />
           <parts.review day={day} />
 
