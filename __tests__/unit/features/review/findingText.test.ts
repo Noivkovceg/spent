@@ -223,7 +223,8 @@ it('two bars where there are two months, and a mark for every kind', () => {
     before: 4,
   });
   const habit = {kind: 'habit', rank: 'only', habitId: 'h1', title: 'Read', percent: 90} as const;
-  expect(comparedIn({...habit, before: 70})).toEqual({here: 90, before: 70});
+  // A share is part of a whole: 90 % is not drawn as the longest there can be.
+  expect(comparedIn({...habit, before: 70})).toEqual({here: 90, before: 70, whole: 100});
   expect(comparedIn({...habit, before: null})).toBeNull();
   expect(comparedIn({kind: 'habitsAlike', count: 2, percent: 80})).toBeNull();
   expect(FINDING_ICONS.title).toBe('wallet');
