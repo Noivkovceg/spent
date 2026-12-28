@@ -1,0 +1,81 @@
+# Resolve react_native_pods.rb with node to allow for hoisting
+require Pod::Executable.execute_command('node', ['-p',
+  'require.resolve(
+    "react-native/scripts/react_native_pods.rb",
+    {paths: [process.argv[1]]},
+  )', __dir__]).strip
+
+# Add sources for WatermelonDB dependencies
+source 'https://cdn.cocoapods.org/'
+
+platform :ios, min_ios_version_supported
+prepare_react_native_project!
+
+linkage = ENV['USE_FRAMEWORKS']
+if linkage != nil
+  Pod::UI.puts "Configuring Pod with #{linkage}ally linked Frameworks".green
+  use_frameworks! :linkage => linkage.to_sym
+end
+
+target 'zero' do
+  config = use_native_modules!
+
+  use_react_native!(
+    :path => config[:reactNativePath],
+    # An absolute path to your application root.
+    :app_path => "#{Pod::Config.instance.installation_root}/.."
+  )
+
+  post_install do |installer|
+    react_native_post_install(
+      installer,
+      config[:reactNativePath],
+      :mac_catalyst_enabled => false,
+      # :ccache_enabled => true
+    )
+
+    # Xcode 27 only supports iOS 15.0+. A few podspecs (RNSVG, RNLocalize,
+    # safe-area-context) still declare 12.4 for their resource-bundle targets,
+    # which Xcode reports as "deployment target is set to 12.4, but the range of
+    # supported ... is 15.0 to 27.1". Lift every pod target to the app minimum.
+    installer.pods_project.targets.each do |target|
+      target.build_configurations.each do |build_configuration|
+        current = build_configuration.build_settings['IPHONEOS_DEPLOYMENT_TARGET']
+        if current.nil? || Gem::Version.new(current) < Gem::Version.new(min_ios_version_supported)
+          build_configuration.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = min_ios_version_supported
+        end
+      end
+    end
+
+    # C-19: zero ships no encryption code of its own (ITSAppUsesNonExemptEncryption
+    # = false). MMKV compiles an OpenSSL-derived AES unless MMKV_DISABLE_CRYPT is
+    # defined; zero never encrypts MMKV, so compile it out. The define changes
+    # MMKVConfig's layout, so MMKVCore and NitroMmkv must both see it (every
+    # configuration, Release included). NitroMmkv's HybridMMKV.cpp is patched
+    # (patches/react-native-mmkv@*.patch) to build without the crypt API.
+    installer.pods_project.targets.each do |target|
+      next unless ['MMKVCore', 'NitroMmkv'].include?(target.name)
+      target.build_configurations.each do |build_configuration|
+        definitions = build_configuration.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] || ['$(inherited)']
+        definitions = definitions.split(' ') if definitions.is_a?(String)
+        definitions << 'MMKV_DISABLE_CRYPT=1' unless definitions.include?('MMKV_DISABLE_CRYPT=1')
+        build_configuration.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] = definitions
+      end
+    end
+    # MMKVCore 2.4.0's MMKV::defaultMMKV(mode, cryptKey, aes256) sets the two
+    # crypt fields without the #ifndef MMKV_DISABLE_CRYPT guard every other use
+    # has, so the pod does not compile with the define. Guard those two lines
+    # (ios/Pods is not in git; this runs on every pod install). If a later
+    # MMKVCore changes the text, the build fails loudly rather than silently.
+    mmkv_cpp = File.join(installer.sandbox.root, 'MMKVCore', 'Core', 'MMKV.cpp')
+    crypt_fields = "    config.aes256 = aes256;\n    config.cryptKey = cryptKey;\n"
+    unguarded = "    config.mode = mode;\n#{crypt_fields}"
+    if File.exist?(mmkv_cpp)
+      source = File.read(mmkv_cpp)
+      if source.include?(unguarded)
+        File.chmod(0644, mmkv_cpp)
+        File.write(mmkv_cpp, source.sub(unguarded, "    config.mode = mode;\n#ifndef MMKV_DISABLE_CRYPT\n#{crypt_fields}#endif\n"))
+      end
+    end
+  end
+end

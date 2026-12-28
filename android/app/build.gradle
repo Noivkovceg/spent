@@ -1,0 +1,253 @@
+apply plugin: "com.android.application"
+apply plugin: "org.jetbrains.kotlin.android"
+apply plugin: "com.facebook.react"
+
+// Load keystore properties from secure file (not committed to git)
+def keystorePropertiesFile = rootProject.file("keystore.properties")
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+}
+
+/**
+ * This is the configuration block to customize your React Native Android app.
+ * By default you don't need to apply any configuration, just uncomment the lines you need.
+ */
+react {
+    /* Folders */
+    //   The root of your project, i.e. where "package.json" lives. Default is '../..'
+    // root = file("../../")
+    //   The folder where the react-native NPM package is. Default is ../../node_modules/react-native
+    // reactNativeDir = file("../../node_modules/react-native")
+    //   The folder where the react-native Codegen package is. Default is ../../node_modules/@react-native/codegen
+    // codegenDir = file("../../node_modules/@react-native/codegen")
+    //   The cli.js file which is the React Native CLI entrypoint. Default is ../../node_modules/react-native/cli.js
+    // cliFile = file("../../node_modules/react-native/cli.js")
+
+    /* Variants */
+    //   The list of variants to that are debuggable. For those we're going to
+    //   skip the bundling of the JS bundle and the assets. Default is "debug", "debugOptimized".
+    //   If you add flavors like lite, prod, etc. you'll have to list your debuggableVariants.
+    // debuggableVariants = ["liteDebug", "liteDebugOptimized", "prodDebug", "prodDebugOptimized"]
+    //   zero has the `store` flavours (play, foss) below, so the debug variants are named here.
+    debuggableVariants = ["playDebug", "playDebugOptimized", "fossDebug", "fossDebugOptimized"]
+
+    /* Bundling */
+    //   A list containing the node command and its flags. Default is just 'node'.
+    // nodeExecutableAndArgs = ["node"]
+    //
+    //   The command to run when bundling. By default is 'bundle'
+    // bundleCommand = "ram-bundle"
+    //
+    //   The path to the CLI configuration file. Default is empty.
+    // bundleConfig = file(../rn-cli.config.js)
+    //
+    //   The name of the generated asset file containing your JS bundle
+    // bundleAssetName = "MyApplication.android.bundle"
+    //
+    //   The entry file for bundle generation. Default is 'index.android.js' or 'index.js'
+    // entryFile = file("../js/MyApplication.android.js")
+    //
+    //   A list of extra flags to pass to the 'bundle' commands.
+    //   See https://github.com/react-native-community/cli/blob/main/docs/commands.md#bundle
+    // extraPackagerArgs = []
+
+    /* Hermes Commands */
+    //   The hermes compiler command to run. By default it is 'hermesc'
+    // hermesCommand = "$rootDir/my-custom-hermesc/bin/hermesc"
+    //
+    //   The list of flags to pass to the Hermes compiler. By default is "-O", "-output-source-map"
+    // hermesFlags = ["-O", "-output-source-map"]
+
+    /* Autolinking */
+    autolinkLibrariesWithApp()
+}
+
+/**
+ * R8 shrinks and obfuscates release builds (2.8; Play Vitals flagged the
+ * unobfuscated build, deadline Feb 2027). Keep rules for every native
+ * library live in proguard-rules.pro; res/raw/keep.xml keeps the images JS
+ * looks up by name. A compile proves nothing here: each release is checked
+ * on a device (expenses, refunds, money in, backup export + restore,
+ * Reports, Settings sheets, widgets, the 50-step stress). mapping.txt is
+ * archived with the symbols (scripts/archive-symbols.sh) and uploaded to Play.
+ */
+def enableProguardInReleaseBuilds = true
+
+/**
+ * zero ships on Hermes only. The template's JavaScriptCore fallback pulled a
+ * floating `jsc-android:2026004.+` that no build used (audit 2026-11-08 §6.3);
+ * turning Hermes off is now a build error rather than an untested engine.
+ */
+
+/**
+ * The QA build (audit 2026-11-08 §6.3): the release build — R8, bundled JS —
+ * under its own application id, signed with the debug key and named
+ * "zero QA" (src/qa/res), so it installs beside the store build and never
+ * touches its data (its launcher shortcuts: src/qa/res/xml). iOS has the same
+ * split (ZERO_BUNDLE_ID, "zero QA").
+ * `./gradlew assemblePlayQa`.
+ */
+def qaIdSuffix = ".qa"
+
+/**
+ * Two builds of one app (3.0 plan, P2): `play` is the store build and the
+ * only one that links Google Play Billing (src/play, in since 3.0); `foss` is
+ * the build without it (src/foss): the free app only, and what proves the app
+ * needs no store code. `foss` is also the GitHub release of 3.0, under the
+ * same application id and upload key as the sideloaded 2.8 APK, so it installs
+ * over that one (launch decision 4; `scripts/release.sh android --foss`).
+ * CI checks the permissions of each against its own allow list
+ * (scripts/check-no-read.mjs --flavour).
+ * Every variant now carries its flavour: assemblePlayRelease, bundlePlayRelease,
+ * assemblePlayQa, testPlayDebugUnitTest, lintPlayDebug, and the same for Foss.
+ */
+
+/**
+ * The purchase-sample capture build (launch items B-11, B-17): `./gradlew bundlePlayRelease
+ * -PzeroCapturePurchaseSample` sets BuildConfig.LOG_PURCHASE_SAMPLE, and the Play billing module
+ * then logs each purchase's signed JSON and signature (tag ZeroPurchaseSample) and opens Play's
+ * sheet without a licence key. Read from gradle's own command line only, never from
+ * gradle.properties or ORG_GRADLE_PROJECT_ variables, so nothing but a deliberate -P turns it on;
+ * no script passes it, and scripts/release.sh refuses an environment that names it
+ * (__tests__/scripts/capturePurchaseSample.test.ts). Any value turns it on. Never upload such a
+ * build beyond the internal testing track. The same switch enables the play-only KeyCheckActivity
+ * (its manifest placeholder below), which buys the hidden one-time product zero_key_check from adb.
+ */
+def capturePurchaseSample = gradle.startParameter.projectProperties.containsKey("zeroCapturePurchaseSample")
+
+android {
+    ndkVersion rootProject.ext.ndkVersion
+    buildToolsVersion rootProject.ext.buildToolsVersion
+    compileSdk rootProject.ext.compileSdkVersion
+
+    namespace "com.anotherwhy.zero"
+    defaultConfig {
+        applicationId "io.github.noivkovceg.spent"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 44
+        versionName "3.0.0"
+    }
+
+    flavorDimensions "store"
+    productFlavors {
+        play {
+            dimension "store"
+            isDefault = true
+            buildConfigField "boolean", "LOG_PURCHASE_SAMPLE", capturePurchaseSample.toString()
+            // The key check activity (src/play/AndroidManifest.xml, CAPTURE.md §7): disabled unless the same switch is on.
+            manifestPlaceholders = [keyCheckEnabled: capturePurchaseSample.toString()]
+        }
+        foss {
+            dimension "store"
+        }
+    }
+
+    // 16 KB page size support (required for Android 15+ / Play submissions):
+    // native libraries must ship UNCOMPRESSED and page-aligned, which is what
+    // useLegacyPackaging = false does. The previous `true` did the opposite of
+    // what its comment claimed.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false
+        }
+    }
+    signingConfigs {
+        debug {
+            storeFile file('debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+        release {
+            if (keystorePropertiesFile.exists()) {
+                storeFile file(keystoreProperties['ZERO_UPLOAD_STORE_FILE'])
+                storePassword keystoreProperties['ZERO_UPLOAD_STORE_PASSWORD']
+                keyAlias keystoreProperties['ZERO_UPLOAD_KEY_ALIAS']
+                keyPassword keystoreProperties['ZERO_UPLOAD_KEY_PASSWORD']
+            } else {
+                // Fail loudly instead of silently emitting an unsigned release
+                // that only gets rejected at upload time.
+                logger.warn("keystore.properties missing — release builds will not be signed.")
+            }
+        }
+    }
+    sourceSets {
+        // The fixtures the JS, Kotlin and Swift sides all read (contracts/README.md).
+        test.resources.srcDirs += ["${rootDir}/../contracts"]
+    }
+    lint {
+        // Android Lint gates CI (audit 2026-11-08 §6.3): a new error fails the
+        // build. What it reported on 2026-11-09 is in lint-baseline.xml, to be
+        // worked down; never add to it to pass a build.
+        abortOnError true
+        checkReleaseBuilds true
+        baseline = file("lint-baseline.xml")
+    }
+    testOptions {
+        // Robolectric inflates the real widget layouts and reads the real strings.
+        unitTests.includeAndroidResources = true
+    }
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
+        release {
+            // Signed only when the upload keystore is here. Without it (CI) the build is an
+            // explicit unsigned release, app-<flavour>-release-unsigned.apk, used to check the merged
+            // manifest (scripts/check-no-read.mjs --apk); it can never be uploaded by mistake.
+            // -PzeroUnsigned makes the same unsigned build on a Mac that holds the keystore (to check
+            // an APK's manifest and code without making an installable store-id build).
+            signingConfig keystorePropertiesFile.exists() && !project.hasProperty("zeroUnsigned") ? signingConfigs.release : null
+            minifyEnabled enableProguardInReleaseBuilds
+            shrinkResources enableProguardInReleaseBuilds
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+        }
+        // After `release`, not before it: initWith copies what release holds at that point. Declared
+        // first (as it was until 3.0), QA was copied before R8 was switched on and shipped unshrunk,
+        // three times the size of the store build and not the code a user runs.
+        qa {
+            initWith release
+            applicationIdSuffix qaIdSuffix
+            versionNameSuffix "-qa"
+            signingConfig signingConfigs.debug
+            matchingFallbacks = ["release"]
+        }
+    }
+}
+
+dependencies {
+    // The version of react-native is set by the React Native Gradle Plugin
+    implementation("com.facebook.react:react-android")
+
+    if (!hermesEnabled.toBoolean()) {
+        throw new GradleException("zero ships on Hermes only: keep hermesEnabled=true in gradle.properties.")
+    }
+    implementation("com.facebook.react:hermes-android")
+
+    // Google Play Billing (3.0), in the store flavour only: the foss build links no store code
+    // (__tests__/arch/storeCodeInPlayOnly.test.ts).
+    //
+    // Without Google's usage uploader. The billing library itself asks for one permission,
+    // com.android.vending.BILLING, and talks to the Play Store app over IPC. INTERNET and
+    // ACCESS_NETWORK_STATE come only from the two datatransport libraries below, which upload
+    // the library's own usage statistics from inside the app. Left out, the library logs
+    // "Skipping logging since initialization failed" and carries on (proved on a Moto g84,
+    // Android 15, library 9.1.0: docs/NATIVE.md). This is not a configuration Google supports:
+    // every version bump of the line below re-runs that check before it ships, and
+    // scripts/check-no-read.mjs fails the build if a network permission comes back.
+    playImplementation("com.android.billingclient:billing:9.1.0") {
+        exclude group: "com.google.android.datatransport", module: "transport-backend-cct"
+        exclude group: "com.google.android.datatransport", module: "transport-runtime"
+    }
+
+    // Local JVM tests for the widget's Kotlin (src/test): test classpath only,
+    // nothing ships. org.json is the real library because android.jar's copy
+    // is a stub that throws in local tests.
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
+    // The framework-backed parts (RemoteViews binding, the store, the provider's
+    // alarm, quick-add intents) on a simulated Android (audit 2026-11-08 §6, App. B).
+    testImplementation("org.robolectric:robolectric:4.17")
+}
