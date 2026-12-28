@@ -5,8 +5,10 @@
 import {
   areaOf,
   goalFrom,
+  isGoalSet,
   isWorthReviewing,
   monthFindings,
+  monthTotals,
   type Finding,
   type ReviewPayment,
   type ReviewRows,
@@ -381,6 +383,17 @@ describe('time', () => {
     expect(only(look({entries: late}), 'activity')).toEqual([]);
   });
 
+  it('with nothing to compare with, what took the most time is told', () => {
+    const entries = [
+      ...daily('Study', 10, '2026-11-03', '09:00', '12:00'),
+      spent('Walk', '2026-11-20', '10:00', '15:00'),
+    ];
+    const [finding] = only(look({entries}), 'longest');
+    expect(finding).toMatchObject({title: 'Study', ms: 30 * 3_600_000, percent: 86});
+    expect(goalFrom(finding as Finding)).toMatchObject({kind: 'time', title: 'Study', baseline: 30 * 60});
+    expect(areaOf(finding as Finding)).toBe('time');
+  });
+
   it('time in a block that nobody named; a block nothing is ever named in is left alone', () => {
     const findings = look({
       rules: [block('Work', 9 * 60, 17 * 60), block('Sleep', 23 * 60, 7 * 60, 127)],
@@ -660,4 +673,58 @@ it('a month is worth a look back with a few payments, a few timed sessions, or a
   expect(isWorthReviewing({payments: 5, entries: 0, habitDays: 0})).toBe(true);
   expect(isWorthReviewing({payments: 0, entries: 5, habitDays: 0})).toBe(true);
   expect(isWorthReviewing({payments: 0, entries: 0, habitDays: 7})).toBe(true);
+});
+
+describe('the figures over the findings', () => {
+  it('nothing recorded has no figure, not a zero', () => {
+    expect(monthTotals(NOTHING, NOVEMBER)).toEqual({
+      spent: null,
+      spentBefore: null,
+      ms: null,
+      msBefore: null,
+      habitPercent: null,
+    });
+  });
+
+  it('what was spent less what came back, beside the month before when that one is whole', () => {
+    const payments = [...calm('2026-10'), ...calm('2026-11')];
+    const refunds = [paid('Groceries', 30, '2026-11-20', {categoryId: 'food'})];
+    expect(monthTotals({...NOTHING, payments, refunds}, NOVEMBER)).toMatchObject({spent: 150, spentBefore: 180});
+    // Records that begin late in October are no month to compare with.
+    const late = [...series('Groceries', 20, 5, '2026-10-26'), ...calm('2026-11')];
+    expect(monthTotals({...NOTHING, payments: late}, NOVEMBER)).toMatchObject({spent: 180, spentBefore: null});
+  });
+
+  it('the time recorded', () => {
+    const entries = daily('Study', 5, '2026-11-03', '09:00', '12:00');
+    expect(monthTotals({...NOTHING, entries}, NOVEMBER)).toMatchObject({ms: 15 * 3_600_000, msBefore: null});
+  });
+});
+
+it('a goal for the same thing is known again: money and times alike, time and habits apart', () => {
+  const seed = {kind: 'count', title: 'Taxi', categoryId: 'ride', habitId: null, baseline: 14} as const;
+  const goal = {
+    id: 'g1',
+    userId: 'u1',
+    month: '2026-12',
+    kind: 'money' as const,
+    direction: 'atMost' as const,
+    title: 'taxi',
+    categoryId: null,
+    habitId: null,
+    target: 50,
+    baseline: 0,
+    doneAt: null,
+    sortOrder: 0,
+  };
+  expect(isGoalSet(seed, [goal])).toBe(true);
+  expect(isGoalSet(seed, [])).toBe(false);
+  expect(isGoalSet(seed, [{...goal, kind: 'time'}])).toBe(false);
+  // A whole category is another thing than one title in it.
+  expect(isGoalSet(seed, [{...goal, title: '', categoryId: 'ride'}])).toBe(false);
+  expect(isGoalSet({...seed, title: ''}, [{...goal, title: '', categoryId: 'ride'}])).toBe(true);
+  expect(isGoalSet({...seed, title: ''}, [{...goal, title: '', categoryId: 'food'}])).toBe(false);
+  const habit = {...seed, kind: 'habit', title: 'Read', habitId: 'h1'} as const;
+  expect(isGoalSet(habit, [{...goal, kind: 'habit', title: 'Reading', habitId: 'h1'}])).toBe(true);
+  expect(isGoalSet(habit, [{...goal, kind: 'habit', title: 'Read', habitId: 'h2'}])).toBe(false);
 });

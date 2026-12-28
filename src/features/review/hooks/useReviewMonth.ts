@@ -7,6 +7,16 @@ import {useMonthPeriod, useMonthStartDay} from '../../../ui/hooks/useMonthStartD
 /** A month can be looked back on from its last two days on. */
 export const REVIEW_FROM_DAYS_LEFT = 2;
 
+/** The latest month there is a review of: this one in its last days, else the last that is over. */
+export const useLatestReview = (): string => {
+  const today = useToday();
+  const monthStartDay = useMonthStartDay();
+  const current = periodKeyOf(today, monthStartDay);
+  return daysLeftIn(periodFor(current, monthStartDay), today) <= REVIEW_FROM_DAYS_LEFT
+    ? current
+    : shiftPeriodKey(current, -1);
+};
+
 /** Which month the review is of: the one asked for, or the last that is over. Its neighbours, and how far one can step. */
 export const useReviewMonth = (asked: string | undefined) => {
   const today = useToday();
@@ -16,10 +26,7 @@ export const useReviewMonth = (asked: string | undefined) => {
   const nextMonth = shiftPeriodKey(month, 1);
   const period = useMonthPeriod(month);
   const next = useMonthPeriod(nextMonth);
-  const latest =
-    daysLeftIn(periodFor(current, monthStartDay), today) <= REVIEW_FROM_DAYS_LEFT
-      ? current
-      : shiftPeriodKey(current, -1);
+  const latest = useLatestReview();
   return {
     month,
     period,

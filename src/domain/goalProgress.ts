@@ -219,7 +219,8 @@ export const commonTitles = (
   const add = (title: string, size: number) => {
     const key = titleKey(title);
     if (key !== '' && size > 0) {
-      found.set(key, {title: title.trim(), size: (found.get(key)?.size ?? 0) + size});
+      const known = found.get(key);
+      found.set(key, {title: known?.title ?? title.trim(), size: (known?.size ?? 0) + size});
     }
   };
   if (kind === 'time') {
@@ -250,6 +251,8 @@ export interface GoalWeek {
   week: Period;
   minutes: number;
   standing: Standing;
+  /** The week has ended: the standing is how it turned out. */
+  over: boolean;
 }
 
 /** A time goal's weeks, each with its time and how it stands. Weeks that have not begun are left out. */
@@ -265,10 +268,12 @@ export const goalWeeks = (
     .filter(({window}) => window.start <= now)
     .map(({week, window}) => {
       const minutes = Math.round(coveredIn(mine, window, now) / MINUTE_MS);
+      const passed = passedOf(window, now);
       return {
         week,
         minutes,
-        standing: standingOf({direction: goal.kind, target: goal.minutes}, minutes, passedOf(window, now)),
+        standing: standingOf({direction: goal.kind, target: goal.minutes}, minutes, passed),
+        over: passed >= 1,
       };
     });
 };

@@ -3,7 +3,7 @@ import {momentOfMinute} from './blocks';
 import {isKept, type HabitData, type HabitEntryData} from './habits';
 import {daySpan, MINUTE_MS, overlapMs, type Span} from './time';
 import type {IsoDay} from './types';
-import {bitOf, NO_DAYS, weekdayOf, type Weekday, type WeekdayBits} from './weekdays';
+import {bitOf, hasWeekday, NO_DAYS, weekdayOf, type Weekday, type WeekdayBits} from './weekdays';
 
 /**
  * The stretches of a week that are usually free, and a habit that would fit in each (Spent, stage 4).
@@ -19,6 +19,7 @@ export interface QuietTime {
   end: number;
 }
 
+const WEEK: readonly Weekday[] = [0, 1, 2, 3, 4, 5, 6];
 /** The day is looked at in steps of this many minutes. */
 const STEP = 30;
 /** Nights are free of records and not free: only between these minutes. */
@@ -51,7 +52,7 @@ export const quietTimes = (
   }
   const busy: Span[] = [...entries, ...blocks];
   const found = new Map<string, QuietTime>();
-  for (const weekday of [0, 1, 2, 3, 4, 5, 6] as const) {
+  for (const weekday of WEEK) {
     const own = recorded.filter(day => weekdayOf(day) === weekday);
     if (own.length < LEAST_OF_A_WEEKDAY) {
       continue;
@@ -101,8 +102,7 @@ const SAME_TIME = 90;
 const SOME_MINUTES = 15;
 const MOST_SUGGESTIONS = 3;
 
-const countDays = (days: WeekdayBits): number =>
-  ([0, 1, 2, 3, 4, 5, 6] as const).filter((weekday: Weekday) => Math.floor(days / bitOf(weekday)) % 2 === 1).length;
+const countDays = (days: WeekdayBits): number => WEEK.filter(weekday => hasWeekday(days, weekday)).length;
 
 /**
  * One habit for each quiet time: those without a reminder, the one kept on the fewest days first, at
@@ -125,9 +125,19 @@ export const quietSuggestions = (
     )
     .map(habit => ({habit, kept: keptDays(habit)}))
     .sort((a, b) => a.kept - b.kept || a.habit.sortOrder - b.habit.sortOrder);
-  const times = [...quiet].sort(
-    (a, b) => countDays(b.days) - countDays(a.days) || b.end - b.start - (a.end - a.start) || a.start - b.start,
-  );
+  // A time with a habit's reminder in it is spoken for: one habit to a quiet time.
+  const spokenFor = (time: QuietTime): boolean =>
+    habits.some(
+      habit =>
+        habit.archivedAt === null &&
+        habit.reminderMinute !== null &&
+        habit.reminderMinute >= time.start &&
+        habit.reminderMinute < time.end &&
+        WEEK.some(weekday => hasWeekday(habit.reminderDays, weekday) && hasWeekday(time.days, weekday)),
+    );
+  const times = quiet
+    .filter(time => !spokenFor(time))
+    .sort((a, b) => countDays(b.days) - countDays(a.days) || b.end - b.start - (a.end - a.start) || a.start - b.start);
   const suggestions: QuietSuggestion[] = [];
   for (const {habit} of waiting) {
     const time = times.find(

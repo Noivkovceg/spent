@@ -115,6 +115,17 @@ it('a habit too long for a gap, with a reminder of its own, given up or of doing
   expect(quietSuggestions([EVENING], habits, [], []).map(one => one.title)).toEqual(['Long walk']);
 });
 
+it('a time with a habit’s reminder in it is taken, on the days they share', () => {
+  const waiting = habit('Read', 1);
+  const reminded = (over: Partial<HabitData>) =>
+    habit('Stretch', 2, {reminderMinute: 1140, reminderDays: 127, ...over});
+  const suggested = (other: HabitData) => quietSuggestions([EVENING], [waiting, other], [], []).map(one => one.title);
+  expect(suggested(reminded({}))).toEqual([]);
+  expect(suggested(reminded({reminderDays: 65}))).toEqual(['Read']);
+  expect(suggested(reminded({reminderMinute: 1230}))).toEqual(['Read']);
+  expect(suggested(reminded({archivedAt: 5}))).toEqual(['Read']);
+});
+
 it('one turned down does not come back at about that time, and may at another', () => {
   const habits = [habit('Read', 1)];
   const no = [{habitId: 'Read', start: 1110}];

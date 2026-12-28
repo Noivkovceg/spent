@@ -24,6 +24,13 @@ export const figureWords = (kind: MeasuredKind, value: number, {t, amount, lengt
   }
 };
 
+/** "Taxi", "Eating out", "Read": what a goal is about. `habit` is its name, when the goal is about one. */
+export const subjectWords = (
+  goal: Pick<MonthGoalData, 'kind' | 'title' | 'categoryId'>,
+  habit: string,
+  say: Say,
+): string => (goal.kind === 'habit' ? habit : goal.title || say.category(goal.categoryId));
+
 /** "Taxi: at most 8 times", or the user's own words. `habit` is its name, when the goal is about one. */
 export const goalWords = (
   goal: Pick<MonthGoalData, 'kind' | 'direction' | 'target' | 'title' | 'categoryId'>,
@@ -33,7 +40,7 @@ export const goalWords = (
   if (goal.kind === 'words') {
     return goal.title;
   }
-  const subject = goal.kind === 'habit' ? habit : goal.title || say.category(goal.categoryId);
+  const subject = subjectWords(goal, habit, say);
   const target = figureWords(goal.kind, goal.target, say);
   return goal.direction === 'atMost'
     ? say.t('review.goalAtMost', {subject, target})

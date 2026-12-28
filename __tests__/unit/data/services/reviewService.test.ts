@@ -1,11 +1,12 @@
 /** What the monthly review and the to-do list read (Spent, stage 4), on a real (LokiJS) database. */
 import {
   getFinishedMonths,
+  getGoalRows,
   getMonthCounts,
   getReviewRows,
   getTaskProgress,
 } from '../../../../src/data/services/reviewService';
-import {createHabit, setHabitEntry} from '../../../../src/data/services/habitService';
+import {createHabit, setHabitArchived, setHabitEntry} from '../../../../src/data/services/habitService';
 import {updateMonthReview} from '../../../../src/data/services/goalService';
 import {createRefund} from '../../../../src/data/services/refundService';
 import {createTask, setTaskDone} from '../../../../src/data/services/taskService';
@@ -108,4 +109,23 @@ it("a task's progress counts its steps, and the time on it and on them", async (
       .sort(),
   ).toEqual([bags, trip].sort());
   expect(await getTaskProgress([])).toEqual(new Map());
+});
+
+it('reads what goals are measured by: the month itself, and enough days before it to know when a habit began', async () => {
+  const taxi = await pay('Taxi', '2026-11-03T08:20:00');
+  await pay('Taxi', '2026-10-31T08:20:00');
+  await createRefund(taxi, {amount: 5, date: '2026-11-05', note: ''});
+  await timed('Study', '2026-11-20', '09:00', '10:00');
+  await timed('Study', '2026-12-01', '09:00', '10:00');
+  const habit = await createHabit(seed.userId, {title: 'Read', color: '#112233'});
+  await setHabitEntry(habit, '2026-10-20', {state: 'done', value: 0});
+  await setHabitEntry(habit, '2026-09-20', {state: 'done', value: 0});
+  await setHabitArchived(habit, true);
+
+  const rows = await getGoalRows(seed.userId, NOVEMBER);
+  expect(rows.payments.map(row => row.title)).toEqual(['Taxi']);
+  expect(rows.refunds).toMatchObject([{title: 'Taxi', amount: 5}]);
+  expect(rows.entries).toHaveLength(1);
+  expect(rows.habits.map(one => one.title)).toEqual(['Read']);
+  expect(rows.habitEntries.map(one => one.day)).toEqual(['2026-10-20']);
 });
