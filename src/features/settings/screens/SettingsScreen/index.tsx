@@ -66,7 +66,7 @@ export const SettingsScreen = () => {
   // adds swallows the touch responder before the ScrollView can have it — see
   // the note in PrimaryView.
   return (
-    <PrimaryView colors={colors}>
+    <PrimaryView colors={colors} useBottomPadding={false}>
       {/* P4-H16: the pushed bar, as every pushed screen has; the banner under it, as elsewhere. */}
       <AppBar variant="pushed" title={t('settings.title')} onBack={() => goBack()} />
       <DataErrorBanner domains={['budget', 'category', 'currency']} />
@@ -164,7 +164,7 @@ export const SettingsScreen = () => {
           />
           {/* 2.8 widgets: off writes "••••" instead of every figure into the widget's storage. */}
           <ToggleRow
-            icon="eye-off"
+            icon={preferences.widgetAmounts.shown ? 'eye' : 'eye-off'}
             title={t('settings.widgetAmounts')}
             value={preferences.widgetAmounts.shown}
             onValueChange={preferences.widgetAmounts.set}

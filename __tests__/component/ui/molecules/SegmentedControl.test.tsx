@@ -40,7 +40,7 @@ it('is a radio group in a form: the chosen one is checked and stands on the grey
   const inkOf = (label: string) =>
     StyleSheet.flatten(screen.getByText(label).props['style'] as StyleProp<TextStyle>)?.color; // a Text's style prop
   expect(flat(screen.root?.props['style']).backgroundColor).toBe(colors.controlFill);
-  expect(fillOf('held')).toBe(colors.containerColor);
+  expect(fillOf('held')).toBe(colors.controlRaised);
   expect(inkOf('Held')).toBe(colors.primaryText);
   const owed = screen.getByRole('radio', {name: 'Owed', checked: false});
   expect(fillOf('owed')).toBeUndefined();
@@ -108,7 +108,7 @@ it('as wide as its labels, each choice is a 48 × 48 box drawing a 42 pill', asy
   expect(box).toMatchObject({minHeight: 48, minWidth: 48});
   expect(held.props['hitSlop']).toBeUndefined();
   const pill = screen.getByTestId('segment-pill-held');
-  expect(flat(pill.props['style'])).toMatchObject({minHeight: 42, backgroundColor: colors.containerColor});
+  expect(flat(pill.props['style'])).toMatchObject({minHeight: 42, backgroundColor: colors.controlRaised});
   expect(box.backgroundColor).toBeUndefined();
 });
 

@@ -53,8 +53,10 @@ export const TaskRow: React.FC<TaskRowProps> = React.memo(
     const clock = (minute: number): string =>
       formatDisplayDate(new Date(momentOfMinute(task.plannedDay ?? today, minute)), 'time');
     // From when to when says the length too, in less room; once time was spent, that is what matters.
+    // Beside a date there is room for the start alone.
+    const timed = task.startMinute !== null && task.minutes !== null && usedMs < MINUTE_MS;
     const endMinute =
-      task.startMinute !== null && task.minutes !== null && usedMs < MINUTE_MS ? task.startMinute + task.minutes : null;
+      timed && !when && task.startMinute !== null && task.minutes !== null ? task.startMinute + task.minutes : null;
     const time =
       task.startMinute === null
         ? ''
@@ -66,7 +68,7 @@ export const TaskRow: React.FC<TaskRowProps> = React.memo(
         ? planned
           ? t('tasks.usedOfPlanned', {used: formatDuration(usedMs), planned})
           : t('tasks.used', {length: formatDuration(usedMs)})
-        : planned && endMinute === null
+        : planned && !timed
           ? t('tasks.planned', {length: planned})
           : '';
     const parts = [when, time, steps, length, category?.name].filter((part): part is string => Boolean(part));

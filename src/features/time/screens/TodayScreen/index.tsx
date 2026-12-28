@@ -14,7 +14,7 @@ import {Row} from '../../../../ui/molecules/Row';
 import {SectionHeader} from '../../../../ui/molecules/SectionHeader';
 import {useListEndSpace} from '../../../../ui/context/BottomBarContext';
 import {useFabScroll} from '../../../../ui/hooks/useFabScroll';
-import {useFormatAmount} from '../../../../ui/hooks/useFormatAmount';
+import {useFormatSpend} from '../../../../ui/hooks/useFormatSpend';
 import {useToday} from '../../../../ui/hooks/useFreshWhileFocused';
 import {useNow} from '../../../../ui/hooks/useNow';
 import {useThemeColors} from '../../../../ui/hooks/useThemeColors';
@@ -69,7 +69,7 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({parts}) => {
   const data = useDay(day);
   const {start, stop, tick} = useTimerActions();
   const categoryOf = useTimeCategories();
-  const formatAmount = useFormatAmount();
+  const formatSpend = useFormatSpend();
   const fabScroll = useFabScroll();
   const listEnd = useListEndSpace();
   const [laterShown, setLaterShown] = useState(false);
@@ -244,7 +244,7 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({parts}) => {
             <Row
               icon="wallet"
               title={isToday ? t('time.spentToday') : t('time.spentThatDay')}
-              amount={formatAmount(data?.spent ?? 0)}
+              amount={formatSpend(data?.spent ?? 0).text}
               onPress={() => navigate('EverydayTransactionScreen', {isDate: day})}
               testID="day-spent"
             />

@@ -107,7 +107,11 @@ export const SegmentedControl = <K extends string | number>({
             {/* The box is the 48 target; the pill inside it is what is drawn (F77). */}
             <View
               testID={`segment-pill-${String(option.key)}`}
-              style={[styles.pill, selected && [styles.chosen, {backgroundColor: colors.containerColor}]]}>
+              style={[
+                styles.pill,
+                !content && !stacked && options.length > 3 && styles.narrow,
+                selected && [styles.chosen, {backgroundColor: colors.controlRaised}],
+              ]}>
               {label}
             </View>
           </TouchableOpacity>
@@ -133,6 +137,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
   },
+  // Four beside each other: the words need the room more than the space round them.
+  narrow: {paddingHorizontal: SPACE.xs},
   chosen: {elevation: 1},
   locked: {opacity: 0.35},
 });

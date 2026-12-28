@@ -22,7 +22,12 @@ import {SPACE, gs} from '../../../../ui/globalStyles';
 import {durationOf, MINUTE_MS} from '../../../../domain/time';
 import {busiestHours, type ReportLength} from '../../../../domain/timeReport';
 import {lastDayOf} from '../../../../domain/period';
-import {formatDisplayDate, formatMonthLabel, getWeekdayNames} from '../../../../platform/dateFormat';
+import {
+  formatDisplayDate,
+  formatMonthLabel,
+  getWeekdayNames,
+  getWeekdayShortNames,
+} from '../../../../platform/dateFormat';
 import {logRejection} from '../../../../platform/errorLog';
 import {goBack, navigate} from '../../../../platform/navigationUtils';
 import type {HomeStackParamList} from '../../../../navigation/types';
@@ -93,9 +98,10 @@ export const TimeDetailScreen: React.FC = () => {
 
   const weekdays = useMemo(() => {
     const names = getWeekdayNames();
+    const shortNames = getWeekdayShortNames();
     return (detail?.weekdays ?? []).map((ms, index) => ({
       key: String(index),
-      label: (names[index] ?? '').slice(0, 2),
+      label: shortNames[index] ?? '',
       spoken: t('timeReport.daySpoken', {day: names[index] ?? '', length: formatDuration(ms)}),
       ms,
     }));
@@ -118,7 +124,7 @@ export const TimeDetailScreen: React.FC = () => {
     );
 
   return (
-    <PrimaryView colors={colors}>
+    <PrimaryView colors={colors} useBottomPadding={false}>
       <AppBar variant="pushed" title={title} onBack={goBack} />
       <ScrollView testID="time-detail" showsVerticalScrollIndicator={false} contentContainerStyle={gs.pb80}>
         <ChoiceChips<ReportLength>

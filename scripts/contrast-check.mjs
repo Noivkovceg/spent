@@ -95,7 +95,7 @@ const PAIRS = [
   ['label on owed fill (Borrowing chip)', 'onDanger', 'owed', 4.5],
   ['label on attention fill (meter over budget)', 'onInk', 'attention', 4.5],
   ['label on ink', 'onInk', 'primaryText', 4.5],
-  ['chosen segment on its track', 'primaryText', 'containerColor', 4.5],
+  ['chosen segment on its track', 'primaryText', 'controlRaised', 4.5],
   ['unchosen segment on its track', 'secondaryText', 'controlFill', 4.5],
   ['words on a positive tint', 'onPositiveSoft', 'positiveSoft', 4.5],
   ['words on an owed tint', 'onOwedSoft', 'owedSoft', 4.5],

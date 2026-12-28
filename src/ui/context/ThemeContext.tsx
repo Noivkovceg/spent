@@ -50,6 +50,8 @@ interface BaseColors {
   divider: string;
   /** Role: unselected chips and segments, the sheet close button, the secondary button. */
   controlFill: string;
+  /** The chosen part of a switch: it stands above `controlFill`, lighter than it in both themes. */
+  controlRaised: string;
   /** Role: a disabled filled button (WCAG-exempt; its label is kept legible, about 4:1). */
   disabledFill: string;
   /** Role: the label on a `disabledFill`. */
@@ -112,6 +114,7 @@ const LightColors: BaseColors = {
   error: '#C2302A',
   divider: '#E1E7E3',
   controlFill: '#E4EAE6',
+  controlRaised: '#FFFFFF',
   disabledFill: '#E4EAE6',
   onDisabled: '#65716A',
   onInk: '#FFFFFF',
@@ -157,6 +160,7 @@ const DarkColors: BaseColors = {
   error: '#FF8378',
   divider: '#28312C',
   controlFill: '#252E29',
+  controlRaised: '#3B4740',
   disabledFill: '#252E29',
   onDisabled: '#8E9C94',
   onInk: '#0B0F0D',
