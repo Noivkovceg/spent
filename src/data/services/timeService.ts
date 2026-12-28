@@ -7,6 +7,7 @@ import {TimeEntry} from '../database/models/TimeEntry';
 import {assertUserId} from './assertUserId';
 import {isUsersCategoryOfKind} from './categoryKind';
 import {findCategoryIdForTitle} from './expenseService';
+import {closestTitle} from '../../domain/looseTitle';
 import {titleKey} from '../../domain/titleKey';
 import {MAX_ENTRY_MS, MINUTE_MS, type Span, type TimeEntryData} from '../../domain/time';
 
@@ -107,12 +108,13 @@ const prepareStop = (entry: TimeEntry, at: number): Model =>
 
 /**
  * Starts a timer now (or at `startAt`, a tap on the widget the app hears of later). A timer already
- * running stops at that moment. With no title it is an untitled timer: the finish screen asks.
+ * running stops at that moment, unless this one is `meanwhile`: then the first runs on under it, and
+ * only another "meanwhile" on top of it stops. With no title it is untitled: the finish screen asks.
  */
 export const startTimer = async (
   userId: string,
   subject: EntrySubject = {},
-  options: {id?: string; startAt?: number; now?: number} = {},
+  options: {id?: string; startAt?: number; now?: number; meanwhile?: boolean} = {},
 ): Promise<string> => {
   assertUserId(userId, 'time entry');
   const now = options.now ?? Date.now();
@@ -125,8 +127,10 @@ export const startTimer = async (
     assertTimes(startAt, null, now);
     const about = await resolveSubject(userId, subject);
     const running = await fetchRunning(userId);
+    // Newest first: all but the last are on top of it.
+    const ending = options.meanwhile ? running.slice(0, -1) : running;
     await database.batch([
-      ...running.map(entry => prepareStop(entry, startAt)),
+      ...ending.map(entry => prepareStop(entry, startAt)),
       entriesOf().prepareCreate(e => {
         e._raw.id = id;
         e.userId = userId;
@@ -141,13 +145,22 @@ export const startTimer = async (
   return id;
 };
 
-/** Stops the running timer. Returns the finished entry, or null when none was running. */
-export const stopTimer = async (userId: string, at: number = Date.now()): Promise<TimeEntryData | null> => {
+/**
+ * Stops the timer started last; one it was running on top of goes on. `entryId` names another to stop.
+ * Returns the finished entry, or null when none was running.
+ */
+export const stopTimer = async (
+  userId: string,
+  at: number = Date.now(),
+  entryId?: string,
+): Promise<TimeEntryData | null> => {
   let stopped: TimeEntry | undefined;
   await database.write(async () => {
     const running = await fetchRunning(userId);
-    stopped = running[0];
-    await database.batch(running.map(entry => prepareStop(entry, at)));
+    stopped = entryId === undefined ? running[0] : running.find(entry => entry.id === entryId);
+    if (stopped) {
+      await database.batch(prepareStop(stopped, at));
+    }
   });
   return stopped ? toEntryData(stopped) : null;
 };
@@ -156,7 +169,9 @@ export const stopTimer = async (userId: string, at: number = Date.now()): Promis
 export const resumeTimer = async (entryId: string): Promise<void> => {
   await database.write(async () => {
     const entry = await entriesOf().find(entryId);
-    if ((await fetchRunning(entry.userId)).length > 0) {
+    const running = await fetchRunning(entry.userId);
+    // One that was going on beneath it, or on top of it, is no reason not to.
+    if (running.some(other => other.startAt >= (entry.endAt ?? 0))) {
       return;
     }
     await entry.update(e => {
@@ -241,11 +256,13 @@ export const deleteTimeEntry = async (entryId: string): Promise<void> => {
   });
 };
 
-/** The timer running now, or null. */
-export const getRunningEntry = async (userId: string): Promise<TimeEntryData | null> => {
-  const [running] = await fetchRunning(userId);
-  return running ? toEntryData(running) : null;
-};
+/** The timers running now, the one started last first. */
+export const getRunningEntries = async (userId: string): Promise<TimeEntryData[]> =>
+  (await fetchRunning(userId)).map(toEntryData);
+
+/** The timer running now (the one started last, when two are), or null. */
+export const getRunningEntry = async (userId: string): Promise<TimeEntryData | null> =>
+  (await getRunningEntries(userId))[0] ?? null;
 
 export const getTimeEntryById = async (entryId: string): Promise<TimeEntryData | null> => {
   const [entry] = await entriesOf().query(Q.where('id', entryId)).fetch();
@@ -284,7 +301,8 @@ export const getEntriesIn = async (userId: string, window: Span): Promise<TimeEn
 
 /**
  * The category a title was last given: by a time entry first, then by an expense ("Taxi" typed on a
- * timer finds the category taxi money goes to). Null when the title is new.
+ * timer finds the category taxi money goes to); with none, the one of a title much like it, in the
+ * same order. Null when the title is like nothing before.
  */
 export const findCategoryIdForTimeTitle = async (userId: string, title: string): Promise<string | null> => {
   const key = titleKey(title);
@@ -295,13 +313,17 @@ export const findCategoryIdForTimeTitle = async (userId: string, title: string):
     .query(
       Q.where('user_id', userId),
       Q.where('category_id', Q.notEq(null)),
-      Q.where('title', Q.like(`${Q.sanitizeLikeString(title.trim())}`)),
+      Q.where('title', Q.notEq('')),
       Q.sortBy('start_at', Q.desc),
-      Q.take(20),
+      Q.take(400),
     )
     .fetch();
-  const match = recent.find(entry => titleKey(entry.title) === key);
-  return match?.categoryId || findCategoryIdForTitle(userId, title);
+  return (
+    recent.find(entry => titleKey(entry.title) === key)?.categoryId ||
+    (await findCategoryIdForTitle(userId, title, {sameOnly: true})) ||
+    closestTitle(title, recent)?.categoryId ||
+    findCategoryIdForTitle(userId, title)
+  );
 };
 
 /** Words used before, with what they were given. */

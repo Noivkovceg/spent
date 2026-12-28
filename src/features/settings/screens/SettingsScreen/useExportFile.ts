@@ -2,7 +2,7 @@ import {useCallback, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {getAllData} from '../../../../data/services/getService';
 import {requestStoragePermission} from '../../../../platform/storagePermission';
-import {exportCsv, exportJson, type ExportDeps} from '../../../../data/backup/export/exportFiles';
+import {exportCsv, exportJson, exportTimeCsv, type ExportDeps} from '../../../../data/backup/export/exportFiles';
 import type {ExportOutcome} from '../../../../data/backup/export/exportFiles';
 import {useProFeature} from '../../../../ui/hooks/useProFeature';
 
@@ -39,5 +39,6 @@ export const useExportFile = (
     exporting,
     exportData: (): Promise<ExportOutcome> => holding(() => exportJson(deps)),
     exportCsvFile: (): Promise<ExportOutcome> => holding(() => exportCsv(deps, {accounts, incomeCategories})),
+    exportTimeFile: (): Promise<ExportOutcome> => holding(() => exportTimeCsv(deps)),
   };
 };

@@ -1,6 +1,7 @@
 import React from 'react';
-import {StyleSheet, View} from 'react-native';
+import {Pressable, StyleSheet, View} from 'react-native';
 import {GrowBar} from '../atoms/GrowBar';
+import {Icon} from '../atoms/Icons';
 import {PrimaryText} from '../atoms/PrimaryText';
 import {RowTile} from './Row';
 import {useThemeColors} from '../hooks/useThemeColors';
@@ -18,13 +19,31 @@ interface ShareRowProps {
   /** Its bar's length beside the longest one, 0 to 1. */
   share: number;
   index: number;
+  /** Opens what the figure is made of. */
+  onPress?: () => void;
 }
 
 /** A named figure over a bar of its share: one line of "By category". */
-export const ShareRow: React.FC<ShareRowProps> = ({icon, color, title, figure, note, noteEnd, share, index}) => {
+export const ShareRow: React.FC<ShareRowProps> = ({
+  icon,
+  color,
+  title,
+  figure,
+  note,
+  noteEnd,
+  share,
+  index,
+  onPress,
+}) => {
   const colors = useThemeColors();
   return (
-    <View accessible accessibilityLabel={[title, figure, note, noteEnd].filter(Boolean).join(', ')} style={styles.row}>
+    <Pressable
+      accessible
+      accessibilityLabel={[title, figure, note, noteEnd].filter(Boolean).join(', ')}
+      accessibilityRole={onPress ? 'button' : undefined}
+      disabled={!onPress}
+      onPress={onPress}
+      style={({pressed}) => [styles.row, pressed && styles.pressed]}>
       <RowTile icon={icon ? undefined : 'timer'} dynamicIcon={icon} tint={color} />
       <View style={styles.body}>
         <View style={styles.line}>
@@ -51,7 +70,12 @@ export const ShareRow: React.FC<ShareRowProps> = ({icon, color, title, figure, n
           </View>
         ) : null}
       </View>
-    </View>
+      {onPress ? (
+        <View style={styles.open}>
+          <Icon name="chevron-right" size={18} color={colors.secondaryText} />
+        </View>
+      ) : null}
+    </Pressable>
   );
 };
 
@@ -60,5 +84,7 @@ const styles = StyleSheet.create({
   body: {flex: 1, gap: 6},
   line: {flexDirection: 'row', justifyContent: 'space-between', gap: SPACE.md, flexWrap: 'wrap'},
   title: {flexShrink: 1},
+  open: {justifyContent: 'center', marginEnd: -SPACE.xs},
+  pressed: {opacity: 0.7},
   track: {height: 8, borderRadius: 6, overflow: 'hidden'},
 });

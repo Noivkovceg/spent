@@ -24,7 +24,7 @@ import {SPACE, gs} from '../../../../ui/globalStyles';
 import {QuickAdd} from '../../components/QuickAdd';
 import {TaskOrderList} from '../../components/TaskOrderList';
 import {TaskRow} from '../../components/TaskRow';
-import {useRunningTask} from '../../hooks/useRunningTask';
+import {useRunningTasks} from '../../hooks/useRunningTasks';
 import {useTaskList} from '../../hooks/useTaskList';
 import {useTaskProgress} from '../../hooks/useTaskProgress';
 import {useTimerActions} from '../../hooks/useTimerActions';
@@ -53,8 +53,8 @@ export const TasksScreen = () => {
   const weekOffset = weekStartOffset(usePreference(weekStartPreference));
   const {tasks, add, moveToToday, reorder} = useTaskList();
   const {start, stop, tick} = useTimerActions();
-  const runningTaskId = useRunningTask();
-  const now = useNow(runningTaskId === null ? null : HALF_MINUTE);
+  const running = useRunningTasks();
+  const now = useNow(running.size === 0 ? null : HALF_MINUTE);
   const progress = useTaskProgress(tasks ?? [], now);
   const categoryOf = useTimeCategories();
   const [shown, setShown] = useState<'everything' | 'starred'>('everything');
@@ -67,7 +67,7 @@ export const TasksScreen = () => {
   const isEmpty = TASK_GROUPS.every(group => groups[group].length === 0);
 
   const startTask = useCallback((task: TaskData) => logRejection(start({taskId: task.id})), [start]);
-  const stopNow = useCallback(() => logRejection(stop()), [stop]);
+  const stopTask = useCallback((entryId: string) => logRejection(stop(entryId)), [stop]);
   const tickTask = useCallback((task: TaskData) => logRejection(tick(task)), [tick]);
   const oneToToday = useCallback((task: TaskData) => logRejection(moveToToday([task])), [moveToToday]);
 
@@ -77,12 +77,12 @@ export const TasksScreen = () => {
       task={task}
       category={categoryOf(task.categoryId)}
       today={today}
-      running={runningTaskId === task.id}
+      runningEntryId={running.get(task.id)}
       progress={progress.get(task.id)}
       onOpen={openTask}
       onTick={tickTask}
       onStart={startTask}
-      onStop={stopNow}
+      onStop={stopTask}
       onToday={oneToToday}
     />
   );

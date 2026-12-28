@@ -236,4 +236,38 @@ class TimerStateTest {
     assertEquals("3 h 20 min", s.length(3 * HOUR + 20 * MINUTE))
     assertEquals("26 h 5 min", s.length(26 * HOUR + 5 * MINUTE))
   }
+
+  // Two at once
+
+  private fun two(): TimerState =
+      checkNotNull(
+          TimerState.parse(
+              snapshot(
+                      day = "2026-12-28",
+                      dayMs = HOUR,
+                      running = running("call", "Call", at(28, 10)),
+                      below = running("work", "Work", at(28, 9)),
+                  )
+                  .toString()))
+
+  @Test
+  fun `the same minutes of two timers count once`() {
+    assertEquals(HOUR + HOUR + 30 * MINUTE, two().totalAt(at(28, 10, 30)))
+  }
+
+  @Test
+  fun `the one below goes on when the one on top stops`() {
+    val s = two().after(presses(press("stop", "p1", at(28, 10, 15))))
+    assertEquals(TimerState.Running("work", "Work", at(28, 9)), s.running)
+    assertNull(s.below)
+    assertEquals(HOUR + 2 * HOUR, s.totalAt(at(28, 11)))
+  }
+
+  @Test
+  fun `starting something else ends both`() {
+    val s = two().after(presses(press("start", "p1", at(28, 11), "Walk")))
+    assertEquals("Walk", s.running?.title)
+    assertNull(s.below)
+    assertEquals(HOUR + 2 * HOUR + 10 * MINUTE, s.totalAt(at(28, 11, 10)))
+  }
 }

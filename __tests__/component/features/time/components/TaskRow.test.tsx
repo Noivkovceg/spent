@@ -7,6 +7,7 @@ import {fireEvent, screen} from '@testing-library/react-native';
 import en from '../../../../../src/i18n/locales/en.json';
 import {TaskRow} from '../../../../../src/features/time/components/TaskRow';
 import {PLAIN_TASK_PLAN, type TaskData} from '../../../../../src/domain/time';
+import {resetLocalizeMock, setMockUses24HourClock} from '../../../../harness/mocks/localize';
 import {setMockTranslations} from '../../../../harness/mocks/reactI18next';
 import {renderWithTheme} from '../../../../harness/render';
 
@@ -14,8 +15,14 @@ jest.mock('react-i18next', () => require('../../../../harness/mocks/reactI18next
 
 const english = (namespace: 'time' | 'tasks') =>
   Object.fromEntries(Object.entries(en[namespace]).map(([key, text]) => [`${namespace}.${key}`, text]));
-beforeEach(() => setMockTranslations({...english('time'), ...english('tasks')}));
-afterEach(() => setMockTranslations({}));
+beforeEach(() => {
+  setMockUses24HourClock(true);
+  setMockTranslations({...english('time'), ...english('tasks')});
+});
+afterEach(() => {
+  resetLocalizeMock();
+  setMockTranslations({});
+});
 
 const TASK: TaskData = {
   id: 't1',
@@ -30,10 +37,8 @@ const TASK: TaskData = {
 };
 const on = {onOpen: jest.fn(), onTick: jest.fn(), onStart: jest.fn(), onStop: jest.fn()};
 beforeEach(() => jest.clearAllMocks());
-const show = (over: Partial<TaskData> = {}, running = false) =>
-  renderWithTheme(
-    <TaskRow task={{...TASK, ...over}} category={undefined} today="2026-11-06" running={running} {...on} />,
-  );
+const show = (over: Partial<TaskData> = {}, props: Partial<React.ComponentProps<typeof TaskRow>> = {}) =>
+  renderWithTheme(<TaskRow task={{...TASK, ...over}} category={undefined} today="2026-11-06" {...on} {...props} />);
 const row = () => screen.getByTestId('task-t1');
 const act = (actionName: string) => fireEvent(row(), 'accessibilityAction', {nativeEvent: {actionName}});
 const offered = () => (row().props['accessibilityActions'] as Array<{label: string}>).map(action => action.label); // the row's own list
@@ -51,10 +56,11 @@ it('offers ticking off and the timer to a screen reader, in the words of the mom
 });
 
 it('while its timer runs the same action stops it', async () => {
-  await show({}, true);
+  await show({}, {runningEntryId: 'e7'});
   expect(offered()).toEqual(['Mark Laundry as done', 'Stop']);
   await act('timer');
-  expect(on.onStop).toHaveBeenCalledTimes(1);
+  // Two may run at once: it is this task's that stops.
+  expect(on.onStop).toHaveBeenCalledWith('e7');
   expect(on.onStart).not.toHaveBeenCalled();
 });
 
@@ -63,4 +69,35 @@ it('done, it can only be opened again: it is not late, and no timer starts on it
   expect(offered()).toEqual(['Mark Laundry as not done']);
   expect(screen.queryByText(/Was for/)).toBeNull();
   expect(screen.queryByRole('button', {name: 'Start'})).toBeNull();
+});
+
+const HOUR = 3_600_000;
+
+it('says its time, its steps, and the time used next to what was planned', async () => {
+  await show(
+    {plannedDay: '2026-11-06', startMinute: 570, minutes: 45, starred: true, repeatEvery: 1, repeatUnit: 'day'},
+    {progress: {stepsDone: 2, steps: 5, usedMs: HOUR}},
+  );
+  expect(screen.getByText('09:30 · 2 of 5 steps · 1 h of 45 min planned')).toBeTruthy();
+  expect(row().props['accessibilityLabel']).toBe(
+    'Laundry, Starred, Repeats, 09:30, 2 of 5 steps, 1 h of 45 min planned',
+  );
+});
+
+it('says only what there is: a plan with no time used, or time used with no plan', async () => {
+  await show({plannedDay: null, minutes: 45});
+  expect(screen.getByText('45 min planned')).toBeTruthy();
+  await screen.unmount();
+  await show({plannedDay: null}, {progress: {stepsDone: 0, steps: 0, usedMs: HOUR}});
+  expect(screen.getByText('1 h so far')).toBeTruthy();
+});
+
+it('a late one can be moved to today in one tap, where that is offered', async () => {
+  const onToday = jest.fn();
+  await show({}, {onToday});
+  expect(offered()).toEqual(['Mark Laundry as done', 'To today', 'Start timer']);
+  await fireEvent.press(screen.getByText('To today'));
+  await act('today');
+  expect(onToday).toHaveBeenCalledTimes(2);
+  expect(on.onOpen).not.toHaveBeenCalled();
 });

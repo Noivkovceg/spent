@@ -19,6 +19,8 @@ internal object TimerStore {
   private const val FILE = "spent_timer"
   private const val KEY_SNAPSHOT = "snapshot"
   private const val KEY_ACTIONS = "actions"
+  private const val KEY_ASKED_ID = "askedId"
+  private const val KEY_ASKED_AT = "askedAt"
 
   /** Far more presses than anyone makes between two starts of the app; the oldest are kept. */
   private const val MOST_ACTIONS = 500
@@ -37,6 +39,17 @@ internal object TimerStore {
 
   fun state(context: Context): TimerState? =
       TimerState.parse(prefs(context).getString(KEY_SNAPSHOT, null))?.after(actions(context))
+
+  /** The entry "Still doing this?" was last asked or answered about. */
+  fun askedAbout(context: Context): String? = prefs(context).getString(KEY_ASKED_ID, null)
+
+  /** When it was, for the entry [id]; 0 when never. */
+  fun askedAt(context: Context, id: String): Long =
+      if (askedAbout(context) == id) prefs(context).getLong(KEY_ASKED_AT, 0L) else 0L
+
+  fun setAsked(context: Context, id: String, at: Long) {
+    prefs(context).edit().putString(KEY_ASKED_ID, id).putLong(KEY_ASKED_AT, at).commit()
+  }
 
   @Synchronized
   fun actions(context: Context): JSONArray =

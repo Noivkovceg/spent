@@ -22,7 +22,7 @@ import {seedAccounts, type AccountsSeed} from '../../../../harness/accountsSeed'
 import * as services from '../../../../harness/services';
 import {renderInApp} from '../../../../harness/render';
 
-let mockParams: {entryId?: string; finish?: boolean; day?: string} | undefined;
+let mockParams: {entryId?: string; finish?: boolean; day?: string; startAt?: number; endAt?: number} | undefined;
 jest.mock('react-i18next', () => require('../../../../harness/mocks/reactI18next'));
 jest.mock('../../../../../src/platform/navigationUtils', () => ({goBack: jest.fn(), navigate: jest.fn()}));
 jest.mock('../../../../../src/ui/context/DialogContext', () =>
@@ -134,6 +134,15 @@ it('a day gone by opens on that day', async () => {
   await show({day: YESTERDAY}, 'Add time');
   expect(screen.getByRole('button', {name: 'Started, Thu, Nov 5'})).toBeTruthy();
   expect(screen.getByRole('button', {name: 'Ended, 13:00'})).toBeTruthy();
+});
+
+it('a gap is opened with both its times, and saved as it was', async () => {
+  const gap = {startAt: at(TODAY, '09:10'), endAt: at(TODAY, '10:40')};
+  await show({day: TODAY, ...gap}, 'Add time');
+  await fireEvent.press(screen.getByRole('button', {name: 'Save'}));
+  await waitFor(() => expect(goBack).toHaveBeenCalled());
+  const saved = await getEntriesIn(seed.userId, {start: gap.startAt, end: gap.endAt});
+  expect(saved).toMatchObject([gap]);
 });
 
 it('one still running says so, counts on, and can be stopped here', async () => {

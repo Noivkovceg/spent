@@ -14,7 +14,7 @@ import {
   type RecentTitle,
 } from '../../../data/services/timeService';
 import type {WatchedTable} from '../../../data/services/tableChanges';
-import {DAY_MS, HOUR_MS, MINUTE_MS, daySpan, type TimeEntryData} from '../../../domain/time';
+import {DAY_MS, HOUR_MS, MINUTE_MS, daySpan, type Span, type TimeEntryData} from '../../../domain/time';
 import {titleKey} from '../../../domain/titleKey';
 import {todayIsoDay} from '../../../domain/dates';
 import type {IsoDay} from '../../../domain/types';
@@ -32,10 +32,17 @@ const EXPENSES: readonly WatchedTable[] = ['expenses'];
 
 const toMinute = (ms: number): number => Math.floor(ms / MINUTE_MS) * MINUTE_MS;
 
-/** Where the times start: the entry's own, or the last hour (noon to one on a day gone by). */
-const openingTimes = (entry: TimeEntryData | null, day: IsoDay): {startAt: number; endAt: number | null} => {
+/** Where the times start: the entry's own, the gap it fills, or the last hour (noon to one on a day gone by). */
+const openingTimes = (
+  entry: TimeEntryData | null,
+  day: IsoDay,
+  gap: Span | null,
+): {startAt: number; endAt: number | null} => {
   if (entry) {
     return {startAt: entry.startAt, endAt: entry.endAt};
+  }
+  if (gap) {
+    return {startAt: gap.start, endAt: gap.end};
   }
   const endAt = day === todayIsoDay() ? toMinute(Date.now()) : daySpan(day).start + 13 * HOUR_MS;
   return {startAt: endAt - HOUR_MS, endAt};
@@ -53,14 +60,14 @@ const settleEnd = (startAt: number, endAt: number): number => {
   return endAt <= startAt && next <= Date.now() + MINUTE_MS && next - startAt < DAY_MS ? next : endAt;
 };
 
-/** State and save for a stretch of time: `entry` null to type in a new one, on `day`. */
-export const useTimeEntryForm = (entry: TimeEntryData | null, day: IsoDay) => {
+/** State and save for a stretch of time: `entry` null to type in a new one, on `day` or over `gap`. */
+export const useTimeEntryForm = (entry: TimeEntryData | null, day: IsoDay, gap: Span | null = null) => {
   const {t} = useTranslation();
   const {showDialog} = useDialog();
   const userId = useAppSelector(selectUserId);
   const [title, setTitleText] = useState(entry?.title ?? '');
   const [taskId, setTaskId] = useState<string | null>(entry?.taskId ?? null);
-  const [times, setTimes] = useState(() => openingTimes(entry, day));
+  const [times, setTimes] = useState(() => openingTimes(entry, day, gap));
   const [known, setKnown] = useState<readonly RecentTitle[]>([]);
   const [paid, setPaid] = useState<readonly PaidDuring[]>([]);
   const category = useCategoryChoice(title, entry?.categoryId ?? null, Boolean(entry?.categoryId || entry?.taskId));

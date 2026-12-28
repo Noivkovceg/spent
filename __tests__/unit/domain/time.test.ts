@@ -4,6 +4,7 @@
  * keeps the user's order inside a day.
  */
 import {
+  gapsIn,
   arrangeTasks,
   clockOf,
   coveredMs,
@@ -166,5 +167,30 @@ describe('the task list', () => {
   it("keeps the user's own order inside a day", () => {
     const {now} = arrangeTasks([task('second', {sortOrder: 2}), task('first', {sortOrder: 1})], DAY);
     expect(now.map(one => one.id)).toEqual(['first', 'second']);
+  });
+});
+
+describe('what nothing was recorded for', () => {
+  const did = (from: string, to: string) => ({startAt: at(from), endAt: at(to)});
+
+  it('between the first thing and now, not the night before it, nor a few minutes', () => {
+    const entries = [did('09:00', '10:00'), did('10:10', '11:00'), did('12:00', '13:00')];
+    expect(gapsIn(DAY, entries, at('14:00'))).toEqual([span('11:00', '12:00'), span('13:00', '14:00')]);
+  });
+
+  it('on a day gone by, only between two things', () => {
+    const entries = [did('12:00', '13:00'), did('09:00', '10:00')];
+    expect(gapsIn(DAY, entries, at('09:00', 6))).toEqual([span('10:00', '12:00')]);
+  });
+
+  it('a timer still going leaves none after it, and a day with nothing has none', () => {
+    expect(gapsIn(DAY, [{startAt: at('09:00'), endAt: null}], at('14:00'))).toEqual([]);
+    expect(gapsIn(DAY, [], at('14:00'))).toEqual([]);
+  });
+
+  it('time known some other way is not a gap', () => {
+    const entries = [did('09:00', '10:00'), did('18:00', '19:00')];
+    const work = span('10:00', '17:30');
+    expect(gapsIn(DAY, entries, at('19:00'), [span('00:00', '07:00'), work])).toEqual([span('17:30', '18:00')]);
   });
 });

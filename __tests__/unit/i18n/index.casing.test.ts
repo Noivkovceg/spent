@@ -30,6 +30,7 @@ const PROPER_WORDS: ReadonlySet<string> = new Set([
   // This app, and the one its backups may come from.
   'Spent',
   'Zero',
+  'Loop',
 ]);
 
 /** Whole labels whose capitals are a proper name. */

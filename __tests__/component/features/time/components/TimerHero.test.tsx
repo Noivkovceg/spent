@@ -3,7 +3,7 @@
  * second, and is read out in minutes, once. Its buttons are proved on the Today screen.
  */
 import React from 'react';
-import {act, screen} from '@testing-library/react-native';
+import {act, fireEvent, screen} from '@testing-library/react-native';
 import en from '../../../../../src/i18n/locales/en.json';
 import {TimerHero} from '../../../../../src/features/time/components/TimerHero';
 import type {TimeEntryData} from '../../../../../src/domain/time';
@@ -38,7 +38,8 @@ const entry = (title: string, startAt: number, endAt: number | null): TimeEntryD
   startAt,
   endAt,
 });
-const show = (entries: TimeEntryData[], running?: TimeEntryData) =>
+const onStop = jest.fn();
+const show = (entries: TimeEntryData[], ...running: TimeEntryData[]) =>
   renderWithTheme(
     <TimerHero
       day="2026-11-06"
@@ -46,7 +47,8 @@ const show = (entries: TimeEntryData[], running?: TimeEntryData) =>
       entries={entries}
       running={running}
       onStart={jest.fn()}
-      onStop={jest.fn()}
+      onMeanwhile={jest.fn()}
+      onStop={onStop}
       onChange={jest.fn()}
     />,
   );
@@ -69,4 +71,18 @@ it('one started before midnight gives the day only its own share', async () => {
   expect(screen.getByText('13:00:00')).toBeTruthy();
   expect(screen.getByText('Today 12 h')).toBeTruthy();
   expect(screen.getByText('No name yet')).toBeTruthy();
+});
+
+it('with two at once shows both, each with its own Stop, and offers no third', async () => {
+  const work = entry('Work', at('09:00:00'), null);
+  const call = entry('Call', at('11:50:00'), null);
+  await show([work, call], call, work);
+  expect(screen.getByText('10:00')).toBeTruthy();
+  expect(screen.getByText('Today 3 h')).toBeTruthy(); // not 3 h 10 min: the call was during the work
+  expect(screen.getByText('Also going: Work, since 09:00')).toBeTruthy();
+  expect(screen.queryByRole('button', {name: 'Meanwhile'})).toBeNull();
+  const [first, second] = screen.getAllByRole('button', {name: 'Stop'});
+  await fireEvent.press(first!);
+  await fireEvent.press(second!);
+  expect(onStop.mock.calls).toEqual([[call], [work]]);
 });

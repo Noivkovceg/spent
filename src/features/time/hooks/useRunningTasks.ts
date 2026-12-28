@@ -1,31 +1,31 @@
 import {useCallback, useRef, useState} from 'react';
 import {useAppSelector} from '../../../store/hooks';
 import {selectUserId} from '../../../store/slices/userIdSlice';
-import {getRunningEntry} from '../../../data/services/timeService';
+import {getRunningEntries} from '../../../data/services/timeService';
 import type {WatchedTable} from '../../../data/services/tableChanges';
 import {appendErrorLog} from '../../../platform/errorLog';
 import {useFreshWhileFocused} from '../../../ui/hooks/useFreshWhileFocused';
 
 const TABLES: readonly WatchedTable[] = ['time_entries'];
 
-/** The task the timer runs on, by its id; null when it does not run, or runs on something else. */
-export const useRunningTask = (): string | null => {
+/** The tasks a timer runs on, at most two at once: the id of each with that of its running entry. */
+export const useRunningTasks = (): ReadonlyMap<string, string> => {
   const userId = useAppSelector(selectUserId);
-  const [taskId, setTaskId] = useState<string | null>(null);
+  const [running, setRunning] = useState<ReadonlyMap<string, string>>(() => new Map());
   const request = useRef(0);
   const read = useCallback(() => {
     if (!userId) {
       return;
     }
     const mine = ++request.current;
-    getRunningEntry(userId)
-      .then(entry => {
+    getRunningEntries(userId)
+      .then(entries => {
         if (mine === request.current) {
-          setTaskId(entry?.taskId ?? null);
+          setRunning(new Map(entries.flatMap(({id, taskId}) => (taskId === null ? [] : [[taskId, id] as const]))));
         }
       })
       .catch((error: unknown) => appendErrorLog(error, false));
   }, [userId]);
   useFreshWhileFocused(read, TABLES);
-  return taskId;
+  return running;
 };

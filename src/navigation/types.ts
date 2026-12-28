@@ -26,9 +26,20 @@ export type HomeStackParamList = {
   CategoryScreen: undefined;
   /**
    * A stretch of time: one to correct (`entryId`), the timer just stopped (`finish`: "What was it?"),
-   * or a new one typed in on `day`.
+   * or a new one typed in on `day`, between `startAt` and `endAt` when it fills a gap.
    */
-  TimeEntryScreen: {entryId?: string; finish?: boolean; day?: IsoDay} | undefined;
+  TimeEntryScreen: {entryId?: string; finish?: boolean; day?: IsoDay; startAt?: number; endAt?: number} | undefined;
+  /** One activity or category over the last weeks or months (Stats, Time). */
+  TimeDetailScreen: {
+    of: 'activity' | 'category';
+    /** The title's key, or the category's id; '' for none. */
+    key: string;
+    title?: string;
+    length: 'week' | 'month';
+    back: number;
+  };
+  /** Everything by a word: spending, time, tasks and money in. */
+  SearchScreen: undefined;
   /** Something to do: one to change, or a new one. */
   TaskScreen: {taskId?: string; plannedDay?: IsoDay; startMinute?: number; title?: string} | undefined;
   /** Everything there is to do, by day. */

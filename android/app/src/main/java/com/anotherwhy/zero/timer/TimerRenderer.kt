@@ -115,7 +115,7 @@ internal object TimerRenderer {
   private const val FLAGS = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
 
   /** Opens the app as its launcher icon does. */
-  private fun openApp(context: Context): PendingIntent =
+  fun openApp(context: Context): PendingIntent =
       PendingIntent.getActivity(
           context,
           REQUEST_OPEN,
@@ -139,22 +139,30 @@ internal object TimerRenderer {
       )
 
   /** A named timer stops where it is; one with no name stops and opens the app to ask what it was. */
-  private fun stop(context: Context, running: TimerState.Running): PendingIntent =
+  fun stop(context: Context, running: TimerState.Running, request: Int = REQUEST_ACTION): PendingIntent =
       if (running.title.isEmpty()) {
-        PendingIntent.getActivity(
-            context,
-            REQUEST_ACTION,
-            Intent(context, TimerFinishActivity::class.java)
-                .putExtra(TimerFinishActivity.EXTRA_ENTRY, running.id)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            FLAGS,
-        )
+        finish(context, running, request)
       } else {
         PendingIntent.getBroadcast(
             context,
-            REQUEST_ACTION,
+            request,
             Intent(context, TimerWidgetProvider::class.java).setAction(TimerWidgetProvider.stopAction(context)),
             FLAGS,
         )
       }
+
+  /** Stops it and opens the app on it, to be named or to have its times put right. */
+  fun finish(context: Context, running: TimerState.Running, request: Int): PendingIntent =
+      PendingIntent.getActivity(
+          context,
+          request,
+          finishIntent(context, running),
+          FLAGS,
+      )
+
+  fun finishIntent(context: Context, running: TimerState.Running): Intent =
+      Intent(context, TimerFinishActivity::class.java)
+          .putExtra(TimerFinishActivity.EXTRA_ENTRY, running.id)
+          .putExtra(TimerFinishActivity.EXTRA_NAMED, running.title.isNotEmpty())
+          .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 }

@@ -25,6 +25,7 @@ import {ProSlot} from '../../../../ui/atoms/ProSlot';
 import {useAutoBackupSummary} from '../../../../ui/hooks/useAutoBackupSummary';
 import {useMonthStartSetting} from '../../hooks/useMonthStartSetting';
 import {LANGUAGES} from '../../languages';
+import {hasTimerWidget} from '../../../../data/timerWidget';
 
 /** Coming up: what repeats, with "Add recurring entry" (B7). */
 const openComingUp = () => navigate('RecurringScreen');
@@ -36,12 +37,16 @@ export const SettingsScreen = () => {
   const settings = useSettings();
   const {appVersion, colors, userName, preferences, budget, links, data} = settings;
   const formatAmount = useFormatAmount();
-  const {exportData, exportCsvFile, exporting} = useExportFile(data.onExportResult, data.requestStorageViaDialog);
+  const {exportData, exportCsvFile, exportTimeFile, exporting} = useExportFile(
+    data.onExportResult,
+    data.requestStorageViaDialog,
+  );
   const {
     openBudgetSheet,
     openCurrencySheet,
     openNoiseFloor,
     openWeekStartPicker,
+    openTimerAskPicker,
     openThemePicker,
     openAccentPicker,
     openNameSheet,
@@ -166,6 +171,29 @@ export const SettingsScreen = () => {
           />
         </SettingsSection>
 
+        {hasTimerWidget() ? (
+          <SettingsSection title={t('settings.sectionTimer')}>
+            <ToggleRow
+              icon="timer"
+              title={t('settings.timerNotice')}
+              subtitle={t('settings.timerNoticeHint')}
+              value={preferences.timer.shown}
+              onValueChange={preferences.timer.setShown}
+            />
+            <SettingsRow
+              icon="bell"
+              label={t('settings.timerAsk')}
+              subtitle={t('settings.timerAskHint')}
+              value={
+                preferences.timer.askHours === 0
+                  ? t('settings.timerAskNever')
+                  : t('settings.timerAskAfter', {count: preferences.timer.askHours})
+              }
+              onPress={openTimerAskPicker}
+            />
+          </SettingsSection>
+        ) : null}
+
         <SettingsSection title={t('settings.sectionData')}>
           {/* 3.0 (P10): Pro's automatic encrypted backup. Restoring one is never gated (onboarding). */}
           <ProSlot feature="cloudBackup">
@@ -181,6 +209,11 @@ export const SettingsScreen = () => {
             icon="file-spreadsheet"
             label={t('settings.exportCsv')}
             onPress={() => logRejection(exportCsvFile())}
+          />
+          <SettingsRow
+            icon="file-spreadsheet"
+            label={t('settings.exportTimeCsv')}
+            onPress={() => logRejection(exportTimeFile())}
           />
         </SettingsSection>
 

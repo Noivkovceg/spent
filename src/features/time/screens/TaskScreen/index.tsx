@@ -295,8 +295,14 @@ const TaskForm: React.FC<{task: TaskData | null; opening?: TaskOpening}> = ({tas
   );
 };
 
+/** A step has no page of its own: a search that found one opens the task it belongs to. */
+const loadTask = async (taskId: string): Promise<TaskData | null> => {
+  const task = await getTaskById(taskId);
+  return task?.parentId ? getTaskById(task.parentId) : task;
+};
+
 const SavedTask: React.FC<{taskId: string}> = ({taskId}) => {
-  const state = useRecord(taskId, getTaskById);
+  const state = useRecord(taskId, loadTask);
   return <RecordGate state={state}>{task => <TaskForm task={task} />}</RecordGate>;
 };
 

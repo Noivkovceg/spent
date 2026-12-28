@@ -46,7 +46,7 @@ export const QuickAdd: React.FC<QuickAddProps> = ({onAdd, maxLength}) => {
             autoCapitalize="sentences"
             maxLength={maxLength}
             returnKeyType="next"
-            onSubmitEditing={() => void add()}
+            onSubmitEditing={add}
             testID="quick-add"
           />
         </View>
@@ -56,7 +56,7 @@ export const QuickAdd: React.FC<QuickAddProps> = ({onAdd, maxLength}) => {
               icon="plus"
               color={colors.accent}
               accessibilityLabel={t('tasks.add')}
-              onPress={() => void add()}
+              onPress={add}
               testID="quick-add-button"
             />
           </View>

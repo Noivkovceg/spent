@@ -13,6 +13,7 @@ import {useProFeature} from '../../../../ui/hooks/useProFeature';
 import {useHome} from './useHome';
 import {useSwipeTutorial} from '../../../../ui/hooks/useSwipeTutorial';
 import {SwipeTutorialTooltip} from '../../../../ui/atoms/SwipeTutorialTooltip';
+import {IconButton} from '../../../../ui/atoms/IconButton';
 import {PrimaryView} from '../../../../ui/atoms/PrimaryView';
 import {PrimaryText} from '../../../../ui/atoms/PrimaryText';
 import {EmptyState} from '../../../../ui/atoms/EmptyState';
@@ -50,6 +51,7 @@ const openDay = (date: string) => {
 };
 
 /** A failing automatic backup's line (M8) opens the backup's own screen. */
+const openSearch = () => navigate('SearchScreen');
 const openAutoBackup = () => navigate('AutoBackupScreen');
 
 /** Thunk domains Home loads from; a failure in any of them shows the banner. */
@@ -285,6 +287,7 @@ export const HomeScreen = () => {
                 testID="home-period"
               />
             }
+            actions={[<IconButton icon="search" accessibilityLabel={t('search.title')} onPress={openSearch} />]}
           />
         </View>
         {shouldShowTutorial && <SwipeTutorialTooltip onDismiss={dismissTutorial} />}

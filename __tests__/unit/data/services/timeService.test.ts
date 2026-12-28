@@ -4,6 +4,7 @@
  */
 import {database} from '../../../../src/data/database/database';
 import {createCategory} from '../../../../src/data/services/categoryService';
+import * as expenseService from '../../../../src/data/services/expenseService';
 import {createExpense, getExpenseById, updateExpenseById} from '../../../../src/data/services/expenseService';
 import {createTask} from '../../../../src/data/services/taskService';
 import {
@@ -15,6 +16,7 @@ import {
   getExpensesOfEntries,
   getRecentCategoryIds,
   getRecentTitles,
+  getRunningEntries,
   getRunningEntry,
   getTimeEntryById,
   resumeTimer,
@@ -79,6 +81,28 @@ describe('the timer', () => {
     expect((await getTimeEntryById(first))?.endAt).toBe(NOW + 2 * MINUTE_MS);
   });
 
+  it('one started meanwhile leaves the first running, and takes the place of another meanwhile', async () => {
+    const work = await start({title: 'Work'});
+    const call = await startTimer('u1', {title: 'Call'}, {startAt: NOW + HOUR_MS, now: NOW + HOUR_MS, meanwhile: true});
+    expect((await getRunningEntries('u1')).map(entry => entry.id)).toEqual([call, work]);
+    const chat = await startTimer(
+      'u1',
+      {title: 'Chat'},
+      {startAt: NOW + 2 * HOUR_MS, now: NOW + 2 * HOUR_MS, meanwhile: true},
+    );
+    expect((await getTimeEntryById(call))?.endAt).toBe(NOW + 2 * HOUR_MS);
+    expect((await stopTimer('u1', NOW + 3 * HOUR_MS))?.id).toBe(chat);
+    expect((await getRunningEntry('u1'))?.id).toBe(work);
+    await resumeTimer(chat);
+    expect((await getRunningEntries('u1')).map(entry => entry.id)).toEqual([chat, work]);
+    // The one beneath can be stopped by itself; anything else started ends both.
+    expect((await stopTimer('u1', NOW + 4 * HOUR_MS, work))?.id).toBe(work);
+    expect((await getRunningEntry('u1'))?.id).toBe(chat);
+    await resumeTimer(work);
+    await start({title: 'Walk'}, NOW + 5 * HOUR_MS);
+    expect((await getRunningEntries('u1')).map(entry => entry.title)).toEqual(['Walk']);
+  });
+
   it('is stopped no later than an entry may last, when it was forgotten', async () => {
     await start({title: 'Forgotten'});
     expect((await stopTimer('u1', NOW + 30 * 24 * HOUR_MS))?.endAt).toBe(NOW + MAX_ENTRY_MS);
@@ -98,6 +122,13 @@ it.each([
 });
 
 describe('time typed in or corrected', () => {
+  /** What expenses with these very titles were given. Their lookup is SQL, which only SQLite runs (__tests__/sqlite/titleHistory). */
+  const paidFor = (known: Record<string, string>) =>
+    jest
+      .spyOn(expenseService, 'findCategoryIdForTitle')
+      .mockImplementation(async (_user, title) => known[title] ?? null);
+  afterEach(() => jest.restoreAllMocks());
+
   const add = (title: string, from: number, to: number, categoryId: string | null = null) =>
     createTimeEntry('u1', {title, categoryId, startAt: from, endAt: to}, NOW);
 
@@ -146,6 +177,17 @@ describe('time typed in or corrected', () => {
     await add('Cooking', NOW - HOUR_MS, NOW, food);
     expect(await findCategoryIdForTimeTitle('u1', ' cooking')).toBe(food);
     expect(await findCategoryIdForTimeTitle('u1', '  ')).toBeNull();
+    paidFor({});
+    expect(await findCategoryIdForTimeTitle('u1', 'Cooking soup')).toBe(food);
+    expect(await findCategoryIdForTimeTitle('u1', 'Letters')).toBeNull();
+  });
+
+  it('the same title on an expense goes before one that is only like it on a timer', async () => {
+    const home = await createCategory('Home', 'u1', null, null, 'expense');
+    await add('Такси домой', NOW - HOUR_MS, NOW, home);
+    paidFor({такси: food});
+    expect(await findCategoryIdForTimeTitle('u1', 'такси')).toBe(food);
+    expect(await findCategoryIdForTimeTitle('u1', 'ТАКСИ ДОМОЙ')).toBe(home);
   });
 });
 

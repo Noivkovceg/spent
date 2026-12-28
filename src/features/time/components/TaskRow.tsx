@@ -17,23 +17,25 @@ interface TaskRowProps {
   task: TaskData;
   category: CategoryRef | undefined;
   today: IsoDay;
-  running: boolean;
+  /** The timer that runs on it, by its entry; undefined when none does. */
+  runningEntryId?: string;
   /** Its steps and the time spent on it, when there are any. */
   progress?: TaskProgress;
   onOpen: (task: TaskData) => void;
   onTick: (task: TaskData) => void;
   onStart: (task: TaskData) => void;
-  onStop: () => void;
+  onStop: (entryId: string) => void;
   /** Offered in place of Start on a late task: it is for today now. */
   onToday?: (task: TaskData) => void;
 }
 
 /** One task: tick it off, start its timer, or tap it to change it. */
 export const TaskRow: React.FC<TaskRowProps> = React.memo(
-  ({task, category, today, running, progress, onOpen, onTick, onStart, onStop, onToday}) => {
+  ({task, category, today, runningEntryId, progress, onOpen, onTick, onStart, onStop, onToday}) => {
     const {t} = useTranslation();
     const colors = useThemeColors();
     const formatDuration = useFormatDuration();
+    const running = runningEntryId !== undefined;
     const done = task.doneAt !== null;
     const overdue = !done && task.plannedDay !== null && task.plannedDay < today;
     const when =
@@ -63,7 +65,10 @@ export const TaskRow: React.FC<TaskRowProps> = React.memo(
     const marks = [task.starred ? t('tasks.hasStar') : '', repeats ? t('tasks.repeats') : ''].filter(Boolean);
 
     const tick = useCallback(() => onTick(task), [onTick, task]);
-    const startOrStop = useCallback(() => (running ? onStop() : onStart(task)), [running, onStop, onStart, task]);
+    const startOrStop = useCallback(
+      () => (runningEntryId === undefined ? onStart(task) : onStop(runningEntryId)),
+      [runningEntryId, onStop, onStart, task],
+    );
     const toToday = useCallback(() => onToday?.(task), [onToday, task]);
     const movable = overdue && !running && onToday !== undefined;
     const tickLabel = done ? t('tasks.markOpen', {title: task.title}) : t('tasks.markDone', {title: task.title});

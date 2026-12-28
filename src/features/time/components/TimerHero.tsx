@@ -18,11 +18,13 @@ interface TimerHeroProps {
   label: string;
   /** The day's entries, the running one included. */
   entries: readonly TimeEntryData[];
-  /** The timer running now; it is shown only on today's page. */
-  running: TimeEntryData | undefined;
+  /** The timers running now, the one started last first; shown only on today's page. */
+  running: readonly TimeEntryData[];
   /** Left out on a day gone by: nothing can be started on it. */
   onStart?: () => void;
-  onStop: () => void;
+  /** Starts another on top of the one running, which goes on. */
+  onMeanwhile: () => void;
+  onStop: (entry: TimeEntryData) => void;
   onChange: (entry: TimeEntryData) => void;
 }
 
@@ -35,7 +37,16 @@ const JUST_STARTED = 700;
  * The Today screen's deep card. With a timer running it is that timer, counting; otherwise the time
  * the day holds so far. It reads the clock itself, so a tick redraws this card and nothing else.
  */
-export const TimerHero: React.FC<TimerHeroProps> = ({day, label, entries, running, onStart, onStop, onChange}) => {
+export const TimerHero: React.FC<TimerHeroProps> = ({
+  day,
+  label,
+  entries,
+  running: [running, below],
+  onStart,
+  onMeanwhile,
+  onStop,
+  onChange,
+}) => {
   const {t} = useTranslation();
   const colors = useThemeColors();
   const formatDuration = useFormatDuration();
@@ -63,10 +74,22 @@ export const TimerHero: React.FC<TimerHeroProps> = ({day, label, entries, runnin
             tone="main"
             icon="square"
             label={t('time.stop')}
-            onPress={() => Date.now() - running.startAt > JUST_STARTED && onStop()}
+            onPress={() => Date.now() - running.startAt > JUST_STARTED && onStop(running)}
           />
           <HeroButton tone="quiet" icon="pencil" label={t('common.change')} onPress={() => onChange(running)} />
+          {below ? null : <HeroButton tone="quiet" icon="layers" label={t('time.meanwhile')} onPress={onMeanwhile} />}
         </View>
+        {below ? (
+          <View style={styles.below}>
+            <PrimaryText token="body" color={colors.onHero} style={styles.belowWords}>
+              {t('time.alsoGoing', {
+                title: below.title || t('time.noName'),
+                time: formatDisplayDate(new Date(below.startAt), 'time'),
+              })}
+            </PrimaryText>
+            <HeroButton tone="quiet" icon="square" label={t('time.stop')} onPress={() => onStop(below)} />
+          </View>
+        ) : null}
       </HeroCard>
     );
   }
@@ -87,4 +110,6 @@ export const TimerHero: React.FC<TimerHeroProps> = ({day, label, entries, runnin
 
 const styles = StyleSheet.create({
   buttons: {flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm},
+  below: {flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, marginTop: SPACE.md},
+  belowWords: {flex: 1},
 });

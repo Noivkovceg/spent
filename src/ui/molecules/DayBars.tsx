@@ -50,7 +50,8 @@ export const DayBars: React.FC<DayBarsProps> = ({bars, selectedKey, onSelect}) =
               token="micro"
               weight={selected ? 'semibold' : 'medium'}
               color={selected ? colors.primaryText : colors.secondaryText}
-              numberOfLines={1}
+              // A handful of bars have room for "28 Dec" on two lines; a month's have only a number.
+              numberOfLines={crowded ? 1 : 2}
               maxFontSizeMultiplier={1.3}
               style={styles.label}>
               {bar.label}
