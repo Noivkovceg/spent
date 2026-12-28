@@ -15,7 +15,7 @@ export type HabitState = (typeof HABIT_STATES)[number];
 
 /** Who said so. A timer never overwrites what was said by hand. */
 export const HABIT_SOURCES = ['hand', 'timer', 'import'] as const;
-export type HabitSource = (typeof HABIT_SOURCES)[number];
+type HabitSource = (typeof HABIT_SOURCES)[number];
 
 /** Which timed sessions tick a habit: none, one with its title, or one in its category. */
 export const TIMER_LINKS = ['none', 'title', 'category'] as const;

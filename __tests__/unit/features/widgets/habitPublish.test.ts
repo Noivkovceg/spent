@@ -111,7 +111,7 @@ it('tells today’s habits and the next days’, how each stands, and how many a
   ]);
   expect(days[5]?.habits.map(({id}) => id)).toContain(tidy);
   expect(words.left).toEqual(['All done', '1 left today', '2 left today', '3 left today', '4 left today']);
-  expect(words['tick']).toBe('Mark {t} as done');
+  expect(words).toMatchObject({title: 'Habits', tick: 'Mark {t} as done', open: 'Open {t}', more: '{n} more'});
 });
 
 it('says why it is empty: no habits yet, or none today', async () => {

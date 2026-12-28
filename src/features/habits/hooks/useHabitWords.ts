@@ -2,8 +2,6 @@ import {useMemo} from 'react';
 import {useTranslation} from 'react-i18next';
 import type {HabitData, HabitEntryData} from '../../../domain/habits';
 import type {DayMark} from '../../../domain/habitDays';
-import type {IsoDay} from '../../../domain/types';
-import {formatDisplayDate} from '../../../platform/dateFormat';
 import {formatNumber} from '../../../platform/numberFormat';
 
 /** What a habit asks for and how a day went, in words. */
@@ -71,9 +69,6 @@ export const useHabitWords = () => {
       }
     };
 
-    const dayName = (day: IsoDay, today: IsoDay): string =>
-      day === today ? t('time.today') : formatDisplayDate(day, 'weekdayDayMonth');
-
-    return {amount, rhythm, markWords, dayName};
+    return {amount, rhythm, markWords};
   }, [t]);
 };

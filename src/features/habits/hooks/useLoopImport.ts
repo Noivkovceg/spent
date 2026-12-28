@@ -18,7 +18,7 @@ import {useAskForReminders} from './useAskForReminders';
 const MB = 1024 * 1024;
 
 /** A habit in the picked file. */
-export interface FoundHabit {
+interface FoundHabit {
   key: string;
   habit: LoopHabit;
   /** One of this name is here already: only the days it lacks are added. */

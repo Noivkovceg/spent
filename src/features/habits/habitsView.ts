@@ -2,7 +2,7 @@ import {createMmkvPreference, oneOf} from '../../platform/mmkvPreference';
 import type {HabitItem} from './hooks/useHabits';
 
 /** How the habits are listed: in the user's own order, the strongest first, by name, or only what is still to do. */
-export const HABITS_VIEWS = ['mine', 'strong', 'name', 'todo'] as const;
+const HABITS_VIEWS = ['mine', 'strong', 'name', 'todo'] as const;
 export type HabitsView = (typeof HABITS_VIEWS)[number];
 
 export const habitsViewPreference = createMmkvPreference<HabitsView>('habitsView', oneOf(HABITS_VIEWS), 'mine');

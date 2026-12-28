@@ -3,7 +3,6 @@ import {
   draftOf,
   draftProblem,
   fieldsOf,
-  frequencyOf,
   withKind,
   withRhythm,
   type HabitDraft,
@@ -69,7 +68,10 @@ it('a new one is a yes or no for every day, with no reminder and no timer', () =
 });
 
 it('says how often in both kinds, and never more times than there are days', () => {
-  const often = (over: Partial<HabitDraft>) => frequencyOf({...NEW, ...over});
+  const often = (over: Partial<HabitDraft>) => {
+    const {times, perDays} = fieldsOf({...NEW, target: '5', ...over}, null);
+    return {times, perDays};
+  };
   expect(often({rhythm: 'times', times: 5, days: 3})).toEqual({times: 3, perDays: 3});
   expect(often({rhythm: 'week', times: 9})).toEqual({times: 7, perDays: 7});
   expect(often({kind: 'number', rhythm: 'week', times: 3})).toEqual({times: 1, perDays: 7});

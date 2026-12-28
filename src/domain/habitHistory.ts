@@ -7,8 +7,7 @@ import {weekdayOf, type Weekday} from './weekdays';
 
 /** What a habit's page draws: how much was done per week, month, quarter or year, and on which weekdays. */
 
-export const HISTORY_UNITS = ['week', 'month', 'quarter', 'year'] as const;
-export type HistoryUnit = (typeof HISTORY_UNITS)[number];
+export type HistoryUnit = 'week' | 'month' | 'quarter' | 'year';
 
 /** How many of each the chart holds, the current one last. */
 const SHOWN: Readonly<Record<HistoryUnit, number>> = {week: 8, month: 12, quarter: 8, year: 5};

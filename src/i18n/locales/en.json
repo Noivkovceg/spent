@@ -1824,6 +1824,7 @@
     "noHabits": "No habits yet. Tap to add one.",
     "nothingToday": "Nothing to do today",
     "openToSee": "Open Spent to see today",
+    "more": "{{number}} more",
     "openHabit": "Open {{title}}"
   },
   "review": {

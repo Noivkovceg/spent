@@ -96,7 +96,7 @@ export const draftOf = (habit: HabitData | null, color: string): HabitDraft =>
       };
 
 /** `times` in every `perDays` days, as the draft says it. */
-export const frequencyOf = (
+const frequencyOf = (
   draft: Pick<HabitDraft, 'kind' | 'rhythm' | 'times' | 'days'>,
 ): Pick<HabitData, 'times' | 'perDays'> => {
   const {kind, rhythm, times, days} = draft;

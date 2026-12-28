@@ -10,7 +10,7 @@ import {writeFileSync} from 'node:fs';
 export const FIXTURE = join(__dirname, '..', 'fixtures', 'loop', 'loop-backup.db');
 
 const DAY_MS = 86_400_000;
-export const at = (day: string): number => Date.parse(`${day}T00:00:00Z`);
+const at = (day: string): number => Date.parse(`${day}T00:00:00Z`);
 
 export const makeLoopFile = (pageSize = 512): Uint8Array => {
   const db = new Database(':memory:');

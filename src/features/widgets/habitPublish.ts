@@ -79,6 +79,7 @@ const computeHabitSnapshot = async (): Promise<string> => {
       ),
       empty: habits.length === 0 ? t('habitWidget.noHabits') : t('habitWidget.nothingToday'),
       openToSee: t('habitWidget.openToSee'),
+      more: t('habitWidget.more', {number: '{n}'}),
       tick: t('habits.markDone', {title: '{t}'}),
       untick: t('habits.markOpen', {title: '{t}'}),
       open: t('habitWidget.openHabit', {title: '{t}'}),
