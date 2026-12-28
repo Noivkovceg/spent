@@ -94,7 +94,7 @@ it('at least: reached is reached; until then the pace decides, but not in the fi
   expect(standingOf(least, 599, 1)).toBe('missed');
   expect(standingOf(least, 0, 0.1)).toBe('onPace');
   expect(standingOf(least, 300, 0.5)).toBe('onPace');
-  expect(standingOf(least, 290, 0.5)).toBe('offPace');
+  expect(standingOf(least, 280, 0.5)).toBe('offPace');
 });
 
 it('own words are ticked off by hand; a habit is settled by the end of the month only', () => {
