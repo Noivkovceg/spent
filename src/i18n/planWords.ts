@@ -8,7 +8,7 @@ import {weekStartOffset, weekStartPreference} from '../platform/weekStart';
 
 /** A task's plan in words: its days, its repeats, its length. Whole sentences, for the screens and the reminders. */
 
-/** "Monday", "Monday and Thursday", "Monday, Tuesday and Thursday". */
+/** "Monday", "Monday and Thursday", "Monday, Tuesday and Thursday". @internal test */
 export const listWords = (items: readonly string[], t: TFunction): string => {
   const last = items[items.length - 1];
   return last === undefined || items.length === 1

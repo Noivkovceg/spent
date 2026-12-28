@@ -1,6 +1,7 @@
 import React, {useState} from 'react';
 import {StyleSheet, View} from 'react-native';
 import {useTranslation} from 'react-i18next';
+import {logRejection} from '../../../platform/errorLog';
 import {CustomInput} from '../../../ui/atoms/CustomInput';
 import {IconButton} from '../../../ui/atoms/IconButton';
 import {ChoiceChips} from '../../../ui/molecules/ChoiceChips';
@@ -33,6 +34,7 @@ export const QuickAdd: React.FC<QuickAddProps> = ({onAdd, maxLength}) => {
     }
     setSaving(false);
   };
+  const submit = () => logRejection(add());
   return (
     <View>
       <View style={styles.line}>
@@ -46,7 +48,7 @@ export const QuickAdd: React.FC<QuickAddProps> = ({onAdd, maxLength}) => {
             autoCapitalize="sentences"
             maxLength={maxLength}
             returnKeyType="next"
-            onSubmitEditing={add}
+            onSubmitEditing={submit}
             testID="quick-add"
           />
         </View>
@@ -56,7 +58,7 @@ export const QuickAdd: React.FC<QuickAddProps> = ({onAdd, maxLength}) => {
               icon="plus"
               color={colors.accent}
               accessibilityLabel={t('tasks.add')}
-              onPress={add}
+              onPress={submit}
               testID="quick-add-button"
             />
           </View>

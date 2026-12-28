@@ -83,7 +83,7 @@ const TOO_EARLY = 0.15;
 /** A pace this close to the goal's is the goal's: 5 of 8 with 12 days left is no reason to warn. */
 const CLOSE = 0.05;
 
-/** Where a figure stands against its goal when `passed` (0 to 1) of the stretch is over. */
+/** Where a figure stands against its goal when `passed` (0 to 1) of the stretch is over. @internal test */
 export const standingOf = (goal: {direction: Bound; target: number}, value: number, passed: number): Standing => {
   if (goal.direction === 'atMost') {
     if (value > goal.target) {
@@ -103,7 +103,7 @@ export const standingOf = (goal: {direction: Bound; target: number}, value: numb
   return passed < TOO_EARLY || value / passed >= goal.target * (1 - CLOSE) ? 'onPace' : 'offPace';
 };
 
-/** A month goal's figure in its own measure: money, times, minutes or percent. Null when there is none. */
+/** A month goal's figure in its own measure: money, times, minutes or percent. Null when there is none. @internal test */
 export const goalValue = (kind: GoalKind, facts: SubjectFacts, habitShare: number | null): number | null => {
   switch (kind) {
     case 'money':
@@ -119,7 +119,7 @@ export const goalValue = (kind: GoalKind, facts: SubjectFacts, habitShare: numbe
   }
 };
 
-/** Where a month's goal stands. A habit's share is of the days so far, so only the month's end settles it. */
+/** Where a month's goal stands. A habit's share is of the days so far, so only the month's end settles it. @internal test */
 export const monthGoalStanding = (
   goal: Pick<MonthGoalData, 'kind' | 'direction' | 'target' | 'doneAt'>,
   value: number | null,
@@ -151,7 +151,7 @@ export const askedDays = (entries: readonly Pick<HabitEntryData, 'day'>[], perio
   return first === null ? [] : daysOf(period).filter(day => day >= first && day <= today);
 };
 
-/** How much of a window is over, 0 to 1. */
+/** How much of a window is over, 0 to 1. @internal test */
 export const passedOf = (window: Span, now: number): number =>
   Math.min(1, Math.max(0, (now - window.start) / (window.end - window.start)));
 

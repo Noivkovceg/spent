@@ -29,7 +29,7 @@ import {weekdayOf, type Weekday} from './weekdays';
  * true of three payments is worse than none. Pure; the words are features/review/findingText.
  */
 
-/** A payment as the review reads it. */
+/** A payment as the review reads it. @internal test */
 export interface ReviewPayment {
   title: string;
   amount: number;
@@ -42,7 +42,7 @@ export interface ReviewPayment {
   recurring: boolean;
 }
 
-export interface ReviewRefund {
+interface ReviewRefund {
   title: string;
   amount: number;
   categoryId: string;
@@ -157,9 +157,7 @@ export type Finding =
   /** Every habit kept equally well: none of them is the strongest. */
   | {kind: 'habitsAlike'; count: number; percent: number};
 
-export type FindingKind = Finding['kind'];
-
-/** Which part of life a finding is about. */
+/** Which part of life a finding is about. @internal test */
 export const areaOf = (finding: Finding): 'money' | 'time' | 'habits' => {
   switch (finding.kind) {
     case 'title':

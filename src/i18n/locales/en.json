@@ -1706,8 +1706,6 @@
   },
   "review": {
     "title": "Monthly review",
-    "goal": "Goal for the month",
-    "timeGoal": "Time goal",
     "spent": "Spent",
     "moreThanBefore": "{{amount}} more than the month before",
     "lessThanBefore": "{{amount}} less than the month before",
