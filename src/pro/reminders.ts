@@ -8,10 +8,11 @@ import type {Upcoming} from '../data/services/recurringService';
  */
 
 /**
- * iOS keeps at most 64 pending local notifications per app; zero stays under it.
+ * iOS keeps at most 64 pending local notifications per app; Spent stays under it. Android allows 500
+ * alarms: a dozen daily habits then have two weeks of reminders set, however long the app stays closed.
  * @internal Used by planReminders; tests check the cap.
  */
-export const MAX_PENDING_REMINDERS = 60;
+export const MAX_PENDING_REMINDERS = Platform.OS === 'ios' ? 60 : 200;
 /** The hour of the day a reminder comes, local time. */
 const REMINDER_HOUR = 9;
 

@@ -1533,7 +1533,7 @@
     "times_other": "{{count}} times",
     "partOf": "{{figure}} · {{times}}",
     "doneOn": "Done {{day}}",
-    "showAll": "Show all {{count}}",
+    "showAll": "Show all {{total}}",
     "nothing": "Nothing with \"{{query}}\" yet."
   },
   "tasks": {
