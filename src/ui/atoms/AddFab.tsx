@@ -13,7 +13,7 @@ import {useUndo} from '../context/UndoContext';
  * (H17, owner ruling D-O): a solid ink fill with a white plus, 56 dp; the
  * spoken label says what it adds. `kind` stays so each screen says it.
  */
-type AddKind = 'expense' | 'income' | 'person' | 'debt' | 'category' | 'account' | 'rule';
+type AddKind = 'expense' | 'income' | 'person' | 'debt' | 'category' | 'account' | 'rule' | 'habit';
 
 interface AddFabProps {
   kind: AddKind;

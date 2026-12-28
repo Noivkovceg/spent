@@ -182,6 +182,7 @@ export const SettingsScreen = () => {
             label={t('settings.exportCsv')}
             onPress={() => logRejection(exportCsvFile())}
           />
+          <SettingsRow icon="list-checks" label={t('habits.import')} onPress={() => navigate('LoopImportScreen')} />
         </SettingsSection>
 
         <SettingsSection title={t('settings.sectionAbout')}>

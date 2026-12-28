@@ -24,6 +24,9 @@ import {ProEndedSheet} from '../features/pro/sheets/ProEndedSheet';
 import {AccountPickerSheet} from '../ui/sheets/AccountPickerSheet';
 import {DuringPickerSheet} from '../ui/sheets/DuringPickerSheet';
 import type {TimeEntryData} from '../domain/time';
+import {HabitDaySheet} from '../features/habits/sheets/HabitDaySheet';
+import type {DaySaid} from '../features/habits/hooks/useHabitTicking';
+import type {HabitData, HabitEntryData} from '../domain/habits';
 import {EditHeadingsSheet} from '../features/money/sheets/EditHeadingsSheet';
 import type {EditableHeading} from '../features/money/hooks/useEditHeadings';
 import type {HeadingRows} from '../data/services/headingService';
@@ -31,7 +34,7 @@ import type {AccountSummary} from '../data/services/accountService';
 import type {PickerGroup} from '../ui/accountPickerGroups';
 import type {RowExtraAction} from '../ui/hooks/useRowActions';
 import type {IconName} from '../ui/atoms/IconRegistry';
-import type {CategoryData} from '../domain/types';
+import type {CategoryData, IsoDay} from '../domain/types';
 // Loaded at startup on purpose, and it must stay: see below.
 import '../ui/molecules/CustomBottomSheet';
 
@@ -79,6 +82,7 @@ registerSheet('upgrade-sheet', (props: SheetProps<'upgrade-sheet'>) => <UpgradeS
 registerSheet('pro-ended-sheet', (props: SheetProps<'pro-ended-sheet'>) => <ProEndedSheet {...props} />);
 registerSheet('account-picker-sheet', (props: SheetProps<'account-picker-sheet'>) => <AccountPickerSheet {...props} />);
 registerSheet('during-picker-sheet', (props: SheetProps<'during-picker-sheet'>) => <DuringPickerSheet {...props} />);
+registerSheet('habit-day-sheet', (props: SheetProps<'habit-day-sheet'>) => <HabitDaySheet {...props} />);
 registerSheet('edit-headings-sheet', (props: SheetProps<'edit-headings-sheet'>) => <EditHeadingsSheet {...props} />);
 registerSheet('pdf-share-sheet', (props: SheetProps<'pdf-share-sheet'>) => <PdfShareSheet {...props} />);
 
@@ -106,6 +110,15 @@ declare module 'react-native-actions-sheet' {
         /** Null: nothing is picked. */
         selectedId: string | null;
         onSelect: (entryId: string | null) => void;
+      };
+    }>;
+    'habit-day-sheet': SheetDefinition<{
+      payload: {
+        habit: HabitData;
+        day: IsoDay;
+        /** What was said of the day so far. */
+        entry: HabitEntryData | undefined;
+        onSay: (said: DaySaid) => void;
       };
     }>;
     'icon-picker-sheet': SheetDefinition<{
