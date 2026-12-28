@@ -80,6 +80,8 @@ export type Standing = 'kept' | 'missed' | 'onPace' | 'offPace' | 'open';
 
 /** Before this much of the stretch has passed, one busy day says nothing about its pace. */
 const TOO_EARLY = 0.15;
+/** A pace this close to the goal's is the goal's: 5 of 8 with 12 days left is no reason to warn. */
+const CLOSE = 0.05;
 
 /** Where a figure stands against its goal when `passed` (0 to 1) of the stretch is over. */
 export const standingOf = (goal: {direction: Bound; target: number}, value: number, passed: number): Standing => {
@@ -90,7 +92,7 @@ export const standingOf = (goal: {direction: Bound; target: number}, value: numb
     if (passed >= 1) {
       return 'kept';
     }
-    return passed < TOO_EARLY || value / passed <= goal.target ? 'onPace' : 'offPace';
+    return passed < TOO_EARLY || value / passed <= goal.target * (1 + CLOSE) ? 'onPace' : 'offPace';
   }
   if (value >= goal.target) {
     return 'kept';
@@ -98,7 +100,7 @@ export const standingOf = (goal: {direction: Bound; target: number}, value: numb
   if (passed >= 1) {
     return 'missed';
   }
-  return passed < TOO_EARLY || value / passed >= goal.target ? 'onPace' : 'offPace';
+  return passed < TOO_EARLY || value / passed >= goal.target * (1 - CLOSE) ? 'onPace' : 'offPace';
 };
 
 /** A month goal's figure in its own measure: money, times, minutes or percent. Null when there is none. */

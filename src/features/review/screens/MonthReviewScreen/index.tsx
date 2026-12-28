@@ -154,6 +154,8 @@ const Findings: React.FC<{findings: readonly Finding[]; at: ReviewMonth; goals: 
   /** The records behind it, where a page shows them. */
   const opener = (finding: Finding): (() => void) | undefined => {
     switch (finding.kind) {
+      case 'title':
+      case 'often':
       case 'category':
       case 'largest':
         return () => navigate('CategoryTransactionScreen', {categoryId: finding.categoryId, yearMonth: at.month});

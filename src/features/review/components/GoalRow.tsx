@@ -51,17 +51,15 @@ export const GoalRow: React.FC<GoalRowProps> = ({now, say, category, index, onPr
       onTick();
     }
   };
-  return (
-    <Pressable
-      accessible
-      accessibilityRole={onPress ? 'button' : undefined}
-      accessibilityLabel={[title, progress, stands].filter(Boolean).join(', ')}
-      accessibilityActions={byHand ? [{name: 'tick', label: tickLabel}] : undefined}
-      onAccessibilityAction={onAction}
-      disabled={!onPress}
-      onPress={onPress}
-      testID={`goal-${goal.id}`}
-      style={({pressed}) => [styles.row, pressed && styles.pressed]}>
+  const spoken = {
+    accessible: true,
+    accessibilityLabel: [title, progress, stands].filter(Boolean).join(', '),
+    accessibilityActions: byHand ? [{name: 'tick', label: tickLabel}] : undefined,
+    onAccessibilityAction: onAction,
+    testID: `goal-${goal.id}`,
+  };
+  const content = (
+    <>
       {byHand ? (
         <View style={[styles.tick, gs.center]}>
           <Tick done={done} label={tickLabel} onPress={onTick} />
@@ -98,7 +96,21 @@ export const GoalRow: React.FC<GoalRowProps> = ({now, say, category, index, onPr
           </PrimaryText>
         </View>
       </View>
+    </>
+  );
+  return onPress ? (
+    <Pressable
+      {...spoken}
+      accessibilityRole="button"
+      accessibilityLabel={spoken.accessibilityLabel}
+      onPress={onPress}
+      style={({pressed}) => [styles.row, pressed && styles.pressed]}>
+      {content}
     </Pressable>
+  ) : (
+    <View {...spoken} style={styles.row}>
+      {content}
+    </View>
   );
 };
 

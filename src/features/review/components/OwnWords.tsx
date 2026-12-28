@@ -25,7 +25,6 @@ export const OwnWords: React.FC<{words: Words; onChange: (patch: Partial<Words>)
         autoCapitalize="sentences"
         maxLength={MAX_NOTE}
         multiline
-        testID="went-well"
       />
       <CustomInput
         colors={colors}
@@ -36,7 +35,6 @@ export const OwnWords: React.FC<{words: Words; onChange: (patch: Partial<Words>)
         autoCapitalize="sentences"
         maxLength={MAX_NOTE}
         multiline
-        testID="to-change"
       />
     </View>
   );

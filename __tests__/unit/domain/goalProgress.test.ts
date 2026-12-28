@@ -283,6 +283,14 @@ describe('the goals of a month', () => {
   });
 });
 
+it('a pace that is only just over, or only just under, is on pace', () => {
+  // 18 of 30 days are over: 5 rides are 8.3 in the end.
+  expect(standingOf({direction: 'atMost', target: 8}, 5, 0.6)).toBe('onPace');
+  expect(standingOf({direction: 'atMost', target: 8}, 6, 0.6)).toBe('offPace');
+  expect(standingOf({direction: 'atLeast', target: 10}, 5.8, 0.6)).toBe('onPace');
+  expect(standingOf({direction: 'atLeast', target: 10}, 5.6, 0.6)).toBe('offPace');
+});
+
 describe('the way and the size of a new goal', () => {
   it('money and times are cut down, unless there was nothing to cut; time goes back to where it was', () => {
     expect(startingDirection('money', 100, 50)).toBe('atMost');
