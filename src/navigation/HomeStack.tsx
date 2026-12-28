@@ -36,6 +36,7 @@ import {CategoryTransactionScreen} from '../features/spending/screens/CategoryTr
 import {UpdateDebtorScreen} from '../features/money/screens/UpdateDebtorScreen';
 import {SettleScreen} from '../features/money/screens/SettleScreen';
 import {TimeDetailScreen} from '../features/time/screens/TimeDetailScreen';
+import {SearchScreen} from '../features/search/screens/SearchScreen';
 import {TimeEntryScreen} from '../features/time/screens/TimeEntryScreen';
 import {TaskScreen} from '../features/time/screens/TaskScreen';
 import {RunningStrip} from '../features/time/components/RunningStrip';
@@ -170,6 +171,7 @@ export const HomeStack = () => {
         <Stack.Screen name="TimeEntryScreen" component={TimeEntryScreen} />
         <Stack.Screen name="TaskScreen" component={TaskScreen} />
         <Stack.Screen name="TimeDetailScreen" component={TimeDetailScreen} />
+        <Stack.Screen name="SearchScreen" component={SearchScreen} />
         {PLAN_SCREENS.map(({name, component}) => (
           <Stack.Screen key={name} name={name} component={component} />
         ))}

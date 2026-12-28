@@ -3,7 +3,7 @@ import RNFS from 'react-native-fs';
 import {generateUniqueKey} from './key';
 import {getTimestamp} from '../../../domain/dates';
 import {CURRENT_EXPORT_VERSION, type ExportDraft} from './format';
-import {entriesToCsv, type CsvView} from './csv';
+import {entriesToCsv, timeToCsv, type CsvView} from './csv';
 import {appendErrorLog} from '../../../platform/errorLog';
 import {validateExportEnvelope} from './validate';
 
@@ -234,4 +234,14 @@ export const exportCsv = async (deps: ExportDeps, view: CsvView): Promise<Export
     return 'failed';
   }
   return writeAndShareFile(deps, `spent_expenses_${getTimestamp()}.csv`, () => entriesToCsv(data, view));
+};
+
+/** The same for time: every finished entry as a spreadsheet row. */
+export const exportTimeCsv = async (deps: ExportDeps): Promise<ExportOutcome> => {
+  const data = await deps.getAllData();
+  if (!data) {
+    await deps.handleExportResult(false);
+    return 'failed';
+  }
+  return writeAndShareFile(deps, `spent_time_${getTimestamp()}.csv`, () => timeToCsv(data));
 };

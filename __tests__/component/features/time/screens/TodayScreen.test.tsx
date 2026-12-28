@@ -140,7 +140,9 @@ describe('the day', () => {
     await services.createExpense(seed.userId, 'Bus', 40, '', seed.snacks, `${TODAY}T10:00:00`);
     await show('11:00 – 11:30 · Snacks');
     expect(screen.getAllByText(/ – /).map(node => node.props['children'])).toEqual([
+      '11:30 – 12:00',
       '11:00 – 11:30 · Snacks',
+      '08:45 – 11:00',
       '08:00 – 08:45',
     ]);
     expect(within(screen.getByTestId(`entry-${lunch}`)).getByText('₹250 spent')).toBeTruthy();
@@ -148,6 +150,10 @@ describe('the day', () => {
     expect(within(screen.getByTestId('day-spent')).getByText('₹290')).toBeTruthy();
     await fireEvent.press(screen.getByTestId(`entry-${lunch}`));
     expect(navigate).toHaveBeenCalledWith('TimeEntryScreen', {entryId: lunch});
+    // The time nobody wrote down, ready to be filled in.
+    const gap = {startAt: at(TODAY, '08:45'), endAt: at(TODAY, '11:00')};
+    await fireEvent.press(screen.getByTestId(`gap-${gap.startAt}`));
+    expect(navigate).toHaveBeenCalledWith('TimeEntryScreen', {day: TODAY, ...gap});
   });
 
   it('steps back to the days before, each with its own time and money, and never past today', async () => {

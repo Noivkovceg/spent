@@ -37,7 +37,10 @@ export const SettingsScreen = () => {
   const settings = useSettings();
   const {appVersion, colors, userName, preferences, budget, links, data} = settings;
   const formatAmount = useFormatAmount();
-  const {exportData, exportCsvFile, exporting} = useExportFile(data.onExportResult, data.requestStorageViaDialog);
+  const {exportData, exportCsvFile, exportTimeFile, exporting} = useExportFile(
+    data.onExportResult,
+    data.requestStorageViaDialog,
+  );
   const {
     openBudgetSheet,
     openCurrencySheet,
@@ -206,6 +209,11 @@ export const SettingsScreen = () => {
             icon="file-spreadsheet"
             label={t('settings.exportCsv')}
             onPress={() => logRejection(exportCsvFile())}
+          />
+          <SettingsRow
+            icon="file-spreadsheet"
+            label={t('settings.exportTimeCsv')}
+            onPress={() => logRejection(exportTimeFile())}
           />
         </SettingsSection>
 
