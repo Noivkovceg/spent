@@ -10,6 +10,7 @@ import {fetchCategories} from '../../../../../src/store/slices/categoryDataSlice
 import en from '../../../../../src/i18n/locales/en.json';
 import {TimeReportBody} from '../../../../../src/features/time/screens/TimeReportBody';
 import {createTimeEntry} from '../../../../../src/data/services/timeService';
+import {navigate} from '../../../../../src/platform/navigationUtils';
 import {resetLocalizeMock, setMockUses24HourClock} from '../../../../harness/mocks/localize';
 import {setMockTranslations} from '../../../../harness/mocks/reactI18next';
 import {seedAccounts, type AccountsSeed} from '../../../../harness/accountsSeed';
@@ -17,6 +18,7 @@ import * as services from '../../../../harness/services';
 import {renderInApp} from '../../../../harness/render';
 
 jest.mock('react-i18next', () => require('../../../../harness/mocks/reactI18next'));
+jest.mock('../../../../../src/platform/navigationUtils', () => ({goBack: jest.fn(), navigate: jest.fn()}));
 jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('@react-navigation/native'),
   ...require('../../../../harness/mocks/focusEffect'),
@@ -152,6 +154,30 @@ it('shows six activities, and the rest on Show all', async () => {
   expect(things()).toHaveLength(8);
   await press('Show fewer');
   expect(things()).toHaveLength(6);
+});
+
+it('says so when two things at once make the parts more than the whole', async () => {
+  await did('2026-11-06', 'Work', '09:00', '11:00', work);
+  await show('2 h');
+  expect(screen.queryByText(/going on at once/)).toBeNull();
+  await act(async () => {
+    await did('2026-11-06', 'Call', '10:00', '10:30');
+  });
+  expect(
+    await screen.findByText('Together these make 2 h 30 min: for 30 min two things were going on at once.'),
+  ).toBeTruthy();
+  expect(total().getByText('2 h')).toBeTruthy();
+});
+
+it('a category and an activity open their own page, on the same week', async () => {
+  await seedTwoWeeks();
+  await show('4 h 15 min');
+  await fireEvent.press(screen.getByRole('button', {name: /^Work, 3 h/}));
+  await fireEvent.press(screen.getByRole('button', {name: /^report, 2 times/}));
+  expect(jest.mocked(navigate).mock.calls).toEqual([
+    ['TimeDetailScreen', {of: 'category', key: work, length: 'week', back: 0}],
+    ['TimeDetailScreen', {of: 'activity', key: 'report', title: 'report', length: 'week', back: 0}],
+  ]);
 });
 
 it('follows what is recorded while it is open', async () => {

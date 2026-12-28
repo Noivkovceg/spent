@@ -1,3 +1,4 @@
+import {AppState} from 'react-native';
 import {i18n} from '../../i18n';
 import {applyHabitActions} from '../../data/services/habitActions';
 import {getHabitEntries, getHabits} from '../../data/services/habitService';
@@ -109,12 +110,15 @@ export const startHabitWidget = (): (() => void) => {
     catchUp,
   );
   const changes = observeTables(['habits', 'habit_entries', 'users']).subscribe(publishing.ask);
+  // Android: the notifications were pulled down over the app and are gone again. Done may have been pressed there.
+  const shade = AppState.addEventListener('focus', catchUp);
   i18n.on('languageChanged', publishing.ask);
   const unsubscribeAccent = accentPreference.subscribe(publishing.ask);
   const idle = afterInteractions(catchUp);
   return () => {
     idle.cancel();
     changes.unsubscribe();
+    shade.remove();
     publishing.stop();
     i18n.off('languageChanged', publishing.ask);
     unsubscribeAccent();

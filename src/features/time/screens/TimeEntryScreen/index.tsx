@@ -4,7 +4,7 @@ import {useRoute, type RouteProp} from '@react-navigation/native';
 import {useTranslation} from 'react-i18next';
 import {getTimeEntryById} from '../../../../data/services/timeService';
 import {applyTimerActions} from '../../../../data/services/timerActions';
-import {durationOf, type TimeEntryData} from '../../../../domain/time';
+import {durationOf, type Span, type TimeEntryData} from '../../../../domain/time';
 import type {IsoDay} from '../../../../domain/types';
 import {todayIsoDay} from '../../../../domain/dates';
 import {expenseDescriptionSchema} from '../../../../i18n/validationSchema';
@@ -36,16 +36,17 @@ import {useTimeEntryForm} from '../../hooks/useTimeEntryForm';
 /** What the screen is for: the timer just stopped without a name, one to correct, or a new one. */
 type Purpose = 'finish' | 'edit' | 'add';
 
-const TimeEntryForm: React.FC<{entry: TimeEntryData | null; purpose: Purpose; day: IsoDay}> = ({
+const TimeEntryForm: React.FC<{entry: TimeEntryData | null; purpose: Purpose; day: IsoDay; gap?: Span | null}> = ({
   entry,
   purpose,
   day,
+  gap = null,
 }) => {
   const {t} = useTranslation();
   const colors = useThemeColors();
   const formatAmount = useFormatAmount();
   const formatDuration = useFormatDuration();
-  const form = useTimeEntryForm(entry, day);
+  const form = useTimeEntryForm(entry, day, gap);
   const {times} = form;
   const now = useNow(times.endAt === null ? 1000 : null);
   useDiscardGuard({title: form.title, category: form.category.categoryId, ...times});
@@ -187,10 +188,12 @@ const SavedEntry: React.FC<{entryId: string; finish: boolean}> = ({entryId, fini
  */
 export const TimeEntryScreen = () => {
   const params = useRoute<RouteProp<HomeStackParamList, 'TimeEntryScreen'>>().params;
+  const gap =
+    params?.startAt !== undefined && params.endAt !== undefined ? {start: params.startAt, end: params.endAt} : null;
   return params?.entryId ? (
     <SavedEntry entryId={params.entryId} finish={params.finish === true} />
   ) : (
-    <TimeEntryForm entry={null} purpose="add" day={params?.day ?? todayIsoDay()} />
+    <TimeEntryForm entry={null} purpose="add" day={params?.day ?? todayIsoDay()} gap={gap} />
   );
 };
 

@@ -11,6 +11,7 @@ import {ChangeNameSheet} from '../ui/sheets/ChangeNameSheet';
 import {MonthYearPickerSheet} from '../ui/sheets/MonthYearPickerSheet';
 import {ThemePickerSheet} from '../features/settings/sheets/ThemePickerSheet';
 import {AccentPickerSheet} from '../features/settings/sheets/AccentPickerSheet';
+import {TimerAskPickerSheet} from '../features/settings/sheets/TimerAskPickerSheet';
 import {WeekStartPickerSheet} from '../features/settings/sheets/WeekStartPickerSheet';
 import {MonthStartPickerSheet} from '../features/settings/sheets/MonthStartPickerSheet';
 import {LanguagePickerSheet} from '../features/settings/sheets/LanguagePickerSheet';
@@ -67,6 +68,9 @@ registerSheet('theme-picker-sheet', (props: SheetProps<'theme-picker-sheet'>) =>
 registerSheet('accent-picker-sheet', (props: SheetProps<'accent-picker-sheet'>) => <AccentPickerSheet {...props} />);
 registerSheet('week-start-picker-sheet', (props: SheetProps<'week-start-picker-sheet'>) => (
   <WeekStartPickerSheet {...props} />
+));
+registerSheet('timer-ask-picker-sheet', (props: SheetProps<'timer-ask-picker-sheet'>) => (
+  <TimerAskPickerSheet {...props} />
 ));
 registerSheet('month-start-picker-sheet', (props: SheetProps<'month-start-picker-sheet'>) => (
   <MonthStartPickerSheet {...props} />
@@ -177,6 +181,13 @@ declare module 'react-native-actions-sheet' {
       payload: {
         current?: WeekStartDay;
         onSelect?: (day: WeekStartDay) => void;
+      };
+    }>;
+    'timer-ask-picker-sheet': SheetDefinition<{
+      payload: {
+        /** Hours; 0 for never. */
+        current?: number;
+        onSelect?: (hours: number) => void;
       };
     }>;
     'month-start-picker-sheet': SheetDefinition<{

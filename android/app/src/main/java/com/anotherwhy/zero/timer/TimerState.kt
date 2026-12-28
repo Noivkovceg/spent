@@ -13,13 +13,20 @@ internal data class TimerState(
     val ready: Boolean,
     /** The day [dayMs] is for, YYYY-MM-DD. */
     val day: String,
-    /** The finished time of that day; the running timer's is not in it. */
+    /** The time of that day before the running timer (the one below, when there are two) started. */
     val dayMs: Long,
+    /** The timer started last. */
     val running: Running?,
+    /** The one it runs on top of ("meanwhile"), which goes on when it stops. */
+    val below: Running?,
     val quick: List<Quick>,
     val light: Face,
     val dark: Face,
     val words: Map<String, String>,
+    /** Whether a running timer is shown among the notifications. */
+    val notice: Boolean = false,
+    /** After how long to ask whether it still goes on; 0 for never. */
+    val askAfterMs: Long = 0L,
 ) {
   data class Running(val id: String, val title: String, val startAt: Long)
 
@@ -38,16 +45,24 @@ internal data class TimerState(
       // Already in the snapshot: saved, and about to leave the queue.
       if (action.optString("id") == state.running?.id) continue
       val at = action.optLong("at")
-      state = state.stoppedAt(at)
-      if (action.optString("type") == "start") {
-        state = state.copy(running = Running(action.optString("id"), action.optString("title"), at))
-      }
+      state =
+          if (action.optString("type") == "start") {
+            // Something else was started: both that ran end here.
+            state
+                .copy(running = state.below ?: state.running, below = null)
+                .stoppedAt(at)
+                .copy(running = Running(action.optString("id"), action.optString("title"), at))
+          } else {
+            state.stoppedAt(at)
+          }
     }
     return state
   }
 
   private fun stoppedAt(at: Long): TimerState {
     val current = running ?: return this
+    // Its time was the one below's as well, which runs on.
+    if (below != null) return copy(running = below, below = null)
     val today = asOf(at)
     return today.copy(running = null, dayMs = today.dayMs + max(0L, at - max(current.startAt, startOfDay(at))))
   }
@@ -58,7 +73,7 @@ internal data class TimerState(
   /** The day's total at [now], the running timer's share included. */
   fun totalAt(now: Long): Long {
     val today = asOf(now)
-    val going = running?.let { max(0L, now - max(it.startAt, startOfDay(now))) } ?: 0L
+    val going = (below ?: running)?.let { max(0L, now - max(it.startAt, startOfDay(now))) } ?: 0L
     return today.dayMs + going
   }
 
@@ -86,10 +101,8 @@ internal data class TimerState(
             ready = o.optBoolean("ready"),
             day = o.getString("day"),
             dayMs = o.getLong("dayMs"),
-            running =
-                o.optJSONObject("running")?.let {
-                  Running(it.getString("id"), it.optString("title"), it.getLong("startAt"))
-                },
+            running = o.optJSONObject("running")?.let(::running),
+            below = o.optJSONObject("below")?.let(::running),
             quick =
                 o.getJSONArray("quick").let { list ->
                   (0 until list.length()).map {
@@ -100,6 +113,8 @@ internal data class TimerState(
             light = face(o.getJSONObject("light")),
             dark = face(o.getJSONObject("dark")),
             words = words.keys().asSequence().associateWith { words.getString(it) },
+            notice = o.optBoolean("notice"),
+            askAfterMs = o.optLong("askAfterMs"),
         )
       } catch (e: JSONException) {
         null
@@ -109,6 +124,8 @@ internal data class TimerState(
         null // an empty colour: parseColor looks at its first character
       }
     }
+
+    private fun running(o: JSONObject) = Running(o.getString("id"), o.optString("title"), o.getLong("startAt"))
 
     private fun face(o: JSONObject) =
         Face(
