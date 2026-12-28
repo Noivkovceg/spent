@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   // Four beside each other: the words need the room more than the space round them.
-  narrow: {paddingHorizontal: SPACE.xs},
+  narrow: {paddingHorizontal: 0},
   chosen: {elevation: 1},
   locked: {opacity: 0.35},
 });

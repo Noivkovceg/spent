@@ -61,11 +61,15 @@ export const SortChip: React.FC<SortChipProps> = ({edgeToEdge = false, spaced = 
     </TouchableOpacity>
   );
 
+  const openSort = () => {
+    void SheetManager.show('list-sort-sheet');
+  };
+
   return (
     <View
       style={[gs.row, onSearch ? gs.justifyBetween : gs.justifyEnd, gs.mt10, spaced && gs.mb12, edgeToEdge && gs.px16]}>
       {onSearch ? chip('search', t('search.title'), onSearch) : null}
-      {sortable ? chip('arrow-up-down', text, () => void SheetManager.show('list-sort-sheet')) : null}
+      {sortable ? chip('arrow-up-down', text, openSort) : null}
     </View>
   );
 };
