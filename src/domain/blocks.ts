@@ -76,7 +76,7 @@ const ruleHoldsOn = (rule: BlockRuleData, day: IsoDay): boolean =>
   fallsOn(rule.days, day) && day >= rule.fromDay && (rule.untilDay === null || day <= rule.untilDay);
 
 /** What is left of `span` once the spans already taken are cut out of it. */
-const leftOf = (span: Span, taken: readonly Span[]): Span[] =>
+export const leftOf = (span: Span, taken: readonly Span[]): Span[] =>
   taken.reduce<Span[]>(
     (pieces, cut) =>
       pieces.flatMap(piece =>
@@ -93,7 +93,9 @@ const leftOf = (span: Span, taken: readonly Span[]): Span[] =>
 /**
  * The blocks that hold on `days` (in order, one after another), earliest first and never two at a
  * time. What the user said about one day beats the schedule; between two of a kind the one that
- * starts later is on top, so lunch cuts work in two rather than disappearing under it.
+ * starts later is on top, so lunch cuts work in two rather than disappearing under it. A lunch
+ * planned inside work still cuts it when only work was corrected: "work ended at five" says nothing
+ * about lunch.
  */
 export const placeBlocks = (
   rules: readonly BlockRuleData[],
@@ -124,13 +126,24 @@ export const placeBlocks = (
       day: block.day,
       spoken: true,
     }));
+  /** The scheduled blocks that were to cut a corrected one in two all along. */
+  const holesIn = (one: (typeof spoken)[number] | (typeof scheduled)[number]): Span[] => {
+    const rule = one.spoken ? rules.find(own => own.id === one.ruleId) : undefined;
+    if (!rule) {
+      return [];
+    }
+    const planned = ruleSpanOn(rule, one.day);
+    return scheduled.filter(other => other.start > planned.start && other.end <= planned.end);
+  };
   const taken: Span[] = [];
   const placed: PlacedBlock[] = [];
   const byRank = [...scheduled, ...spoken]
     .filter(one => one.end > window.start && one.start < window.end)
     .sort((a, b) => Number(b.spoken) - Number(a.spoken) || b.start - a.start || a.end - b.end);
   for (const one of byRank) {
-    leftOf(one, taken).forEach((piece, i) => {
+    const own = leftOf(one, holesIn(one));
+    const pieces = own.flatMap(piece => leftOf(piece, taken));
+    pieces.forEach((piece, i) => {
       placed.push({
         key: `${one.blockId ?? one.ruleId ?? ''} ${one.day} ${i}`,
         ruleId: one.ruleId,
@@ -145,7 +158,7 @@ export const placeBlocks = (
         wholeEnd: one.end,
       });
     });
-    taken.push({start: one.start, end: one.end});
+    taken.push(...own);
   }
   return placed.sort((a, b) => a.start - b.start);
 };

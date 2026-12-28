@@ -29,7 +29,8 @@ export interface ReportPeriod {
   before: Span;
 }
 
-const weekOf = (day: IsoDay, weekOffset: number): Period => {
+/** The week `day` is in; `weekOffset` is its first weekday, 0 for Sunday. */
+export const weekOf = (day: IsoDay, weekOffset: number): Period => {
   const [year = 0, month = 1, date = 1] = day.split('-').map(Number);
   const into = (new Date(year, month - 1, date).getDay() - weekOffset + 7) % 7;
   const start = shiftIsoDay(day, -into);

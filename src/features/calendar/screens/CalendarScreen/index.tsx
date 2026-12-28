@@ -1,16 +1,120 @@
-import React from 'react';
+import React, {useCallback, useState} from 'react';
+import {StyleSheet, View} from 'react-native';
 import {useTranslation} from 'react-i18next';
+import {AddFab} from '../../../../ui/atoms/AddFab';
+import {IconButton} from '../../../../ui/atoms/IconButton';
+import {Pill} from '../../../../ui/atoms/Pill';
 import {PrimaryView} from '../../../../ui/atoms/PrimaryView';
 import {AppBar} from '../../../../ui/molecules/AppBar';
+import {SegmentedControl} from '../../../../ui/molecules/SegmentedControl';
+import {useBottomBarSpace} from '../../../../ui/context/BottomBarContext';
+import {useUndo} from '../../../../ui/context/UndoContext';
+import {useFabScroll} from '../../../../ui/hooks/useFabScroll';
 import {useThemeColors} from '../../../../ui/hooks/useThemeColors';
+import {SPACE, gs} from '../../../../ui/globalStyles';
+import {lastDayOf} from '../../../../domain/period';
+import {logRejection} from '../../../../platform/errorLog';
+import {navigate} from '../../../../platform/navigationUtils';
+import {CalendarTitle} from '../../components/CalendarTitle';
+import {DayView} from '../../components/DayView';
+import {MonthView} from '../../components/MonthView';
+import {WeekView} from '../../components/WeekView';
+import {useAddMenu} from '../../hooks/useAddMenu';
+import {useCalendarRows} from '../../hooks/useCalendarRows';
+import {useCalendarView, type CalendarSpan} from '../../hooks/useCalendarView';
 
-/** The Calendar tab: the day on a time line, time blocks behind the tasks and timers. */
+/** The days before and after are read along, so a step to one is there at once. */
+const AHEAD = 1;
+
+/**
+ * The Calendar tab (Spent, stage 2): a day on its time line, the time blocks behind and what was done
+ * on them; a week of such days side by side; a month of them, small.
+ */
 export const CalendarScreen = () => {
   const {t} = useTranslation();
   const colors = useThemeColors();
+  const view = useCalendarView();
+  const {span, day, today, period} = view;
+  const rows = useCalendarRows(period.start, lastDayOf(period), span === 'day' ? AHEAD : 0);
+  const fabScroll = useFabScroll();
+  const barSpace = useBottomBarSpace();
+  const {fabLift} = useUndo();
+  const [compare, setCompare] = useState(false);
+  const openAddMenu = useAddMenu(day);
+  const add = useCallback(() => logRejection(openAddMenu(null)), [openAddMenu]);
+
+  const page = {
+    period,
+    today,
+    rows,
+    onOpenDay: view.openDay,
+    onScroll: fabScroll.onScroll,
+    scrollEventThrottle: fabScroll.scrollEventThrottle,
+  };
+
   return (
-    <PrimaryView colors={colors}>
-      <AppBar variant="tab" title={t('schedule.title')} />
-    </PrimaryView>
+    <>
+      <PrimaryView colors={colors} useBottomPadding={false} useSidePadding={false}>
+        <View style={gs.px16}>
+          <AppBar
+            variant="tab"
+            title={<CalendarTitle title={view.title} span={span} onStep={view.step} onPickDate={view.pickDate} />}
+          />
+          <View style={styles.spans}>
+            <View style={gs.flex1}>
+              <SegmentedControl<CalendarSpan>
+                semantics="tabs"
+                options={[
+                  {key: 'day', label: t('schedule.day')},
+                  {key: 'week', label: t('timeReport.week')},
+                  {key: 'month', label: t('timeReport.month')},
+                ]}
+                value={span}
+                onChange={view.setSpan}
+                stackAtLargeText={false}
+              />
+            </View>
+            <IconButton
+              icon="layers"
+              accessibilityLabel={t('schedule.weekPlan')}
+              onPress={() => navigate('WeekPlanScreen')}
+              testID="week-plan"
+            />
+          </View>
+        </View>
+        {span === 'day' ? (
+          <DayView
+            day={day}
+            today={today}
+            rows={rows}
+            compare={compare}
+            onCompare={setCompare}
+            onScroll={fabScroll.onScroll}
+            scrollEventThrottle={fabScroll.scrollEventThrottle}
+          />
+        ) : span === 'week' ? (
+          <WeekView key={period.start} {...page} />
+        ) : (
+          <MonthView key={period.start} {...page} />
+        )}
+      </PrimaryView>
+      {view.holdsToday ? null : (
+        <View pointerEvents="box-none" style={[styles.today, {bottom: barSpace + 22 + fabLift}]}>
+          <Pill tone="primary" label={t('time.today')} onPress={view.goToday} testID="go-today" />
+        </View>
+      )}
+      <AddFab
+        kind="rule"
+        onPress={add}
+        label={t('schedule.addToDay')}
+        colors={colors}
+        scrolledAway={fabScroll.fabAway}
+      />
+    </>
   );
 };
+
+const styles = StyleSheet.create({
+  spans: {flexDirection: 'row', alignItems: 'center', gap: SPACE.xs, marginRight: -SPACE.md},
+  today: {position: 'absolute', left: 0, right: 0, alignItems: 'center'},
+});
