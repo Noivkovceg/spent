@@ -23,6 +23,8 @@ export interface Reminder {
   fireAtMs: number;
   /** The page it opens (`zero://…`, linking.ts); the app where it was when left out. */
   link?: string;
+  /** A habit's own: its notification gets a button that ticks it for that day, `done` being the button's word (Android). */
+  habit?: {id: string; day: string; done: string};
 }
 
 /**

@@ -8,7 +8,7 @@ import com.facebook.react.module.model.ReactModuleInfoProvider
 
 /**
  * The app's own Turbo Modules, created lazily: the widget bridge (both
- * platforms have one), the quick-add window and the timer widget (Android only), the store (3.0:
+ * platforms have one), the quick-add window, the timer widget and the habits widget (Android only), the store (3.0:
  * `BillingModule` is one class per flavour, Google Play in `play` and "no
  * store" in `foss`), reminders (3.0, P9), the encrypted backup (3.0, P10) and PDF reports (3.0, P12). The iOS-only
  * NativePendingEntries has no Android module, so JS gets null for it here.
@@ -20,6 +20,7 @@ class ZeroBridgePackage : BaseReactPackage() {
         NativeWidgetBridgeSpec.NAME -> WidgetBridgeModule(reactContext)
         NativeQuickAddWindowSpec.NAME -> QuickAddWindowModule(reactContext)
         NativeTimerWidgetSpec.NAME -> TimerWidgetModule(reactContext)
+        NativeHabitWidgetSpec.NAME -> HabitWidgetModule(reactContext)
         NativeBillingSpec.NAME -> BillingModule(reactContext)
         NativeRemindersSpec.NAME -> RemindersModule(reactContext)
         NativeBackupSpec.NAME -> BackupModule(reactContext)
@@ -32,6 +33,7 @@ class ZeroBridgePackage : BaseReactPackage() {
         NativeWidgetBridgeSpec.NAME,
         NativeQuickAddWindowSpec.NAME,
         NativeTimerWidgetSpec.NAME,
+        NativeHabitWidgetSpec.NAME,
         NativeBillingSpec.NAME,
         NativeRemindersSpec.NAME,
         NativeBackupSpec.NAME,

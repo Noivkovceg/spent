@@ -72,16 +72,27 @@ const toHabitData = (habit: Habit): HabitData => ({
   sortOrder: habit.sortOrder,
 });
 
-const toEntryData = (entry: HabitEntry): HabitEntryData => ({
-  id: entry.id,
-  habitId: entry.habitId,
+/** A day's row as SQLite holds it. A habit's page reads years of them, so no Model is made for each. */
+type RawEntryRow = Record<'id' | 'habit_id' | 'day' | 'state' | 'source' | 'note', string> & {value: number};
+
+const toEntryData = (row: RawEntryRow): HabitEntryData => ({
+  id: row.id,
+  habitId: row.habit_id,
   // Written from a checked day, here and by a restore.
-  day: entry.day as IsoDay,
-  state: oneOf(HABIT_STATES, entry.state),
-  value: entry.value,
-  source: oneOf(HABIT_SOURCES, entry.source),
-  note: entry.note,
+  day: row.day as IsoDay,
+  state: oneOf(HABIT_STATES, row.state),
+  value: row.value,
+  source: oneOf(HABIT_SOURCES, row.source),
+  note: row.note,
 });
+
+const readEntries = async (...conditions: Q.Clause[]): Promise<HabitEntryData[]> => {
+  // unsafeFetchRaw is typed any[]; the rows are schema.ts's habit_entries table.
+  const rows: RawEntryRow[] = await entriesOf()
+    .query(...conditions, Q.sortBy('day', Q.asc))
+    .unsafeFetchRaw();
+  return rows.map(toEntryData);
+};
 
 const assertHabit = async (userId: string, fields: Partial<HabitFields>): Promise<void> => {
   assertTitle(fields.title);
@@ -238,6 +249,34 @@ export const clearHabitEntry = async (
   });
 };
 
+/** Puts a day back as it was before a change, whoever had said it: the undo of a tick. Null: nothing was said. */
+export const putBackHabitEntry = async (
+  habitId: string,
+  day: IsoDay,
+  was: Pick<HabitEntryData, 'state' | 'value' | 'source' | 'note'> | null,
+): Promise<void> => {
+  await database.write(async () => {
+    const habit = await habitsOf().find(habitId);
+    const said = await entriesOf().query(Q.where('habit_id', habitId), Q.where('day', day)).fetch();
+    await database.batch([
+      ...said.map(entry => entry.prepareDestroyPermanently()),
+      ...(was
+        ? [
+            entriesOf().prepareCreate(entry => {
+              entry.userId = habit.userId;
+              entry.habitId = habitId;
+              entry.day = day;
+              entry.state = was.state;
+              entry.value = was.value;
+              entry.source = was.source;
+              entry.note = was.note;
+            }),
+          ]
+        : []),
+    ]);
+  });
+};
+
 /** The habits in the user's order; the archived ones too when asked. */
 export const getHabits = async (userId: string, archivedToo = false): Promise<HabitData[]> =>
   (
@@ -256,13 +295,13 @@ export const getHabitById = async (habitId: string): Promise<HabitData | null> =
 };
 
 /** Every habit's days from `from` to `to`, oldest first. */
-export const getHabitEntries = async (userId: string, from: IsoDay, to: IsoDay): Promise<HabitEntryData[]> =>
-  (
-    await entriesOf()
-      .query(Q.where('user_id', userId), Q.where('day', Q.gte(from)), Q.where('day', Q.lte(to)), Q.sortBy('day', Q.asc))
-      .fetch()
-  ).map(toEntryData);
+export const getHabitEntries = (userId: string, from: IsoDay, to: IsoDay): Promise<HabitEntryData[]> =>
+  readEntries(Q.where('user_id', userId), Q.where('day', Q.gte(from)), Q.where('day', Q.lte(to)));
 
 /** One habit's whole history, oldest first. */
-export const getEntriesOfHabit = async (habitId: string): Promise<HabitEntryData[]> =>
-  (await entriesOf().query(Q.where('habit_id', habitId), Q.sortBy('day', Q.asc)).fetch()).map(toEntryData);
+export const getEntriesOfHabit = (habitId: string): Promise<HabitEntryData[]> =>
+  readEntries(Q.where('habit_id', habitId));
+
+/** What was said about one habit on one day. */
+export const getHabitEntry = async (habitId: string, day: IsoDay): Promise<HabitEntryData | null> =>
+  (await readEntries(Q.where('habit_id', habitId), Q.where('day', day)))[0] ?? null;

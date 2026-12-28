@@ -7,10 +7,13 @@ import {
   getEntriesOfHabit,
   getHabitById,
   getHabitEntries,
+  getHabitEntry,
   getHabits,
+  putBackHabitEntry,
   reorderHabits,
   setHabitArchived,
   setHabitEntry,
+  updateHabit,
 } from '../../../../src/data/services/habitService';
 import {createMonthGoal, getMonthGoals} from '../../../../src/data/services/goalService';
 
@@ -75,4 +78,24 @@ it('deleted, it takes its days along; a month’s goal about it stays as its wor
   await deleteHabit(id);
   expect(await getHabitEntries('u1', DAY, DAY)).toEqual([]);
   expect(await getMonthGoals('u1', '2026-12')).toMatchObject([{title: 'Read more', kind: 'words', habitId: null}]);
+});
+
+it('changes only what is given, and never into a habit that makes no sense', async () => {
+  const id = await createHabit('u1', {title: 'Read', color: '#557733', times: 3, perDays: 7});
+  await updateHabit(id, {title: ' Read more ', reminderMinute: 480});
+  expect(await getHabitById(id)).toMatchObject({title: 'Read more', reminderMinute: 480, times: 3, color: '#557733'});
+  await updateHabit(id, {});
+  await expect(updateHabit(id, {title: ' '})).rejects.toMatchObject({rule: 'noTitle'});
+  expect(await getHabitById(id)).toMatchObject({title: 'Read more'});
+});
+
+it('puts a day back as it was, whoever had said it', async () => {
+  const id = await createHabit('u1', {title: 'Read', color: ''});
+  await setHabitEntry(id, DAY, {state: 'done', value: 1, source: 'timer', note: 'On the train'});
+  const was = await getHabitEntry(id, DAY);
+  await setHabitEntry(id, DAY, {state: 'missed', value: 0});
+  await putBackHabitEntry(id, DAY, was);
+  expect(await getEntriesOfHabit(id)).toMatchObject([{state: 'done', source: 'timer', note: 'On the train'}]);
+  await putBackHabitEntry(id, DAY, null);
+  expect(await getEntriesOfHabit(id)).toEqual([]);
 });
