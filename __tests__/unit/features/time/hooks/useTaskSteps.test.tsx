@@ -67,13 +67,13 @@ it('a saved task writes each change at once', async () => {
   const {result, add, titles, step} = await open(taskId);
   await waitFor(() => expect(titles()).toEqual(['Bags']));
   await add('Tickets');
-  await waitFor(async () => expect(await written(taskId)).toEqual(['Bags', 'Tickets']));
+  expect(await written(taskId)).toEqual(['Bags', 'Tickets']);
   await waitFor(() => expect(step('Tickets').id).not.toMatch(/^new/));
   await act(() => result.current.toggle(step('Bags')));
-  await waitFor(async () => expect(await written(taskId)).toEqual(['Bags done', 'Tickets']));
+  expect(await written(taskId)).toEqual(['Bags done', 'Tickets']);
   await act(() => result.current.rename(step('Tickets'), '   '));
   await act(() => result.current.remove(step('Tickets')));
-  await waitFor(async () => expect(await written(taskId)).toEqual(['Bags done']));
+  expect(await written(taskId)).toEqual(['Bags done']);
   // Save finds nothing left to write but what is still being typed.
   await act(async () => result.current.setPending('Passport'));
   await act(() => result.current.saveFor(taskId));

@@ -3,7 +3,7 @@
  * time spent on it so far; and deleting it. Real LokiJS database, the app's own English, 6 Nov 2026.
  */
 import React from 'react';
-import {fireEvent, screen, waitFor} from '@testing-library/react-native';
+import {act, fireEvent, screen, waitFor} from '@testing-library/react-native';
 import {DateTimePickerAndroid} from '@react-native-community/datetimepicker';
 import en from '../../../../../src/i18n/locales/en.json';
 import {TaskScreen} from '../../../../../src/features/time/screens/TaskScreen';
@@ -66,6 +66,8 @@ const show = async (taskId: string | undefined, title: string) => {
   await renderInApp(<TaskScreen />);
   await screen.findByRole('header', {name: title});
 };
+/** Lets a write and the read after it finish. waitFor with a check that reads the database would leave an act open. */
+const settle = () => act(() => jest.advanceTimersByTimeAsync(100));
 const button = (name: string) => screen.getByRole('button', {name});
 const day = (name: string) => screen.getByRole('radio', {name});
 
@@ -233,13 +235,16 @@ it('a saved task shows what was set, and its steps are ticked, renamed and remov
   await show(id, 'Change task');
   expect(screen.getByText('tasks.everyMonthsEnd')).toBeTruthy();
   await fireEvent.press(await screen.findByRole('checkbox', {name: 'Mark Tickets as done'}));
-  await waitFor(async () => expect((await getSteps(id)).map(step => step.doneAt !== null)).toEqual([true, false]));
+  await settle();
+  expect((await getSteps(id)).map(step => step.doneAt !== null)).toEqual([true, false]);
   await fireEvent.press(await screen.findByRole('button', {name: 'Change Bags'}));
   await fireEvent.changeText(screen.getByDisplayValue('Bags'), 'Two bags');
   await fireEvent(screen.getByDisplayValue('Two bags'), 'submitEditing');
-  await waitFor(async () => expect((await getSteps(id)).map(step => step.title)).toEqual(['Tickets', 'Two bags']));
+  await settle();
+  expect((await getSteps(id)).map(step => step.title)).toEqual(['Tickets', 'Two bags']);
   await fireEvent.press(await screen.findByRole('button', {name: 'Remove Tickets'}));
-  await waitFor(async () => expect((await getSteps(id)).map(step => step.title)).toEqual(['Two bags']));
+  await settle();
+  expect((await getSteps(id)).map(step => step.title)).toEqual(['Two bags']);
   expect(goBack).not.toHaveBeenCalled();
 });
 

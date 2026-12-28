@@ -124,7 +124,7 @@ export const TimeGoalRow: React.FC<TimeGoalRowProps> = ({goal, weeks, say, categ
                     testID={`week-${week.week.start}`}
                   />
                 </View>
-                <PrimaryText token="micro" color={colors.secondaryText} numberOfLines={1}>
+                <PrimaryText token="micro" color={colors.secondaryText} numberOfLines={1} maxFontSizeMultiplier={1.3}>
                   {formatDisplayDate(week.week.start, 'dayMonth')}
                 </PrimaryText>
               </View>
