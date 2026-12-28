@@ -1,5 +1,5 @@
 /** When a repeating task comes round again. */
-import {nextTaskDay, type TaskRepeat} from '../../../src/domain/taskRepeat';
+import {firstRepeatDay, nextTaskDay, type TaskRepeat} from '../../../src/domain/taskRepeat';
 import {bitOf} from '../../../src/domain/weekdays';
 import type {IsoDay} from '../../../src/domain/types';
 
@@ -42,4 +42,12 @@ it.each<[string, TaskRepeat, IsoDay, IsoDay, IsoDay]>([
   ['29 February, back in a leap year', {every: 1, unit: 'year', days: 29}, '2027-02-28', '2027-02-28', '2028-02-29'],
 ])('%s', (_name, repeat, from, done, next) => {
   expect(nextTaskDay(repeat, from, done)).toBe(next);
+});
+
+it('a weekly task is first for the first of its weekdays; any other for the day it was given', () => {
+  // Tuesday 3 November 2026; Monday is 2, Thursday 16.
+  expect(firstRepeatDay({every: 2, unit: 'week', days: 18}, '2026-11-03')).toBe('2026-11-05');
+  expect(firstRepeatDay({every: 1, unit: 'week', days: 4}, '2026-11-03')).toBe('2026-11-03');
+  expect(firstRepeatDay({every: 1, unit: 'week', days: null}, '2026-11-03')).toBe('2026-11-03');
+  expect(firstRepeatDay({every: 1, unit: 'month', days: 14}, '2026-11-03')).toBe('2026-11-03');
 });

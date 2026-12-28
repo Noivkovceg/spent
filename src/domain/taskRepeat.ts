@@ -51,3 +51,15 @@ export const nextTaskDay = (repeat: TaskRepeat, from: IsoDay, after: IsoDay): Is
   );
   return day;
 };
+
+/** The first day the task is really for: `day`, or for chosen weekdays the first of them from it on. */
+export const firstRepeatDay = (repeat: TaskRepeat, day: IsoDay): IsoDay => {
+  if (repeat.unit !== 'week' || !repeat.days) {
+    return day;
+  }
+  let first = day;
+  while (!fallsOn(repeat.days, first)) {
+    first = shiftIsoDay(first, 1);
+  }
+  return first;
+};
