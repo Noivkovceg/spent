@@ -12,7 +12,11 @@ import {createTimeEntry, getRunningEntry, startTimer, stopTimer} from '../../../
 import {accentPreference} from '../../../../src/ui/accentPreference';
 import {ACCENTS, ACCENT_NAMES} from '../../../../src/ui/accents';
 import {HOUR_MS, MINUTE_MS} from '../../../../src/domain/time';
-import {timerAskHoursPreference, timerNoticePreference} from '../../../../src/platform/timerPreferences';
+import {
+  timerAskHoursPreference,
+  timerDuePreference,
+  timerNoticePreference,
+} from '../../../../src/platform/timerPreferences';
 import {seedAccounts, type AccountsSeed} from '../../../harness/accountsSeed';
 import * as services from '../../../harness/services';
 
@@ -38,7 +42,7 @@ interface Snapshot {
   ready: boolean;
   day: string;
   dayMs: number;
-  running: {id: string; title: string; startAt: number} | null;
+  running: {id: string; title: string; startAt: number; plannedMs: number; dueAt: number} | null;
   below: {id: string} | null;
   notice: boolean;
   askAfterMs: number;
@@ -75,6 +79,7 @@ afterEach(async () => {
   stop();
   accentPreference.set(ACCENT_NAMES[0]);
   timerNoticePreference.set(true);
+  timerDuePreference.set(true);
   timerAskHoursPreference.set(3);
   await i18n.changeLanguage('en');
   jest.restoreAllMocks();
@@ -184,7 +189,7 @@ it('saves what was pressed on the widget, at the start and on every return to th
   });
   mockQueue = [press('a', 'start', '11:30')];
   await begin();
-  expect(last().running).toEqual({id: 'a', title: 'Walk', startAt: at('11:30')});
+  expect(last().running).toMatchObject({id: 'a', title: 'Walk', startAt: at('11:30')});
   appIs('background');
   mockQueue = [press('b', 'stop', '11:50')];
   appIs('active');
@@ -228,4 +233,30 @@ it('sends nothing once stopped, nor on a phone without the widget', async () => 
   mockModule = null;
   await begin();
   expect(mockWritten).toEqual([]);
+});
+
+it('says when the time planned for the task is used up, counting what was spent on it before', async () => {
+  const report = await createTask(seed.userId, {title: 'Report', minutes: 60});
+  await createTimeEntry(seed.userId, {taskId: report, startAt: at('09:00'), endAt: at('09:20')});
+  await startTimer(seed.userId, {taskId: report}, {startAt: at('11:50')});
+  await begin();
+  expect(last().running).toMatchObject({plannedMs: 60 * MINUTE_MS, dueAt: at('12:30')});
+  expect(last().words['due']).toContain('{t}');
+  // Switched off, there is nothing to tell.
+  timerDuePreference.set(false);
+  await settle();
+  expect(last().running).toMatchObject({plannedMs: 0, dueAt: 0});
+});
+
+it('has nothing to say of a task with no plan, or with its plan used up before', async () => {
+  const report = await createTask(seed.userId, {title: 'Report'});
+  await startTimer(seed.userId, {taskId: report}, {startAt: at('11:50')});
+  await begin();
+  expect(last().running).toMatchObject({plannedMs: 0, dueAt: 0});
+  await stopTimer(seed.userId);
+  const call = await createTask(seed.userId, {title: 'Call', minutes: 10});
+  await createTimeEntry(seed.userId, {taskId: call, startAt: at('09:00'), endAt: at('09:20')});
+  await startTimer(seed.userId, {taskId: call});
+  await settle();
+  expect(last().running).toMatchObject({title: 'Call', dueAt: 0});
 });

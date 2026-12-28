@@ -180,6 +180,13 @@ export const SettingsScreen = () => {
               value={preferences.timer.shown}
               onValueChange={preferences.timer.setShown}
             />
+            <ToggleRow
+              icon="target"
+              title={t('settings.timerDue')}
+              subtitle={t('settings.timerDueHint')}
+              value={preferences.timer.saysDue}
+              onValueChange={preferences.timer.setSaysDue}
+            />
             <SettingsRow
               icon="bell"
               label={t('settings.timerAsk')}

@@ -47,6 +47,7 @@ export const KEPT_KEYS: ReadonlySet<string> = new Set([
   'habitsView',
   'widgetShowAmounts',
   'timerNotice',
+  'timerDue',
   'timerAskHours',
   'timerNoticeAsked',
   'gettingStartedHidden',

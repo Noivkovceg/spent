@@ -16,18 +16,25 @@ import kotlin.math.max
 
 /**
  * A timer that runs is always in sight, so it is not forgotten: a quiet notification that counts by
- * itself, with Stop on it, and after some hours the question "Still doing this?". Both follow what the
+ * itself, with Stop on it; a word when the time planned for a task is used up; and after some hours the
+ * question "Still doing this?". They follow what the
  * widget follows (TimerStore), so they are right with the app closed. No service is kept alive: the
- * system draws the clock, and one inexact alarm wakes the phone for the question.
+ * system draws the clock, and one inexact alarm wakes the phone for the next of the two.
  */
 internal object TimerNotice {
   private const val CHANNEL_RUNNING = "timer_running"
   private const val CHANNEL_ASK = "timer_ask"
+  private const val CHANNEL_DUE = "timer_due"
   private const val ID_RUNNING = 0x5e01
   private const val ID_ASK = 0x5e02
+  private const val ID_DUE = 0x5e03
   private const val REQUEST_STOP = 30
   private const val REQUEST_ASK_STOP = 31
   private const val REQUEST_EARLIER = 32
+  private const val REQUEST_DUE_STOP = 33
+
+  /** A plan used up longer ago than this (the phone was off, the plan was made later) is no news. */
+  private const val DUE_NEWS_MS = 60 * 60 * 1000L
 
   /** Shows, changes or takes away the notification, and arms the question. Safe to call at any time. */
   fun sync(context: Context) {
@@ -35,6 +42,14 @@ internal object TimerNotice {
     val state = TimerStore.state(app)
     val running = state?.running
     val manager = NotificationManagerCompat.from(app)
+    // What was said of timers that ended, or of plans that were changed.
+    val plans = state?.let(::goingOn).orEmpty().map(::planOf).toSet()
+    val told = TimerStore.told(app)
+    val over = told - plans
+    if (over.isNotEmpty()) {
+      over.forEach { manager.cancel(it, ID_DUE) }
+      TimerStore.setTold(app, told - over)
+    }
     if (state == null || running == null) {
       manager.cancel(ID_RUNNING)
       manager.cancel(ID_ASK)
@@ -44,21 +59,42 @@ internal object TimerNotice {
     // A question about a timer that was stopped meanwhile.
     if (TimerStore.askedAbout(app) != running.id) manager.cancel(ID_ASK)
     if (state.notice) show(app, ID_RUNNING, runningNotice(app, state, running)) else manager.cancel(ID_RUNNING)
-    alarm(app, askAt(app, state, running))
+    alarm(app, nextAt(app, state, running))
   }
 
-  /** The alarm went off: asks, once, and again after as long if nobody answers. */
+  /** The alarm went off: says which plan is used up, and asks, once, and again after as long if nobody answers. */
   fun ask(context: Context) {
     val app = context.applicationContext
     val state = TimerStore.state(app) ?: return
     val running = state.running ?: return
-    val due = askAt(app, state, running) ?: return
     val now = System.currentTimeMillis()
-    if (due <= now) {
+    sayDue(app, state, now)
+    val due = askAt(app, state, running)
+    if (due != null && due <= now) {
       TimerStore.setAsked(app, running.id, now)
       show(app, ID_ASK, question(app, state, running, now))
     }
-    alarm(app, askAt(app, state, running))
+    alarm(app, nextAt(app, state, running))
+  }
+
+  private fun goingOn(state: TimerState): List<TimerState.Running> = listOfNotNull(state.running, state.below)
+
+  /** A timer with the plan it has: another plan for the same timer is told anew. */
+  private fun planOf(timer: TimerState.Running): String = "${timer.id}@${timer.dueAt}"
+
+  private fun sayDue(app: Context, state: TimerState, now: Long) {
+    val told = TimerStore.told(app)
+    val due = goingOn(state).filter { it.dueAt in 1..now && planOf(it) !in told }
+    if (due.isEmpty()) return
+    TimerStore.setTold(app, told + due.map(::planOf))
+    due.filter { now - it.dueAt < DUE_NEWS_MS }.forEach { show(app, ID_DUE, used(app, state, it), planOf(it)) }
+  }
+
+  /** When there is something to say next: a plan used up, or the question. Null for never. */
+  private fun nextAt(context: Context, state: TimerState, running: TimerState.Running): Long? {
+    val told = TimerStore.told(context)
+    val due = goingOn(state).filter { it.dueAt > 0 && planOf(it) !in told }.map { it.dueAt }
+    return (due + listOfNotNull(askAt(context, state, running))).minOrNull()
   }
 
   /** "Yes, still going": the question goes, and comes again only after as many hours. */
@@ -121,11 +157,30 @@ internal object TimerNotice {
         .build()
   }
 
-  private fun show(context: Context, id: Int, notice: Notification) {
+  private fun used(context: Context, state: TimerState, timer: TimerState.Running): Notification {
+    channel(context, CHANNEL_DUE, state.word("channelDue"), NotificationManager.IMPORTANCE_DEFAULT)
+    val title = timer.title.ifEmpty { state.word("noName") }
+    val notice =
+        NotificationCompat.Builder(context, CHANNEL_DUE)
+            .setSmallIcon(R.drawable.ic_timer_play)
+            .setColor(state.light.card)
+            .setContentTitle(state.word("due").replace("{t}", title))
+            .setContentText(state.word("dueAfter").replace("{t}", state.length(timer.plannedMs)))
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setContentIntent(TimerRenderer.openApp(context))
+    // Stop stops the timer started last: one that runs below it is stopped in the app.
+    if (timer.id == state.running?.id) {
+      notice.addAction(0, state.word("stop"), TimerRenderer.stop(context, timer, REQUEST_DUE_STOP))
+    }
+    return notice.build()
+  }
+
+  private fun show(context: Context, id: Int, notice: Notification, tag: String? = null) {
     val manager = NotificationManagerCompat.from(context)
     if (!manager.areNotificationsEnabled()) return
     try {
-      manager.notify(id, notice)
+      manager.notify(tag, id, notice)
     } catch (e: SecurityException) {
       // Switched off between the check and here: nothing to show.
     }

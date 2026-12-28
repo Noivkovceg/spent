@@ -3,13 +3,15 @@ import {i18n} from '../../i18n';
 import {applyTimerActions} from '../../data/services/timerActions';
 import {getAllUsers} from '../../data/services/userService';
 import {getEntriesIn, getRecentTitles, getRunningEntries} from '../../data/services/timeService';
+import {getTaskProgress} from '../../data/services/reviewService';
+import {getTaskById} from '../../data/services/taskService';
 import {observeTables} from '../../data/services/tableChanges';
 import {hasTimerWidget, writeTimerSnapshot} from '../../data/timerWidget';
 import {todayIsoDay} from '../../domain/dates';
-import {coveredPerDay, daySpan, HOUR_MS, type TimeEntryData} from '../../domain/time';
+import {coveredPerDay, daySpan, durationOf, HOUR_MS, MINUTE_MS, type TimeEntryData} from '../../domain/time';
 import {afterInteractions} from '../../platform/afterInteractions';
 import {appendErrorLog} from '../../platform/errorLog';
-import {timerAskHoursPreference, timerNoticePreference} from '../../platform/timerPreferences';
+import {timerAskHoursPreference, timerDuePreference, timerNoticePreference} from '../../platform/timerPreferences';
 import {ACCENTS} from '../../ui/accents';
 import {accentPreference} from '../../ui/accentPreference';
 
@@ -24,7 +26,23 @@ const DEBOUNCE_MS = 300;
 /** The recent things the widget offers to start again. */
 const QUICK = 3;
 
-const asRunning = ({id, title, startAt}: TimeEntryData) => ({id, title, startAt});
+/** When the time planned for the timer's task is used up, counting what was spent on it before; 0 for no plan. */
+const planOf = async ({id, taskId, startAt}: TimeEntryData): Promise<{plannedMs: number; dueAt: number}> => {
+  if (taskId === null || !timerDuePreference.get()) {
+    return {plannedMs: 0, dueAt: 0};
+  }
+  const [task, progress] = await Promise.all([getTaskById(taskId), getTaskProgress([taskId])]);
+  const plannedMs = (task?.minutes ?? 0) * MINUTE_MS;
+  const before = (progress.get(taskId)?.spans ?? [])
+    .filter(span => span.id !== id && span.endAt !== null)
+    .reduce((sum, span) => sum + durationOf(span, startAt), 0);
+  return {plannedMs, dueAt: plannedMs > before ? startAt + plannedMs - before : 0};
+};
+
+const asRunning = async (entry: TimeEntryData) => {
+  const {id, title, startAt} = entry;
+  return {id, title, startAt, ...(await planOf(entry))};
+};
 
 const computeTimerSnapshot = async (now: number): Promise<string> => {
   const t = i18n.t.bind(i18n);
@@ -59,8 +77,8 @@ const computeTimerSnapshot = async (now: number): Promise<string> => {
         [day],
         now,
       )[0] ?? 0,
-    running: running ? asRunning(running) : null,
-    below: below ? asRunning(below) : null,
+    running: running ? await asRunning(running) : null,
+    below: below ? await asRunning(below) : null,
     notice: timerNoticePreference.get(),
     askAfterMs: timerAskHoursPreference.get() * HOUR_MS,
     quick: recent
@@ -83,10 +101,13 @@ const computeTimerSnapshot = async (now: number): Promise<string> => {
       also: t('timerWidget.also', {title: '{t}'}),
       ask: t('timerWidget.ask', {title: '{t}'}),
       ranFor: t('timerWidget.ranFor', {length: '{t}'}),
+      due: t('timerWidget.due', {title: '{t}'}),
+      dueAfter: t('timerWidget.dueAfter', {length: '{t}'}),
       keep: t('timerWidget.keep'),
       endedEarlier: t('timerWidget.endedEarlier'),
       channelRunning: t('settings.timerNotice'),
       channelAsk: t('settings.timerAsk'),
+      channelDue: t('settings.timerDue'),
     },
   });
 };
@@ -140,8 +161,8 @@ export const startTimerWidget = (): (() => void) => {
   // Android: the notifications were pulled down over the app and are gone again. Stop may have been pressed there.
   const shade = AppState.addEventListener('focus', catchUp);
   i18n.on('languageChanged', schedule);
-  const unsubscribes = [accentPreference, timerNoticePreference, timerAskHoursPreference].map(preference =>
-    preference.subscribe(schedule),
+  const unsubscribes = [accentPreference, timerNoticePreference, timerDuePreference, timerAskHoursPreference].map(
+    preference => preference.subscribe(schedule),
   );
   const idle = afterInteractions(catchUp);
   return () => {

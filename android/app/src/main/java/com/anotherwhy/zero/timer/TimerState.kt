@@ -28,7 +28,14 @@ internal data class TimerState(
     /** After how long to ask whether it still goes on; 0 for never. */
     val askAfterMs: Long = 0L,
 ) {
-  data class Running(val id: String, val title: String, val startAt: Long)
+  data class Running(
+      val id: String,
+      val title: String,
+      val startAt: Long,
+      /** When the time planned for its task is used up; 0 when none was planned. */
+      val dueAt: Long = 0L,
+      val plannedMs: Long = 0L,
+  )
 
   data class Quick(val title: String, val taskId: String, val categoryId: String)
 
@@ -125,7 +132,14 @@ internal data class TimerState(
       }
     }
 
-    private fun running(o: JSONObject) = Running(o.getString("id"), o.optString("title"), o.getLong("startAt"))
+    private fun running(o: JSONObject) =
+        Running(
+            o.getString("id"),
+            o.optString("title"),
+            o.getLong("startAt"),
+            dueAt = o.optLong("dueAt"),
+            plannedMs = o.optLong("plannedMs"),
+        )
 
     private fun face(o: JSONObject) =
         Face(

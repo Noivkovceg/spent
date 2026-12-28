@@ -466,6 +466,8 @@
     "sectionTimer": "Timer",
     "timerNotice": "Show the running timer",
     "timerNoticeHint": "In your notifications, with a button to stop it",
+    "timerDue": "Tell me when the planned time is up",
+    "timerDueHint": "For tasks that say how long they should take",
     "timerAsk": "Ask if it is still going",
     "timerAskHint": "In case you forget to stop it",
     "timerAskNever": "Never",
@@ -1688,6 +1690,8 @@
     "also": "Also going: {{title}}",
     "ask": "Still going: {{title}}?",
     "ranFor": "The timer has been running for {{length}}.",
+    "due": "Planned time is up: {{title}}",
+    "dueAfter": "You planned {{length}} for it. The timer is still running.",
     "keep": "Yes",
     "endedEarlier": "It ended earlier"
   },

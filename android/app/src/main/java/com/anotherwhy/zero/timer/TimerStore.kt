@@ -21,6 +21,7 @@ internal object TimerStore {
   private const val KEY_ACTIONS = "actions"
   private const val KEY_ASKED_ID = "askedId"
   private const val KEY_ASKED_AT = "askedAt"
+  private const val KEY_TOLD = "told"
 
   /** Far more presses than anyone makes between two starts of the app; the oldest are kept. */
   private const val MOST_ACTIONS = 500
@@ -49,6 +50,13 @@ internal object TimerStore {
 
   fun setAsked(context: Context, id: String, at: Long) {
     prefs(context).edit().putString(KEY_ASKED_ID, id).putLong(KEY_ASKED_AT, at).commit()
+  }
+
+  /** The plans already said to be used up, of the timers going on (TimerNotice.planOf). */
+  fun told(context: Context): Set<String> = prefs(context).getStringSet(KEY_TOLD, null)?.toSet().orEmpty()
+
+  fun setTold(context: Context, plans: Set<String>) {
+    prefs(context).edit().putStringSet(KEY_TOLD, plans).commit()
   }
 
   @Synchronized
