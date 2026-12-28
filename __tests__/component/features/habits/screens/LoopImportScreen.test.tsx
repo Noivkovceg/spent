@@ -34,7 +34,7 @@ const press = (name: string) => fireEvent.press(screen.getByRole('button', {name
 it('says how to make the file, shows what is in it, and adds it only when told', async () => {
   contents(FILE);
   await renderInApp(<LoopImportScreen />);
-  expect(screen.getByText('In Loop, open Settings')).toBeTruthy();
+  expect(screen.getByText('In Loop, open its settings')).toBeTruthy();
   await press('Choose the file');
   expect(await screen.findByText('3 habits found')).toBeTruthy();
   expect(screen.getByText('With 205 days of history. Nothing is added until you say so.')).toBeTruthy();
