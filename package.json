@@ -30,7 +30,7 @@
     "check": "bun run typecheck && bun run lint && bun run format:check && bun run test:coverage --ci && bun run test:sqlite && bun run check:no-read && bun run check:licence-key && node scripts/contrast-check.mjs && node scripts/check-type-scale.mjs",
     "test:android": "cd android && ./gradlew :app:testPlayDebugUnitTest :app:testFossDebugUnitTest -q",
     "test:ios": "sh scripts/test-ios.sh",
-    "test:e2e": "maestro test __tests__/e2e -e APP_ID=com.anotherwhy.zero.e2e",
+    "test:e2e": "maestro test __tests__/e2e -e APP_ID=io.github.noivkovceg.spent.e2e",
     "test:coverage": "jest --coverage",
     "typecheck": "tsc --strict && tsc --strict -p __tests__",
     "version:set": "node scripts/bump-version.js",
@@ -127,7 +127,7 @@
     "type": "modules",
     "jsSrcsDir": "src/native/specs",
     "android": {
-      "javaPackageName": "com.anotherwhy.zero.bridge"
+      "javaPackageName": "io.github.noivkovceg.spent.bridge"
     },
     "ios": {
       "modulesProvider": {

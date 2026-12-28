@@ -2,9 +2,9 @@
  * No Maestro flow may name the store app. Most flows start with
  * `launchApp: clearState: true`, and Maestro launches a subflow under the
  * subflow's own appId (measured on Maestro 2.13.0, launch fix run W0), so a
- * flow or a common/ subflow headed `appId: com.anotherwhy.zero` clears the
+ * flow or a common/ subflow headed `appId: io.github.noivkovceg.spent` clears the
  * owner's real data on any device that has the store app. Every flow takes
- * its id from the command line (-e APP_ID=com.anotherwhy.zero.<suffix>) and
+ * its id from the command line (-e APP_ID=io.github.noivkovceg.spent.<suffix>) and
  * starts with a guard that fails before anything is launched when the id is
  * missing or is not a test id.
  *
@@ -62,7 +62,7 @@ it('finds the flows (the iOS ones, their common/ subflows, the Android ones)', (
 
 describe('the list of test ids', () => {
   it('is the disposable apps and nothing else', () => {
-    expect(LIST.prefix).toBe('com.anotherwhy.zero');
+    expect(LIST.prefix).toBe('io.github.noivkovceg.spent');
     expect([...LIST.suffixes].sort()).toEqual(['e2e', 'e2efree', 'free', 'freedata', 'pro', 'prodata', 'upgrade']);
   });
 
@@ -73,13 +73,13 @@ describe('the list of test ids', () => {
   });
 
   it.each([
-    ['the store app', 'com.anotherwhy.zero'],
-    ['the owner QA build', 'com.anotherwhy.zero.qa'],
-    ['the owner walk build', 'com.anotherwhy.zero.v2'],
-    ['the owner walk build', 'com.anotherwhy.zero.v3'],
-    ['the owner demo build', 'com.anotherwhy.zero.demo'],
-    ['an unknown suffix', 'com.anotherwhy.zero.e2e2'],
-    ['a longer id', 'com.anotherwhy.zero.e2e.more'],
+    ['the store app', 'io.github.noivkovceg.spent'],
+    ['the owner QA build', 'io.github.noivkovceg.spent.qa'],
+    ['the owner walk build', 'io.github.noivkovceg.spent.v2'],
+    ['the owner walk build', 'io.github.noivkovceg.spent.v3'],
+    ['the owner demo build', 'io.github.noivkovceg.spent.demo'],
+    ['an unknown suffix', 'io.github.noivkovceg.spent.e2e2'],
+    ['a longer id', 'io.github.noivkovceg.spent.e2e.more'],
     ['another app', 'com.example.e2e'],
     ['an empty id', ''],
     ['no id at all', undefined],
@@ -102,7 +102,7 @@ describe.each(flows)('%s', name => {
   it('names the store id nowhere else, and never sets APP_ID itself', () => {
     const rest = commands.slice(GUARD.length);
     // The store id is the test ids' prefix: it may only be followed by a dot and a suffix.
-    expect(rest).not.toMatch(/com\.anotherwhy\.zero(?!\.[a-z0-9])/);
+    expect(rest).not.toMatch(/io\.github\.noivkovceg\.spent(?!\.[a-z0-9])/);
     expect(rest).not.toMatch(/^\s*APP_ID\s*:/m);
     expect(rest).not.toMatch(/^\s*appId\s*:/m);
   });
@@ -111,7 +111,7 @@ describe.each(flows)('%s', name => {
 it('bun run test:e2e and the CI workflow pass a test id', () => {
   // Cast: package.json has a scripts object of strings.
   const pkg = JSON.parse(fs.readFileSync(fromRoot('package.json'), 'utf8')) as {scripts: Record<string, string>};
-  expect(pkg.scripts['test:e2e']).toMatch(/-e APP_ID=com\.anotherwhy\.zero\.e2e$/);
+  expect(pkg.scripts['test:e2e']).toMatch(/-e APP_ID=io\.github\.noivkovceg\.spent\.e2e$/);
   const workflow = fs.readFileSync(fromRoot('.github', 'workflows', 'e2e.yml'), 'utf8');
   const ids = [...workflow.matchAll(/APP_ID=(\S+)/g)].map(match => match[1] ?? '');
   expect(ids.length).toBeGreaterThan(0);

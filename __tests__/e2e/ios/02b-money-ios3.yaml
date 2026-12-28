@@ -5,9 +5,9 @@
 appId: ${APP_ID}
 ---
 # Guard: a test build only, never the store app. It runs before anything is launched or cleared,
-# and fails when APP_ID is not given (-e APP_ID=com.anotherwhy.zero.<suffix>).
+# and fails when APP_ID is not given (-e APP_ID=io.github.noivkovceg.spent.<suffix>).
 - assertTrue:
-    condition: ${typeof APP_ID === 'string' && ['com.anotherwhy.zero.e2e', 'com.anotherwhy.zero.e2efree', 'com.anotherwhy.zero.upgrade', 'com.anotherwhy.zero.pro', 'com.anotherwhy.zero.free', 'com.anotherwhy.zero.prodata', 'com.anotherwhy.zero.freedata'].indexOf(APP_ID) >= 0}
+    condition: ${typeof APP_ID === 'string' && ['io.github.noivkovceg.spent.e2e', 'io.github.noivkovceg.spent.e2efree', 'io.github.noivkovceg.spent.upgrade', 'io.github.noivkovceg.spent.pro', 'io.github.noivkovceg.spent.free', 'io.github.noivkovceg.spent.prodata', 'io.github.noivkovceg.spent.freedata'].indexOf(APP_ID) >= 0}
     label: 'APP_ID is one of the disposable test ids (__tests__/e2e/test-app-ids.json), never the store app or an owner build'
 - runFlow: common/restore-small.yaml
 
