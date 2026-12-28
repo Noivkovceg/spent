@@ -15,7 +15,7 @@ export type PlanRule =
   | 'notAHabit';
 
 /** A write refused because it would store an impossible plan. The forms check first; this is the net. */
-export class PlanRuleError extends Error {
+class PlanRuleError extends Error {
   readonly rule: PlanRule;
   constructor(rule: PlanRule) {
     super(`Plan rule broken: ${rule}`);

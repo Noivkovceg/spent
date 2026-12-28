@@ -33,6 +33,7 @@ import {TaskRow} from '../../components/TaskRow';
 import {TimerHero} from '../../components/TimerHero';
 import {useDay} from '../../hooks/useDay';
 import {useTimeCategories} from '../../../../ui/hooks/useTimeCategories';
+import {useTaskProgress} from '../../hooks/useTaskProgress';
 import {useTimerActions} from '../../hooks/useTimerActions';
 
 const DOMAINS = ['user', 'currency', 'category'];
@@ -45,6 +46,7 @@ const startOf = (item: TimeEntryData | Span): number => ('id' in item ? item.sta
 
 const openEntry = (entry: TimeEntryData) => navigate('TimeEntryScreen', {entryId: entry.id});
 const openTask = (task: TaskData) => navigate('TaskScreen', {taskId: task.id});
+const openTasks = () => navigate('TasksScreen');
 const openSearch = () => navigate('SearchScreen');
 const openAutoBackup = () => navigate('AutoBackupScreen');
 
@@ -80,12 +82,13 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({parts}) => {
   const shift = useCallback((delta: -1 | 1) => setPast(shiftIsoDay(day, delta)), [day]);
   const startSubject = useCallback((subject?: Parameters<typeof start>[0]) => logRejection(start(subject)), [start]);
   const startTask = useCallback((task: TaskData) => startSubject({taskId: task.id}), [startSubject]);
-  const stopNow = useCallback(() => logRejection(stop()), [stop]);
   const stopEntry = useCallback((entry: TimeEntryData) => logRejection(stop(entry.id)), [stop]);
+  const stopTask = useCallback((entryId: string) => logRejection(stop(entryId)), [stop]);
   const startMeanwhile = useCallback(() => logRejection(start({}, true)), [start]);
   const tickTask = useCallback((task: TaskData) => logRejection(tick(task)), [tick]);
 
   const tasks = useMemo(() => arrangeTasks(data?.tasks ?? [], today), [data?.tasks, today]);
+  const progress = useTaskProgress(data?.tasks ?? [], now);
   const again = (data?.recent ?? []).filter(recent => !running || recent.title !== running.title);
   // Newest first: the one to correct is almost always the last.
   const entries = [...(data?.entries ?? [])].reverse();
@@ -111,11 +114,12 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({parts}) => {
       task={task}
       category={categoryOf(task.categoryId)}
       today={today}
-      running={running?.taskId === task.id}
+      runningEntryId={going.find(entry => entry.taskId === task.id)?.id}
+      progress={progress.get(task.id)}
       onOpen={openTask}
       onTick={tickTask}
       onStart={startTask}
-      onStop={stopNow}
+      onStop={stopTask}
     />
   );
 
@@ -191,6 +195,7 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({parts}) => {
                 chevron={false}
                 testID="add-task"
               />
+              <Row icon="list-checks" title={t('tasks.all')} onPress={openTasks} testID="all-tasks" />
             </ListSection>
           ) : null}
           {isToday && tasks.later.length > 0 ? (
