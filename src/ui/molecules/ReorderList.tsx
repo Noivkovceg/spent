@@ -11,13 +11,13 @@ import Animated, {
 } from 'react-native-reanimated';
 import {scheduleOnRN} from 'react-native-worklets';
 import {useTranslation} from 'react-i18next';
-import {PrimaryText} from '../../../ui/atoms/PrimaryText';
-import {Icon} from '../../../ui/atoms/Icons';
-import type {ThemeColors} from '../../../ui/hooks/useThemeColors';
-import {RowTile} from '../../../ui/molecules/Row';
-import {gs} from '../../../ui/globalStyles';
-import {useLargeText} from '../../../ui/hooks/useLargeText';
-import {TYPE} from '../../../ui/typeScale';
+import {PrimaryText} from '../atoms/PrimaryText';
+import {Icon} from '../atoms/Icons';
+import type {ThemeColors} from '../hooks/useThemeColors';
+import {RowTile} from './Row';
+import {gs} from '../globalStyles';
+import {useLargeText} from '../hooks/useLargeText';
+import {TYPE} from '../typeScale';
 
 export interface ReorderItem {
   id: string;

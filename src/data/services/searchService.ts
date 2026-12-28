@@ -2,11 +2,10 @@ import {Q} from '@nozbe/watermelondb';
 import {database} from '../database/database';
 import type {Expense} from '../database/models/Expense';
 import type {Income} from '../database/models/Income';
-import type {Refund} from '../database/models/Refund';
 import {formatDate, toDayKey} from '../../domain/dates';
-import {netSpent} from '../../domain/periodMath';
 import type {SearchRecord} from '../../domain/search';
 import {durationOf} from '../../domain/time';
+import {getRefundedAmounts} from './refundService';
 import {getTasks} from './taskService';
 import {getEntriesIn} from './timeService';
 
@@ -41,19 +40,15 @@ const toMoneyRecord = (kind: 'expense' | 'income', row: RawMoney, refunded: numb
  */
 export const getSearchRecords = async (userId: string, now: number = Date.now()): Promise<SearchRecord[]> => {
   const mine = Q.where('user_id', userId);
-  const [expenses, incomes, refunds, entries, tasks] = await Promise.all([
+  const [expenses, incomes, refunded, entries, tasks] = await Promise.all([
     database.get<Expense>('expenses').query(mine).unsafeFetchRaw() as Promise<RawMoney[]>,
     database.get<Income>('incomes').query(mine).unsafeFetchRaw() as Promise<RawMoney[]>,
-    database.get<Refund>('refunds').query(mine).unsafeFetchRaw() as Promise<{expense_id: string; amount: number}[]>,
+    getRefundedAmounts(userId),
     getEntriesIn(userId, {start: 0, end: Number.MAX_SAFE_INTEGER}),
     getTasks(userId, 0),
   ]);
-  const back = new Map<string, number>();
-  for (const refund of refunds) {
-    back.set(refund.expense_id, netSpent([{amount: back.get(refund.expense_id) ?? 0}, refund], []));
-  }
   return [
-    ...expenses.map(row => toMoneyRecord('expense', row, back.get(row.id) ?? 0)),
+    ...expenses.map(row => toMoneyRecord('expense', row, refunded[row.id] ?? 0)),
     ...incomes.map(row => toMoneyRecord('income', row, 0)),
     ...entries.map((entry): SearchRecord => ({
       kind: 'time',

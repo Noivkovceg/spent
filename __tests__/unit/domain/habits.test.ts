@@ -30,4 +30,18 @@ describe('the share kept', () => {
     expect(keptShare({...YES_NO, times: 1, perDays: 1}, [...done(7), ...skipped], days)).toBeCloseTo(0.5);
     expect(keptShare({...YES_NO, times: 1, perDays: 1}, skipped, days.slice(14))).toBeNull();
   });
+
+  it('of a number over several days goes by the sum, whichever days it came on', () => {
+    const km = {kind: 'number', target: 10, targetKind: 'atLeast', times: 1, perDays: 7} as const;
+    const run = (value: number, i: number) => ({day: days[i] ?? '2026-12-01', state: 'done', value}) as const;
+    // 20 of the 40 asked for in four weeks.
+    expect(keptShare(km, [run(15, 0), run(5, 20)], days)).toBeCloseTo(0.5);
+    expect(keptShare(km, [run(100, 0)], days)).toBe(1);
+    // A limit: kept while under it, half gone at one and a half times it, and nothing said is nothing kept.
+    const sweets = {...km, targetKind: 'atMost'} as const;
+    expect(keptShare(sweets, [run(30, 0)], days)).toBe(1);
+    expect(keptShare(sweets, [run(60, 0)], days)).toBeCloseTo(0.5);
+    expect(keptShare(sweets, [run(200, 0)], days)).toBe(0);
+    expect(keptShare(sweets, [], days)).toBe(0);
+  });
 });

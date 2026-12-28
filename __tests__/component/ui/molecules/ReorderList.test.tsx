@@ -7,10 +7,10 @@ import React from 'react';
 import {StyleSheet} from 'react-native';
 import {screen} from '@testing-library/react-native';
 import {GestureHandlerRootView} from 'react-native-gesture-handler';
-import {ReorderList} from '../../../../../src/features/categories/components/ReorderList';
-import {renderWithTheme, themeColors} from '../../../../harness/render';
+import {ReorderList} from '../../../../src/ui/molecules/ReorderList';
+import {renderWithTheme, themeColors} from '../../../harness/render';
 
-jest.mock('react-i18next', () => require('../../../../harness/mocks/reactI18next'));
+jest.mock('react-i18next', () => require('../../../harness/mocks/reactI18next'));
 
 const mockWindow = {width: 390, height: 844, scale: 3, fontScale: 1};
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({

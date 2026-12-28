@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The home-screen habits: their name in the widget picker, and a cell's looks. -->
+<resources>
+    <string name="habit_widget_name">Habits</string>
+    <string name="habit_widget_description">See today\'s habits on the home screen and tick them with a tap.</string>
+    <string name="habit_widget_open">Open Spent to begin</string>
+    <string name="habit_widget_preview_left">2 left today</string>
+    <string name="habit_widget_preview_1">Read</string>
+    <string name="habit_widget_preview_2">Drink water</string>
+    <string name="habit_widget_preview_3">Exercise</string>
+    <string name="habit_widget_preview_4">Go for a walk</string>
+
+    <style name="SpentHabits" />
+    <style name="SpentHabits.Cell">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:paddingEnd">6dp</item>
+    </style>
+    <!-- 42 dp drawn inside the 48 dp to touch. -->
+    <style name="SpentHabits.Face">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">42dp</item>
+        <item name="android:layout_gravity">center_vertical</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:scaleType">fitXY</item>
+        <item name="android:src">@drawable/timer_pill</item>
+    </style>
+    <style name="SpentHabits.Mark">
+        <item name="android:layout_width">22dp</item>
+        <item name="android:layout_height">22dp</item>
+        <item name="android:layout_marginEnd">8dp</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+    <style name="SpentHabits.Name" parent="ZeroWidget.Label">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textColor">#FFFFFF</item>
+    </style>
+</resources>

@@ -268,6 +268,9 @@ const refundedAmountsOf = async (userId: string, expenseClauses: readonly Where[
   return Object.fromEntries([...units].map(([id, u]) => [id, fromMoneyUnits(u)]));
 };
 
+/** What came back on every expense of the user's, for the search. */
+export const getRefundedAmounts = (userId: string): Promise<Record<string, number>> => refundedAmountsOf(userId, []);
+
 /** The badge amounts for a period's expenses (Home, Reports). */
 export const getRefundedAmountsByMonth = (userId: string, period: Period): Promise<Record<string, number>> =>
   refundedAmountsOf(userId, periodClauses(period));

@@ -24,7 +24,7 @@ import {gs, TABS_GAP} from '../../../../ui/globalStyles';
 import {DataErrorBanner} from '../../../../ui/atoms/DataErrorBanner';
 import {useDataError} from '../../../../ui/hooks/useDataError';
 import {logRejection} from '../../../../platform/errorLog';
-import {ReorderList, type ReorderItem} from '../../components/ReorderList';
+import {ReorderList, type ReorderItem} from '../../../../ui/molecules/ReorderList';
 import {CategoryRow} from '../../components/CategoryRow';
 import {ReorderToolbar} from '../../components/ReorderToolbar';
 

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One habit on the home screen: how today stands and its name, all of it to tap. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/habit_cell"
+    style="@style/SpentHabits.Cell"
+    android:clickable="true"
+    android:focusable="true">
+
+    <ImageView
+        android:id="@+id/habit_face"
+        style="@style/SpentHabits.Face" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingEnd="10dp">
+
+        <ImageView
+            android:id="@+id/habit_mark"
+            style="@style/SpentHabits.Mark"
+            android:src="@drawable/ic_habit_open" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/habit_name"
+                style="@style/SpentHabits.Name" />
+
+            <TextView
+                android:id="@+id/habit_number"
+                style="@style/ZeroWidget.Caption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:textColor="#CCFFFFFF"
+                android:visibility="gone" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

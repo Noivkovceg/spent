@@ -101,7 +101,7 @@ const Found: React.FC<{
         {items.length > shown.length ? (
           <Row
             icon="chevron-down"
-            title={t('search.showAll', {count: items.length})}
+            title={t('search.showAll', {total: items.length})}
             onPress={() => setAllShown(true)}
             chevron={false}
           />
