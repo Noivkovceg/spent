@@ -6,10 +6,12 @@
 import {act, waitFor} from '@testing-library/react-native';
 import {useState} from 'react';
 import {useDay} from '../../../../../src/features/time/hooks/useDay';
+import {createBlockRule} from '../../../../../src/data/services/blockService';
 import {createTask, setTaskDone} from '../../../../../src/data/services/taskService';
 import {createTimeEntry} from '../../../../../src/data/services/timeService';
 import {createRefund} from '../../../../../src/data/services/refundService';
 import type {IsoDay} from '../../../../../src/domain/types';
+import {EVERY_DAY} from '../../../../../src/domain/weekdays';
 import * as services from '../../../../harness/services';
 import {seedAccounts, type AccountsSeed} from '../../../../harness/accountsSeed';
 import {renderHookInApp} from '../../../../harness/render';
@@ -76,4 +78,18 @@ it('shows nothing while another day is read, not the day before it', async () =>
   await waitFor(() => expect(result.current.data?.day).toBe(YESTERDAY));
   expect(shown).toContainEqual([YESTERDAY, undefined]);
   expect(shown.filter(([asked, got]) => got !== undefined && got !== asked)).toEqual([]);
+});
+
+it("holds the day's time blocks, the night before it included", async () => {
+  await createBlockRule(
+    seed.userId,
+    {title: 'Sleep', categoryId: null, color: '#112233', days: EVERY_DAY, startMinute: 23 * 60, endMinute: 7 * 60},
+    '2026-11-01',
+  );
+  const {result} = await renderHookInApp(() => useDay(TODAY));
+  await waitFor(() => expect(result.current).not.toBeNull());
+  expect(result.current?.blocks.map(({start, end}) => [Math.max(start, at(TODAY, '00:00')), end])[0]).toEqual([
+    at(TODAY, '00:00'),
+    at(TODAY, '07:00'),
+  ]);
 });
