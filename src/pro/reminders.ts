@@ -21,6 +21,8 @@ export interface Reminder {
   title: string;
   body: string;
   fireAtMs: number;
+  /** The page it opens (`zero://…`, linking.ts); the app where it was when left out. */
+  link?: string;
 }
 
 /**
@@ -41,6 +43,8 @@ export const fireAtOf = (day: string, daysBefore: number): number => {
   const [y, m, d] = [Number(day.slice(0, 4)), Number(day.slice(5, 7)), Number(day.slice(8, 10))];
   return new Date(y, m - 1, d - daysBefore, REMINDER_HOUR, 0, 0, 0).getTime();
 };
+
+const bySoonest = (a: Reminder, b: Reminder): number => a.fireAtMs - b.fireAtMs || a.id.localeCompare(b.id);
 
 /**
  * The reminders to have pending now: each upcoming occurrence of a rule with
@@ -68,8 +72,12 @@ export const planReminders = (upcoming: readonly Upcoming[], nowMs: number, text
         {id: `${item.ruleId}:${item.index}`, title: words.title || item.categoryName, body: words.body, fireAtMs},
       ];
     })
-    .sort((a, b) => a.fireAtMs - b.fireAtMs || a.id.localeCompare(b.id))
+    .sort(bySoonest)
     .slice(0, MAX_PENDING_REMINDERS);
+
+/** Several plans as one: soonest first, as many as may be pending. The rest follow on a later open. */
+export const mergeReminders = (...plans: readonly (readonly Reminder[])[]): Reminder[] =>
+  plans.flat().sort(bySoonest).slice(0, MAX_PENDING_REMINDERS);
 
 /** Replaces every pending reminder with `reminders` ([] cancels them all). Nothing without the native module (jest, a build without it). */
 export const scheduleReminders = async (reminders: readonly Reminder[]): Promise<void> => {

@@ -41,7 +41,7 @@ describe('ICON_REGISTRY', () => {
     expect(new Set(CATEGORY_ICONS).size).toBe(CATEGORY_ICONS.length);
   });
 
-  it('keeps the registry size (340 keys over 332 lucide files; Spent added play and list-checks)', () => {
-    expect(keys).toHaveLength(340);
+  it('keeps the registry size (360 keys over 352 lucide files; Spent added 22 of them)', () => {
+    expect(keys).toHaveLength(360);
   });
 });

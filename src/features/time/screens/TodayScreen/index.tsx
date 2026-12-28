@@ -39,11 +39,16 @@ const openEntry = (entry: TimeEntryData) => navigate('TimeEntryScreen', {entryId
 const openTask = (task: TaskData) => navigate('TaskScreen', {taskId: task.id});
 const openAutoBackup = () => navigate('AutoBackupScreen');
 
+/** Other features' parts of this page, handed over because no feature imports another. */
+interface TodayScreenProps {
+  parts: Record<'blocks' | 'habits' | 'review', React.ComponentType<{day: IsoDay}>>;
+}
+
 /**
  * The first tab (Spent, stage 1): the timer, what there is to do, where the day's time went and what
  * it cost. The days before are a step back in its title, for correcting them.
  */
-export const TodayScreen = () => {
+export const TodayScreen: React.FC<TodayScreenProps> = ({parts}) => {
   const {t} = useTranslation();
   const colors = useThemeColors();
   const today = useToday();
@@ -119,6 +124,8 @@ export const TodayScreen = () => {
             onStop={stopNow}
             onChange={openEntry}
           />
+          <parts.blocks day={day} />
+          <parts.review day={day} />
 
           {isToday && again.length > 0 ? (
             <>
@@ -171,6 +178,8 @@ export const TodayScreen = () => {
               {laterShown ? <ListSection>{tasks.later.map(taskRow)}</ListSection> : null}
             </>
           ) : null}
+
+          <parts.habits day={day} />
 
           <ListSection title={t('time.whereItWent')}>
             {entries.map(entry => (

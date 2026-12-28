@@ -18,6 +18,7 @@ import {useAppliedPro, useProFeature} from '../ui/hooks/useProFeature';
 import {ProAnnouncements} from './ProAnnouncements';
 import {isProRoute} from './proLinks';
 import {PRO_SCREENS, PRO_TRENDS_BODY} from './ProStack';
+import {CalendarTab, HabitsTab, PLAN_SCREENS, TimeBody, TodayTab} from './PlanStack';
 import {AddIncomeScreen, AddTransactionsScreen} from './AddEntryScreen';
 import {QuickAddScreen} from '../features/widgets/screens/QuickAddScreen';
 import {UpdateTransactionScreen} from '../features/spending/screens/UpdateTransactionScreen';
@@ -33,8 +34,6 @@ import {EverydayTransactionScreen} from '../features/spending/screens/EverydayTr
 import {CategoryTransactionScreen} from '../features/spending/screens/CategoryTransactionScreen';
 import {UpdateDebtorScreen} from '../features/money/screens/UpdateDebtorScreen';
 import {SettleScreen} from '../features/money/screens/SettleScreen';
-import {TimeReportBody} from '../features/time/screens/TimeReportBody';
-import {TodayScreen} from '../features/time/screens/TodayScreen';
 import {TimeEntryScreen} from '../features/time/screens/TimeEntryScreen';
 import {TaskScreen} from '../features/time/screens/TaskScreen';
 import {BottomBarContext} from '../ui/context/BottomBarContext';
@@ -58,7 +57,7 @@ const Tab = createBottomTabNavigator<TabParamList>();
 /** Reports, with Trends as its second body for Pro (RP7); a free user's Reports never holds it (L8). */
 const ReportsTab = () => {
   const trends = useProFeature('trends');
-  return <ReportsScreen trendsBody={trends ? PRO_TRENDS_BODY : undefined} timeBody={TimeReportBody} />;
+  return <ReportsScreen trendsBody={trends ? PRO_TRENDS_BODY : undefined} timeBody={TimeBody} />;
 };
 
 const renderTabBar = ({state, navigation}: BottomTabBarProps) => <TabBar state={state} navigation={navigation} />;
@@ -78,9 +77,11 @@ const TabStack = () => {
           // included (audit 2026-11-08 §8.3). It catches up when shown.
           freezeOnBlur: true,
         }}>
-        <Tab.Screen name="TodayScreen" component={TodayScreen} />
-        <Tab.Screen name="HomeScreen" component={HomeScreen} />
+        <Tab.Screen name="TodayScreen" component={TodayTab} />
+        <Tab.Screen name="CalendarScreen" component={CalendarTab} />
         <Tab.Screen name="ReportsScreen" component={ReportsTab} />
+        <Tab.Screen name="HabitsScreen" component={HabitsTab} />
+        <Tab.Screen name="HomeScreen" component={HomeScreen} />
       </Tab.Navigator>
     </BottomBarContext.Provider>
   );
@@ -120,6 +121,9 @@ export const HomeStack = () => {
         <Stack.Screen name="CategoryScreen" component={CategoryScreen} />
         <Stack.Screen name="TimeEntryScreen" component={TimeEntryScreen} />
         <Stack.Screen name="TaskScreen" component={TaskScreen} />
+        {PLAN_SCREENS.map(({name, component}) => (
+          <Stack.Screen key={name} name={name} component={component} />
+        ))}
         <Stack.Screen name="AddTransactionsScreen" component={AddTransactionsScreen} />
         <Stack.Screen name="QuickAddScreen" component={QuickAddScreen} options={quickAddOptions} />
         <Stack.Screen name="UpdateTransactionScreen" component={UpdateTransactionScreen} />

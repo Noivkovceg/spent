@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import com.anotherwhy.zero.MainActivity
 import com.anotherwhy.zero.R
 import java.util.Calendar
 import java.util.GregorianCalendar
@@ -32,10 +33,13 @@ data class Reminder(
     val body: String,
     val fireAtMs: Long,
     val wallClock: String? = null,
+    /** The page it opens, a `zero://` link the app knows; the app where it was without one. */
+    val link: String? = null,
 ) {
   fun toJson(): JSONObject =
       JSONObject().put("id", id).put("title", title).put("body", body).put("fireAtMs", fireAtMs).apply {
         if (wallClock != null) put("wallClock", wallClock)
+        if (link != null) put("link", link)
       }
 
   /** With the wall-clock time `fireAtMs` reads in the phone's zone now, unless it already has one. */
@@ -54,6 +58,8 @@ data class Reminder(
               json.getString("body"),
               json.getLong("fireAtMs"),
               if (json.has("wallClock")) json.getString("wallClock") else null,
+              // Written by the app itself; anything else would open another app from its notification.
+              if (json.has("link")) json.getString("link").takeIf { it.startsWith("zero://") } else null,
           )
         } catch (e: JSONException) {
           null
@@ -206,7 +212,8 @@ object Reminders {
       )
     }
     val open =
-        context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
+        (reminder.link?.let { Intent(Intent.ACTION_VIEW, Uri.parse(it)).setClass(context, MainActivity::class.java) }
+            ?: context.packageManager.getLaunchIntentForPackage(context.packageName))?.let {
           PendingIntent.getActivity(
               context,
               0,

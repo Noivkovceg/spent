@@ -62,8 +62,7 @@ jest.mock('../../../src/features/reports/pro/TrendsScreen', () => ({
 }));
 // Every free screen is blank here: this suite is about which routes exist.
 jest.mock('../../../src/features/spending/screens/HomeScreen', () => ({HomeScreen: () => null}));
-jest.mock('../../../src/features/time/screens/TodayScreen', () => ({TodayScreen: () => null}));
-jest.mock('../../../src/features/time/screens/TimeReportBody', () => ({TimeReportBody: () => null}));
+jest.mock('../../../src/navigation/PlanStack', () => require('../../harness/mocks/planStack').blankPlanStack());
 jest.mock('../../../src/features/time/screens/TimeEntryScreen', () => ({TimeEntryScreen: () => null}));
 jest.mock('../../../src/features/time/screens/TaskScreen', () => ({TaskScreen: () => null}));
 jest.mock('../../../src/features/reports/screens/ReportsScreen', () => ({ReportsScreen: () => null}));

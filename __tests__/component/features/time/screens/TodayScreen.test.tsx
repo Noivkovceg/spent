@@ -48,9 +48,11 @@ afterEach(() => {
 
 const did = (title: string, from: string, to: string, day = TODAY, categoryId: string | null = null) =>
   createTimeEntry(seed.userId, {title, categoryId, startAt: at(day, from), endAt: at(day, to)});
+/** The other features' parts of the page, tested with their own features. */
+const Part = () => null;
 /** Shows the screen once the day is read: its heading and the hero are there from the first frame. */
 const show = async (first: string | RegExp) => {
-  await renderInApp(<TodayScreen />);
+  await renderInApp(<TodayScreen parts={{blocks: Part, habits: Part, review: Part}} />);
   await screen.findAllByText(first);
 };
 const press = (name: string) => fireEvent.press(screen.getByRole('button', {name}));

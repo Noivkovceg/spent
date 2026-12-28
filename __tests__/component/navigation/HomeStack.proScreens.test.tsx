@@ -26,8 +26,7 @@ jest.mock('../../../src/navigation/ProStack', () => {
 });
 // Every real screen is blank here: this suite is about which routes exist.
 jest.mock('../../../src/features/spending/screens/HomeScreen', () => ({HomeScreen: () => null}));
-jest.mock('../../../src/features/time/screens/TodayScreen', () => ({TodayScreen: () => null}));
-jest.mock('../../../src/features/time/screens/TimeReportBody', () => ({TimeReportBody: () => null}));
+jest.mock('../../../src/navigation/PlanStack', () => require('../../harness/mocks/planStack').blankPlanStack());
 jest.mock('../../../src/features/time/screens/TimeEntryScreen', () => ({TimeEntryScreen: () => null}));
 jest.mock('../../../src/features/time/screens/TaskScreen', () => ({TaskScreen: () => null}));
 jest.mock('../../../src/features/money/screens/DebtsScreen', () => ({DebtsScreen: () => null}));
@@ -148,6 +147,6 @@ it.each([
 ] as const)('%s the tabs are Today, Money and Stats; debts and categories open from Money', async (_name, state) => {
   await act(async () => setEntitlement({state}));
   await mount();
-  expect(tabNames()).toEqual(['TodayScreen', 'HomeScreen', 'ReportsScreen']);
+  expect(tabNames()).toEqual(['TodayScreen', 'CalendarScreen', 'ReportsScreen', 'HabitsScreen', 'HomeScreen']);
   expect(routeNames()).toEqual(expect.arrayContaining(['DebtsScreen', 'CategoryScreen']));
 });

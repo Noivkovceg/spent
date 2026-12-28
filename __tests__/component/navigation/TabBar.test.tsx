@@ -1,5 +1,5 @@
 /**
- * The floating tab bar (Spent, stage 1), under a real tab navigator: three tabs by their words, the
+ * The floating tab bar (Spent, stage 1), under a real tab navigator: its tabs by their words, the
  * open one marked, and a tap that a screen may hold back. How its labels are drawn is in
  * HomeStack.tabLabels.
  */
@@ -24,8 +24,10 @@ afterEach(() => setMockTranslations({}));
 const Tab = createBottomTabNavigator<TabParamList>();
 const page = (words: string) => () => <Text>{words}</Text>;
 const Today = page('today page');
-const Money = page('money page');
+const Calendar = page('calendar page');
 const Stats = page('stats page');
+const Habits = page('habits page');
+const Money = page('money page');
 
 const tabPress = jest.fn();
 const tabLongPress = jest.fn();
@@ -41,16 +43,24 @@ const show = () =>
         screenOptions={{headerShown: false}}
         screenListeners={{tabPress, tabLongPress}}>
         <Tab.Screen name="TodayScreen" component={Today} />
-        <Tab.Screen name="HomeScreen" component={Money} />
+        <Tab.Screen name="CalendarScreen" component={Calendar} />
         <Tab.Screen name="ReportsScreen" component={Stats} />
+        <Tab.Screen name="HabitsScreen" component={Habits} />
+        <Tab.Screen name="HomeScreen" component={Money} />
       </Tab.Navigator>
     </NavigationContainer>,
   );
 const open = () => screen.getByRole('tab', {selected: true}).props['accessibilityLabel'];
 
-it('names its three tabs, marks the open one, and a tap opens another', async () => {
+it('names its five tabs, marks the open one, and a tap opens another', async () => {
   await show();
-  expect(screen.getAllByRole('tab').map(tab => tab.props['accessibilityLabel'])).toEqual(['Today', 'Money', 'Stats']);
+  expect(screen.getAllByRole('tab').map(tab => tab.props['accessibilityLabel'])).toEqual([
+    'Today',
+    'Calendar',
+    'Stats',
+    'Habits',
+    'Money',
+  ]);
   expect(open()).toBe('Today');
   await fireEvent.press(screen.getByRole('tab', {name: 'Money'}));
   expect(open()).toBe('Money');

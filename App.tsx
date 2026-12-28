@@ -27,6 +27,8 @@ import './src/navigation/sheets';
 import './src/platform/globalErrorHandler';
 import {getReportMeta} from './src/platform/reportMeta';
 import {startWidgetPublisher} from './src/features/widgets/publish';
+import {startHabitTicks} from './src/features/habits/habitTicks';
+import {startHabitWidget} from './src/features/widgets/habitPublish';
 import {startTimerWidget} from './src/features/widgets/timerPublish';
 import {startEntitlementSync} from './src/pro/entitlementSync';
 import {startRecurringProducers} from './src/pro/producers';
@@ -226,6 +228,9 @@ const App = () => {
   useEffect(() => (initState === 'ready' ? startWidgetPublisher() : undefined), [initState]);
   // So does the home-screen timer; what was pressed on it while the app was closed is saved first.
   useEffect(() => (initState === 'ready' ? startTimerWidget() : undefined), [initState]);
+  // The habits: ticked by the timers, and on the home screen.
+  useEffect(() => (initState === 'ready' ? startHabitTicks() : undefined), [initState]);
+  useEffect(() => (initState === 'ready' ? startHabitWidget() : undefined), [initState]);
   // Who is paying follows the store from the same moment (3.0): at start, on every return to
   // the foreground, and when the store reports a change. Without a store it changes nothing.
   // Recurring entries and reminders (3.0) follow it too: registered before the first sync tells them.

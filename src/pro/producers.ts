@@ -5,7 +5,9 @@ import {hasExtras} from './entitlement';
 import {getEntitlement} from './entitlementStore';
 import {reconcile, registerProducer} from './reconcile';
 import type {Entitlement} from './schema';
-import {planReminders, scheduleReminders, type ReminderText} from './reminders';
+import {habitReminders} from './habitReminders';
+import {mergeReminders, planReminders, scheduleReminders, type ReminderText} from './reminders';
+import {taskReminders} from './taskReminders';
 import {setRecurringState} from './recurringState';
 
 /**
@@ -16,7 +18,8 @@ import {setRecurringState} from './recurringState';
  *   notes what waits for the user; without it, makes nothing (rules keep
  *   their next run, and are asked about when Pro returns).
  * - `reminders`: with Pro, the reminders of what is coming are the ones
- *   pending (none after a certain end of Pro); without it, none are.
+ *   pending (none after a certain end of Pro); without it, none are. The habits'
+ *   and the tasks' reminders (Spent) are pending either way.
  *
  * Both are safe to run any number of times with the same entitlement.
  */
@@ -81,14 +84,22 @@ export const startRecurringProducers = (text: ReminderText): void => {
     key: 'reminders',
     sync: async entitlement => {
       const userId = await userIdNow();
-      if (!hasExtras(entitlement.state) || userId === null) {
+      if (userId === null) {
         await scheduleReminders([]);
+        return;
+      }
+      const now = Date.now();
+      const [habits, tasks] = await Promise.all([habitReminders(userId, now), taskReminders(userId, now)]);
+      if (!hasExtras(entitlement.state)) {
+        await scheduleReminders(mergeReminders(habits, tasks));
         return;
       }
       const upcoming = await getUpcoming(userId, todayIsoDay(), REMINDER_HORIZON_DAYS);
       const endsAtMs = certainEndOf(entitlement);
-      const planned = planReminders(upcoming, Date.now(), text);
-      await scheduleReminders(endsAtMs === null ? planned : planned.filter(reminder => reminder.fireAtMs <= endsAtMs));
+      const planned = planReminders(upcoming, now, text).filter(
+        reminder => endsAtMs === null || reminder.fireAtMs <= endsAtMs,
+      );
+      await scheduleReminders(mergeReminders(planned, habits, tasks));
     },
   });
 };

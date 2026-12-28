@@ -1,0 +1,49 @@
+import React, {type ComponentProps} from 'react';
+import {BlockNow} from '../features/calendar/components/BlockNow';
+import {BlocksReport} from '../features/calendar/components/BlocksReport';
+import {BlockRuleScreen} from '../features/calendar/screens/BlockRuleScreen';
+import {BlockScreen} from '../features/calendar/screens/BlockScreen';
+import {CalendarScreen} from '../features/calendar/screens/CalendarScreen';
+import {WeekPlanScreen} from '../features/calendar/screens/WeekPlanScreen';
+import {HabitsToday} from '../features/habits/components/HabitsToday';
+import {HabitFormScreen} from '../features/habits/screens/HabitFormScreen';
+import {HabitScreen} from '../features/habits/screens/HabitScreen';
+import {HabitsScreen} from '../features/habits/screens/HabitsScreen';
+import {LoopImportScreen} from '../features/habits/screens/LoopImportScreen';
+import {QuietTimes} from '../features/review/components/QuietTimes';
+import {ReviewCard} from '../features/review/components/ReviewCard';
+import {TimeGoalsReport} from '../features/review/components/TimeGoalsReport';
+import {MonthGoalScreen} from '../features/review/screens/MonthGoalScreen';
+import {MonthReviewScreen} from '../features/review/screens/MonthReviewScreen';
+import {TimeGoalScreen} from '../features/review/screens/TimeGoalScreen';
+import {TasksScreen} from '../features/time/screens/TasksScreen';
+import {TimeReportBody} from '../features/time/screens/TimeReportBody';
+import {TodayScreen} from '../features/time/screens/TodayScreen';
+import type {HomeStackParamList} from './types';
+
+/**
+ * The calendar, the habits and the monthly review: their pages, and the parts of them that stand on
+ * Today and Stats. No feature imports another, so they meet here.
+ */
+export const PLAN_SCREENS: readonly {name: keyof HomeStackParamList; component: React.ComponentType}[] = [
+  {name: 'WeekPlanScreen', component: WeekPlanScreen},
+  {name: 'BlockRuleScreen', component: BlockRuleScreen},
+  {name: 'BlockScreen', component: BlockScreen},
+  {name: 'HabitScreen', component: HabitScreen},
+  {name: 'HabitFormScreen', component: HabitFormScreen},
+  {name: 'LoopImportScreen', component: LoopImportScreen},
+  {name: 'MonthReviewScreen', component: MonthReviewScreen},
+  {name: 'MonthGoalScreen', component: MonthGoalScreen},
+  {name: 'TimeGoalScreen', component: TimeGoalScreen},
+  {name: 'TasksScreen', component: TasksScreen},
+];
+
+const TODAY_PARTS = {blocks: BlockNow, habits: HabitsToday, review: ReviewCard};
+const REPORT_PARTS = {blocks: BlocksReport, goals: TimeGoalsReport};
+
+export const TodayTab = () => <TodayScreen parts={TODAY_PARTS} />;
+export const CalendarTab = CalendarScreen;
+export const HabitsTab = () => <HabitsScreen suggestions={QuietTimes} />;
+export const TimeBody = (props: ComponentProps<typeof TimeReportBody>) => (
+  <TimeReportBody {...props} parts={REPORT_PARTS} />
+);

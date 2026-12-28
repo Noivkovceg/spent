@@ -29,8 +29,10 @@
   },
   "tabs": {
     "today": "Today",
-    "money": "Money",
-    "stats": "Stats"
+    "calendar": "Calendar",
+    "stats": "Stats",
+    "habits": "Habits",
+    "money": "Money"
   },
   "welcome": {
     "title": "Welcome to",
@@ -1549,5 +1551,22 @@
     "running": "Running",
     "startOf": "Start {{title}}",
     "openToStart": "Open Spent to begin"
+  },
+  "schedule": {
+    "title": "Calendar",
+    "weekPlan": "Your usual week",
+    "blockRule": "Time block",
+    "block": "Time block"
+  },
+  "habits": {
+    "title": "Habits",
+    "habit": "Habit",
+    "add": "Add a habit",
+    "import": "Bring habits from Loop"
+  },
+  "review": {
+    "title": "Monthly review",
+    "goal": "Goal for the month",
+    "timeGoal": "Time goal"
   }
 }

@@ -14,8 +14,10 @@ import {TAB_BAR_HEIGHT, TAB_BAR_SIDE, tabBarBottom} from './tabBarLayout';
 /** What each tab shows, by route name: its icon and its word. */
 const FACES = {
   TodayScreen: {icon: 'timer', label: 'tabs.today'},
-  HomeScreen: {icon: 'wallet', label: 'tabs.money'},
+  CalendarScreen: {icon: 'calendar-days', label: 'tabs.calendar'},
   ReportsScreen: {icon: 'bar-chart-3', label: 'tabs.stats'},
+  HabitsScreen: {icon: 'list-checks', label: 'tabs.habits'},
+  HomeScreen: {icon: 'wallet', label: 'tabs.money'},
 } as const satisfies Record<keyof TabParamList, {icon: IconName; label: string}>;
 
 // Labels sit in a fixed-height bar: one line, grown at most 1.5×, shrunk to fit if needed (M30).

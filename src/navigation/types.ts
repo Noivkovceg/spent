@@ -1,12 +1,16 @@
 import type {NavigatorScreenParams} from '@react-navigation/native';
 import type {IsoDay} from '../domain/types';
 import type {AccountClass, AccountSide} from '../domain/accounts';
+import type {GoalKind} from '../domain/goals';
 
-/** The tabs: today's time and tasks, the month's money, and what both add up to. */
+/** The tabs: today's time and tasks, the days laid out, what it all adds up to, the habits, the month's money. */
 export type TabParamList = {
   TodayScreen: undefined;
-  HomeScreen: undefined;
+  /** `day`: the day to show; today when left out. */
+  CalendarScreen: {day?: IsoDay} | undefined;
   ReportsScreen: undefined;
+  HabitsScreen: undefined;
+  HomeScreen: undefined;
 };
 
 /**
@@ -26,7 +30,31 @@ export type HomeStackParamList = {
    */
   TimeEntryScreen: {entryId?: string; finish?: boolean; day?: IsoDay} | undefined;
   /** Something to do: one to change, or a new one. */
-  TaskScreen: {taskId?: string} | undefined;
+  TaskScreen: {taskId?: string; plannedDay?: IsoDay; startMinute?: number; title?: string} | undefined;
+  /** Everything there is to do, by day. */
+  TasksScreen: undefined;
+  /** The weekly schedule of time blocks. */
+  WeekPlanScreen: undefined;
+  /** One line of it: one to change, or a new one, on a weekday and from a time when it was drawn on the calendar. */
+  BlockRuleScreen: {ruleId?: string; weekday?: number; startMinute?: number} | undefined;
+  /** A block on one day: a stored one (`blockId`), the schedule's (`ruleId`) to correct, or a new one. */
+  BlockScreen: {day: IsoDay; blockId?: string; ruleId?: string; startMinute?: number};
+  HabitScreen: {habitId: string};
+  HabitFormScreen: {habitId?: string} | undefined;
+  LoopImportScreen: undefined;
+  /** `month`: 'YYYY-MM', the month looked back on; the one before this when left out. */
+  MonthReviewScreen: {month?: string} | undefined;
+  /** A goal for `month`: one to change, or a new one, filled in from what the review found. */
+  MonthGoalScreen: {
+    month: string;
+    goalId?: string;
+    kind?: GoalKind;
+    title?: string;
+    categoryId?: string;
+    habitId?: string;
+    baseline?: number;
+  };
+  TimeGoalScreen: {goalId?: string} | undefined;
   DiagnosticsScreen: undefined;
   /** What leaves this device (P5-B1): a pushed page from Settings, once a dialog. */
   WhatLeavesScreen: undefined;

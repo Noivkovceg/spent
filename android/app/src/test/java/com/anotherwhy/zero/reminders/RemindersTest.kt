@@ -42,6 +42,17 @@ class RemindersTest {
   }
 
   @Test
+  fun `keeps the page a reminder opens, and only a page of the app itself`() {
+    val list =
+        Reminder.listFrom(
+            """[{"id":"h","title":"Read","body":"Did you read?","fireAtMs":5,"link":"zero://habits"},
+               {"id":"x","title":"Read","body":"Did you read?","fireAtMs":5,"link":"https://example.org"}]"""
+        )
+    assertEquals(listOf("zero://habits", null), list.map { it.link })
+    assertEquals(list, Reminder.listFrom(json(*list.toTypedArray())))
+  }
+
+  @Test
   fun `a new list replaces the old one, alarms and all, and the past is dropped`() {
     Reminders.replaceAll(context, Reminder.listFrom(json(Reminder("a", "Rent", "Due tomorrow", later))))
     assertEquals(1, alarms.scheduledAlarms.size)

@@ -22,6 +22,8 @@ import {proAwareGetStateFromPath} from './proLinks';
  *   zero://time?entryId=…[&finish=1]
  *                     a stretch of time to change; finish=1 asks "What was it?" (the timer widget, after
  *                     it stopped a timer with no name). An id only: it can open an entry, never change one
+ *   zero://task?taskId=…, zero://habit?habitId=…, zero://habits, zero://review?month=YYYY-MM
+ *                     what a reminder is about, opened from its notification. Ids and a month only
  * Anything else opens the app where it was. So does a link to a Pro screen when Pro is not on:
  * the screen is not mounted then (law L8), and `proAwareGetStateFromPath` drops the link.
  */
@@ -64,6 +66,13 @@ export const deepLinking: LinkingOptions<HomeStackParamList> = {
         path: 'time',
         parse: {entryId: parseId, finish: (value: string) => value === '1'},
       },
+      TaskScreen: {path: 'task', parse: {taskId: parseId}},
+      HabitScreen: {path: 'habit', parse: {habitId: (value: string) => parseId(value) ?? ''}},
+      MonthReviewScreen: {
+        path: 'review',
+        parse: {month: (value: string) => (isYearMonth(value) ? value : undefined)},
+      },
+      TabStack: {screens: {HabitsScreen: 'habits'}},
     },
   },
 };

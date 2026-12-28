@@ -17,7 +17,7 @@ import {useThemeColors} from '../../../../ui/hooks/useThemeColors';
 import {SPACE, TABS_GAP, gs} from '../../../../ui/globalStyles';
 import {MINUTE_MS} from '../../../../domain/time';
 import {busiestHours, type ReportLength} from '../../../../domain/timeReport';
-import {lastDayOf} from '../../../../domain/period';
+import {lastDayOf, type Period} from '../../../../domain/period';
 import {formatDisplayDate, formatMonthLabel} from '../../../../platform/dateFormat';
 import {DayBars} from '../../../../ui/molecules/DayBars';
 import {HourBars} from '../../../../ui/molecules/HourBars';
@@ -30,8 +30,14 @@ const TOP = 6;
 /** A month names every fifth day under its bars. */
 const NAMED_EVERY = 5;
 
+interface TimeReportBodyProps {
+  renderHeader: (share: ReactNode) => ReactNode;
+  /** Other features' parts of this page, handed over because no feature imports another. */
+  parts?: Record<'blocks' | 'goals', React.ComponentType<{period: Period}>>;
+}
+
 /** The Stats tab's Time body: how much, on which days, on what, at which hours, and what it cost. */
-export const TimeReportBody: React.FC<{renderHeader: (share: ReactNode) => ReactNode}> = ({renderHeader}) => {
+export const TimeReportBody: React.FC<TimeReportBodyProps> = ({renderHeader, parts}) => {
   const {t} = useTranslation();
   const colors = useThemeColors();
   const barSpace = useBottomBarSpace();
@@ -143,6 +149,7 @@ export const TimeReportBody: React.FC<{renderHeader: (share: ReactNode) => React
           </View>
         ) : null}
 
+        {parts ? <parts.goals period={period.period} /> : null}
         {report && report.totalMs > 0 ? (
           <>
             <SectionHeader
@@ -229,6 +236,7 @@ export const TimeReportBody: React.FC<{renderHeader: (share: ReactNode) => React
             ) : null}
           </>
         ) : null}
+        {parts ? <parts.blocks period={period.period} /> : null}
       </ScrollView>
     </>
   );

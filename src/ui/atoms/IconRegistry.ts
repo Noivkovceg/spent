@@ -1069,6 +1069,68 @@ export const ICON_REGISTRY = {
   get 'badge-info'(): LucideIcon {
     return require('lucide-react-native/icons/badge-info').default;
   },
+
+  // Calendar, habits and the review (Spent)
+  get bed(): LucideIcon {
+    return require('lucide-react-native/icons/bed').default;
+  },
+  get 'bell-off'(): LucideIcon {
+    return require('lucide-react-native/icons/bell-off').default;
+  },
+  get layers(): LucideIcon {
+    return require('lucide-react-native/icons/layers').default;
+  },
+  get 'calendar-check'(): LucideIcon {
+    return require('lucide-react-native/icons/calendar-check').default;
+  },
+  get 'calendar-clock'(): LucideIcon {
+    return require('lucide-react-native/icons/calendar-clock').default;
+  },
+  get 'calendar-plus'(): LucideIcon {
+    return require('lucide-react-native/icons/calendar-plus').default;
+  },
+  get 'calendar-range'(): LucideIcon {
+    return require('lucide-react-native/icons/calendar-range').default;
+  },
+  get 'check-check'(): LucideIcon {
+    return require('lucide-react-native/icons/check-check').default;
+  },
+  get 'arrow-right'(): LucideIcon {
+    return require('lucide-react-native/icons/arrow-right').default;
+  },
+  get list(): LucideIcon {
+    return require('lucide-react-native/icons/list').default;
+  },
+  get ellipsis(): LucideIcon {
+    return require('lucide-react-native/icons/ellipsis').default;
+  },
+  get 'file-down'(): LucideIcon {
+    return require('lucide-react-native/icons/file-down').default;
+  },
+  get 'square-check'(): LucideIcon {
+    return require('lucide-react-native/icons/square-check').default;
+  },
+  get 'circle-check'(): LucideIcon {
+    return require('lucide-react-native/icons/circle-check').default;
+  },
+  get 'circle-x'(): LucideIcon {
+    return require('lucide-react-native/icons/circle-x').default;
+  },
+  get pause(): LucideIcon {
+    return require('lucide-react-native/icons/pause').default;
+  },
+  get 'skip-forward'(): LucideIcon {
+    return require('lucide-react-native/icons/skip-forward').default;
+  },
+  get 'table-2'(): LucideIcon {
+    return require('lucide-react-native/icons/table-2').default;
+  },
+  get 'clock-3'(): LucideIcon {
+    return require('lucide-react-native/icons/clock-3').default;
+  },
+  get armchair(): LucideIcon {
+    return require('lucide-react-native/icons/armchair').default;
+  },
 } as const;
 
 export type IconName = keyof typeof ICON_REGISTRY;

@@ -8,6 +8,7 @@ import {PermissionsAndroid, Platform} from 'react-native';
 import {
   MAX_PENDING_REMINDERS,
   fireAtOf,
+  mergeReminders,
   planReminders,
   reminderPermission,
   requestReminderPermission,
@@ -42,6 +43,17 @@ const text = ({title, daysBefore}: {title: string; daysBefore: number}) => ({tit
 it('fires at 09:00 local on the day, or that many days before', () => {
   expect(new Date(fireAtOf('2026-12-01', 0))).toEqual(new Date(2026, 11, 1, 9, 0, 0));
   expect(new Date(fireAtOf('2026-12-01', 1))).toEqual(new Date(2026, 10, 30, 9, 0, 0));
+});
+
+it('several plans become one, soonest first, never more than may be pending', () => {
+  const at = (id: string, fireAtMs: number) => ({id, title: id, body: '', fireAtMs});
+  expect(mergeReminders([at('rent', 30)], [at('read', 10), at('gym', 40)], []).map(({id}) => id)).toEqual([
+    'read',
+    'rent',
+    'gym',
+  ]);
+  const many = Array.from({length: MAX_PENDING_REMINDERS}, (_, index) => at(`h${index}`, index));
+  expect(mergeReminders(many, [at('soon', -1)])).toHaveLength(MAX_PENDING_REMINDERS);
 });
 
 it('plans only reminders still ahead, for rules that have one, soonest first, words from the app', () => {
