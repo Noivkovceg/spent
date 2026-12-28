@@ -7,7 +7,6 @@ import {PrimaryText} from '../../../ui/atoms/PrimaryText';
 import {useFormatDuration} from '../../../ui/hooks/useFormatDuration';
 import {useThemeColors} from '../../../ui/hooks/useThemeColors';
 import {RADIUS, SPACE} from '../../../ui/globalStyles';
-import {formatDisplayDate} from '../../../platform/dateFormat';
 import {ideaTitle} from '../hooks/useCalendarActions';
 import type {PlacedIdea} from '../hooks/useFreeTimeIdea';
 
@@ -43,9 +42,7 @@ export const IdeaCard: React.FC<IdeaCardProps> = ({placed, begun, onPlan, onStar
       <Pill
         tone="primary"
         icon={begun ? 'play' : undefined}
-        label={
-          begun ? t('time.startShort') : t('schedule.planAt', {time: formatDisplayDate(new Date(placed.at), 'time')})
-        }
+        label={begun ? t('time.startShort') : t('schedule.planIt')}
         onPress={begun ? onStart : onPlan}
         testID="take-idea"
       />

@@ -1,3 +1,4 @@
+import {formatDisplayDate, phoneUses24HourClock} from '../../platform/dateFormat';
 import {hexToRgba} from '../../ui/colorUtils';
 import {TYPE} from '../../ui/typeScale';
 
@@ -25,8 +26,20 @@ export const AIR = 5;
 /** The line's end, clear of the screen's edge. */
 export const EDGE = 10;
 
-/** A block's colour as its background and as its strip. The dark page swallows a tint, so it takes more. */
-export const blockTints = (color: string, isDark: boolean): {wash: string; strip: string} => ({
+/**
+ * A block's colour as its background, as its strip, and where it stands alone in a small picture. The
+ * dark page swallows a tint, so it takes more.
+ */
+export const blockTints = (color: string, isDark: boolean): {wash: string; strip: string; solid: string} => ({
   wash: hexToRgba(color, isDark ? 0.2 : 0.13),
   strip: hexToRgba(color, isDark ? 0.46 : 0.3),
+  solid: hexToRgba(color, isDark ? 0.7 : 0.6),
 });
+
+/** An hour's name down the side: "09:00", and "9 AM" where the phone says so, for the column is narrow. */
+export const hourLabel = (at: Date): string => {
+  const time = formatDisplayDate(at, 'time');
+  return phoneUses24HourClock() === false ? time.replace(':00', '') : time;
+};
+/** The same for an hour of no day in particular. */
+export const anyHourLabel = (hour: number): string => hourLabel(new Date(2026, 0, 5, hour));

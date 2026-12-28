@@ -11,14 +11,16 @@ import Animated, {useAnimatedRef, useScrollOffset, useSharedValue} from 'react-n
 import {useTranslation} from 'react-i18next';
 import {PrimaryText} from '../../../ui/atoms/PrimaryText';
 import {useListEndSpace} from '../../../ui/context/BottomBarContext';
+import {useNow} from '../../../ui/hooks/useNow';
 import {useThemeColors} from '../../../ui/hooks/useThemeColors';
 import {SPACE} from '../../../ui/globalStyles';
 import type {CalendarDay} from '../../../domain/calendarDay';
 import {cardNear, heightOf, hourMarks, momentAt, openingMoment, topOf, type TimeScale} from '../../../domain/dayLayout';
-import {phoneUses24HourClock, formatDisplayDate} from '../../../platform/dateFormat';
+import {MINUTE_MS} from '../../../domain/time';
+import {formatDisplayDate} from '../../../platform/dateFormat';
 import type {TappedSide} from '../hooks/useAddMenu';
 import {useDayLayout, useTimeScale} from '../hooks/useDayLayout';
-import {AIR, EDGE, GUTTER, LANE, LANE_NARROW, timelineScale} from '../timelineLook';
+import {AIR, EDGE, GUTTER, LANE, LANE_NARROW, hourLabel, timelineScale} from '../timelineLook';
 import {NowLine} from './NowLine';
 import {TimelineTrack, type TrackActions} from './TimelineTrack';
 
@@ -40,31 +42,33 @@ interface DayTimelineProps extends TrackActions {
 const HEAD = 10;
 const COLUMN_GAP = 8;
 
-/** "09:00", and "9 AM" where the phone says so: the hours' column is narrow. */
-const hourLabel = (moment: number, clock24: boolean): string => {
-  const time = formatDisplayDate(new Date(moment), 'time');
-  return clock24 ? time : time.replace(':00', '');
-};
+/** One hour: its name in the gutter, left out while the now line's own time stands there, and its line. */
+const Hour: React.FC<{at: number; top: number; named: boolean}> = React.memo(({at, top, named}) => {
+  const colors = useThemeColors();
+  return (
+    <View style={[styles.hour, {top: top - HOUR_ROW / 2}]}>
+      <PrimaryText
+        token="micro"
+        variant="number"
+        color={colors.secondaryText}
+        numberOfLines={1}
+        maxFontSizeMultiplier={1.2}
+        style={styles.hourLabel}>
+        {named ? hourLabel(new Date(at)) : ''}
+      </PrimaryText>
+      <View style={[styles.hourLine, {backgroundColor: colors.divider}]} />
+    </View>
+  );
+});
 
 const HourLines: React.FC<{scale: TimeScale}> = React.memo(({scale}) => {
-  const colors = useThemeColors();
-  const clock24 = phoneUses24HourClock() ?? true;
+  const now = topOf(useNow(MINUTE_MS / 2), scale);
   return (
     <View pointerEvents="none" importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>
-      {hourMarks(scale.window).map(moment => (
-        <View key={moment} style={[styles.hour, {top: topOf(moment, scale) - HOUR_ROW / 2}]}>
-          <PrimaryText
-            token="micro"
-            variant="number"
-            color={colors.secondaryText}
-            numberOfLines={1}
-            maxFontSizeMultiplier={1.2}
-            style={styles.hourLabel}>
-            {hourLabel(moment, clock24)}
-          </PrimaryText>
-          <View style={[styles.hourLine, {backgroundColor: colors.divider}]} />
-        </View>
-      ))}
+      {hourMarks(scale.window).map(at => {
+        const top = topOf(at, scale);
+        return <Hour key={at} at={at} top={top} named={Math.abs(top - now) > HOUR_ROW + 2} />;
+      })}
     </View>
   );
 });
@@ -149,6 +153,8 @@ export const DayTimeline: React.FC<DayTimelineProps> = ({
           onPress={tap}
           accessibilityRole="button"
           accessibilityLabel={t('schedule.addToDay')}
+          // Where on the line it is tapped is the point of it: a screen reader has the page's add button.
+          importantForAccessibility="no"
           testID="timeline-empty"
           style={StyleSheet.absoluteFill}
         />

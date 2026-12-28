@@ -10,9 +10,10 @@ import type {CalendarRows} from '../../../domain/calendarDay';
 import {lastDayOf, periodHas, type Period} from '../../../domain/period';
 import {MINUTE_MS} from '../../../domain/time';
 import type {IsoDay} from '../../../domain/types';
-import {formatDisplayDate, phoneUses24HourClock} from '../../../platform/dateFormat';
+import {formatDisplayDate} from '../../../platform/dateFormat';
 import {useCalendarDays} from '../hooks/useCalendarDays';
 import {useDaySpoken} from '../hooks/useDaySpoken';
+import {anyHourLabel} from '../timelineLook';
 import {BlocksReport} from './BlocksReport';
 import {DayColumn} from './DayColumn';
 import {SpanHead} from './SpanHead';
@@ -34,11 +35,6 @@ const HOURS = 36;
 const GAP = 3;
 const EVERY = 3;
 
-const hourLabel = (hour: number, clock24: boolean): string => {
-  const time = formatDisplayDate(new Date(2026, 0, 5, hour), 'time');
-  return clock24 ? time : time.replace(':00', '');
-};
-
 /** Seven days side by side, a whole day tall each: where the time of the week went, by colour. A tap opens a day. */
 export const WeekView: React.FC<WeekViewProps> = ({period, today, rows, onOpenDay, onScroll, scrollEventThrottle}) => {
   const {t} = useTranslation();
@@ -52,7 +48,6 @@ export const WeekView: React.FC<WeekViewProps> = ({period, today, rows, onOpenDa
   const hour = Math.min(Math.max((window.height - AROUND) / 24, LEAST_HOUR), MOST_HOUR);
   const height = 24 * hour;
   const width = (window.width - SPACE.sm - HOURS - SPACE.sm) / 7 - GAP;
-  const clock24 = phoneUses24HourClock() ?? true;
   return (
     <ScrollView
       testID="week-view"
@@ -82,7 +77,7 @@ export const WeekView: React.FC<WeekViewProps> = ({period, today, rows, onOpenDa
                 numberOfLines={1}
                 maxFontSizeMultiplier={1.1}
                 style={[styles.hour, {top: at * hour - 7}]}>
-                {hourLabel(at, clock24)}
+                {anyHourLabel(at)}
               </PrimaryText>
             ))}
           </View>

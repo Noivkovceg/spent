@@ -1,4 +1,4 @@
-import {momentOfMinute, type PlacedBlock} from './blocks';
+import {blockAt, momentOfMinute, type PlacedBlock} from './blocks';
 import {shiftIsoDay} from './dates';
 import {HOUR_MS} from './time';
 import type {IsoDay} from './types';
@@ -40,6 +40,6 @@ export interface BlocksNow {
 }
 
 export const blocksNow = (placed: readonly PlacedBlock[], moment: number): BlocksNow => ({
-  now: placed.find(block => block.start <= moment && moment < block.end) ?? null,
+  now: blockAt(placed, moment),
   next: placed.find(block => block.start > moment && block.start === block.wholeStart) ?? null,
 });
