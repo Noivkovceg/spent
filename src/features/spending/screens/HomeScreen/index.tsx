@@ -7,7 +7,9 @@ import {navigate} from '../../../../platform/navigationUtils';
 import {TransactionList} from '../../components/TransactionList';
 import {AppBar} from '../../../../ui/molecules/AppBar';
 import {PeriodTitle} from '../../../../ui/molecules/PeriodTitle';
-import {SummaryFigure} from '../../../../ui/molecules/SummaryFigure';
+import {HeroCard} from '../../../../ui/molecules/HeroCard';
+import {ShortcutTiles, type Shortcut} from '../../../../ui/molecules/ShortcutTiles';
+import {useProFeature} from '../../../../ui/hooks/useProFeature';
 import {useHome} from './useHome';
 import {useSwipeTutorial} from '../../../../ui/hooks/useSwipeTutorial';
 import {SwipeTutorialTooltip} from '../../../../ui/atoms/SwipeTutorialTooltip';
@@ -20,7 +22,7 @@ import {BudgetMeter} from '../../../../ui/molecules/BudgetMeter';
 import {DataErrorBanner} from '../../../../ui/atoms/DataErrorBanner';
 import {AutoBackupBanner} from '../../../../ui/atoms/AutoBackupBanner';
 import {useDataError} from '../../../../ui/hooks/useDataError';
-import {gs} from '../../../../ui/globalStyles';
+import {SPACE, gs} from '../../../../ui/globalStyles';
 import {keptOf} from '../../../../domain/periodMath';
 import {gapsAreNil} from '../../../../domain/positions';
 import {markTimeToInteractive} from '../../../../platform/startupMarker';
@@ -30,6 +32,7 @@ import {useDialog} from '../../../../ui/context/DialogContext';
 import {useCopyLastMonthIncome} from '../../hooks/useCopyLastMonthIncome';
 import {Row} from '../../../../ui/molecules/Row';
 import {useFabScroll} from '../../../../ui/hooks/useFabScroll';
+import {useListEndSpace} from '../../../../ui/context/BottomBarContext';
 import {isIsoDay} from '../../../../domain/dates';
 
 /** The budget card's bills link: the list of what is coming up. */
@@ -53,10 +56,10 @@ const openAutoBackup = () => navigate('AutoBackupScreen');
 const HOME_DOMAINS = ['expense', 'budget', 'user', 'currency', 'category'];
 
 /**
- * The list's end clears the add button (F97): its 56 dp, its 15 dp offset and a row's breathing
- * room. A footer item, not the content padding, so the list's own layout counts it on both platforms.
+ * The list's end clears the add button (F97) and the floating tab bar. A footer item, not the content padding, so the list's own layout counts it on both platforms.
  */
-const fabClearance = <View testID="home-fab-clearance" style={gs.h100} />;
+const FabClearance = () => <View testID="home-fab-clearance" style={{height: useListEndSpace()}} />;
+const fabClearance = <FabClearance />;
 
 export const HomeScreen = () => {
   // X17: the add button fades out of the way while the list scrolls down.
@@ -126,13 +129,35 @@ export const HomeScreen = () => {
           })
       : '';
 
+  // The pages under Money: they were tabs of their own in zero.
+  const holdings = useProFeature('accounts');
+  const repeats = useProFeature('recurring');
+  const shortcuts = useMemo(
+    (): Shortcut[] => [
+      ...(holdings
+        ? [
+            {
+              key: 'accounts',
+              icon: 'credit-card' as const,
+              label: t('accounts.listTitle'),
+              onPress: () => navigate('MoneyScreen'),
+            },
+          ]
+        : []),
+      {key: 'debts', icon: 'users-2', label: t('debts.title'), onPress: () => navigate('DebtsScreen')},
+      {key: 'categories', icon: 'shapes', label: t('categories.title'), onPress: () => navigate('CategoryScreen')},
+      ...(repeats ? [{key: 'repeats', icon: 'repeat' as const, label: t('home.repeats'), onPress: openComingUp}] : []),
+    ],
+    [holdings, repeats, t],
+  );
+
   const listHeader = useMemo(
     () => (
       <View style={gs.mx16}>
         {/* Owner walk 2026-12-12: "Hello, <name>" is back, a quiet line over the month's figure. The
             month stays the title (D-E), so the two never share the bar; the line wraps at large text. */}
         {greeting ? (
-          <View testID="home-greeting">
+          <View testID="home-greeting" style={gs.mb10}>
             <PrimaryText token="body" weight="medium" color={colors.secondaryText}>
               {greeting}
             </PrimaryText>
@@ -140,17 +165,26 @@ export const HomeScreen = () => {
         ) : null}
         <DataErrorBanner domains={HOME_DOMAINS} />
         <AutoBackupBanner onPress={openAutoBackup} />
-        {/* The month's one figure (P4-H1, P5-H1, H4): no card, so no green block in either theme (D-C, H8). */}
-        <SummaryFigure label={t('home.spent')} figure={formatBalance(formatAmount, totals.spent)} companion={keptLine}>
+        {/* The month's one figure, on the screen's one deep card (the design's home). */}
+        <HeroCard
+          testID="home-hero"
+          label={t('home.spent')}
+          figure={formatBalance(formatAmount, totals.spent)}
+          note={keptLine}>
           {gapLine ? (
             <View testID="home-gap-line">
-              <PrimaryText token="meta" color={colors.secondaryText}>
+              <PrimaryText token="meta" color={colors.onHeroQuiet}>
                 {gapLine}
               </PrimaryText>
             </View>
           ) : null}
-          {budget ? <BudgetMeter status={budget} isCurrentMonth={month.isCurrent} onBillsPress={openComingUp} /> : null}
-        </SummaryFigure>
+        </HeroCard>
+        {budget ? (
+          <View style={[gs.roundedCard, styles.budget, {backgroundColor: colors.containerColor}]}>
+            <BudgetMeter status={budget} isCurrentMonth={month.isCurrent} onBillsPress={openComingUp} />
+          </View>
+        ) : null}
+        <ShortcutTiles shortcuts={shortcuts} />
         {copyFrom ? (
           <TouchableOpacity
             onPress={handleCopy}
@@ -175,7 +209,7 @@ export const HomeScreen = () => {
             <PrimaryText token="meta" color={colors.primaryText} style={gs.flexShrink}>
               {t('money.sameAsLastMonth', {month: copyFrom})}
             </PrimaryText>
-            <PrimaryText token="meta" weight="semibold" color={colors.positive}>
+            <PrimaryText token="meta" weight="semibold" color={colors.accent}>
               {t('money.copyLastMonth')}
             </PrimaryText>
           </TouchableOpacity>
@@ -213,6 +247,7 @@ export const HomeScreen = () => {
       t,
       copyFrom,
       handleCopy,
+      shortcuts,
     ],
   );
 
@@ -286,4 +321,5 @@ export const HomeScreen = () => {
 
 const styles = StyleSheet.create({
   chip: {maxWidth: '100%'},
+  budget: {padding: SPACE.lg, marginBottom: SPACE.md},
 });

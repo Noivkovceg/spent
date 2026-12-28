@@ -117,11 +117,16 @@ const DISPLAY_DATE_OPTIONS = {
   monthShort: {month: 'short'},
   /** A day header this year: "Sat, Oct 31" / "Sat 31 Oct" (H10). */
   weekdayDayMonth: {weekday: 'short', day: 'numeric', month: 'short'},
+  weekdayShort: {weekday: 'short'},
   monthYear: {month: 'short', year: 'numeric'},
   monthYearLong: {month: 'long', year: 'numeric'},
   date: {day: 'numeric', month: 'short', year: 'numeric'},
   dateLong: {day: 'numeric', month: 'long', year: 'numeric'},
   dateTime: {day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit'},
+  /** A moment of a day: "09:10", or "9:10 AM" on a phone set to twelve hours. */
+  time: {hour: 'numeric', minute: '2-digit'},
+  /** The day a screen is about: "Monday, 28 December". */
+  weekdayLong: {weekday: 'long', day: 'numeric', month: 'long'},
 } as const satisfies Record<string, Intl.DateTimeFormatOptions>;
 
 type DisplayDateStyle = keyof typeof DISPLAY_DATE_OPTIONS;
@@ -141,7 +146,7 @@ export const forgetDisplayDateFormatters = (): void => {
 };
 
 /** The phone's 24-hour switch; a failed native read keeps the language's own clock. */
-const phoneUses24HourClock = (): boolean | null => {
+export const phoneUses24HourClock = (): boolean | null => {
   try {
     return uses24HourClock();
   } catch (error) {
@@ -149,6 +154,9 @@ const phoneUses24HourClock = (): boolean | null => {
     return null;
   }
 };
+
+/** Shapes that say the hour follow the phone's 24-hour switch. */
+const hasClock = (style: DisplayDateStyle): boolean => style === 'dateTime' || style === 'time';
 
 /**
  * The options for one shape. Every date is Gregorian, as months and their
@@ -158,7 +166,7 @@ const phoneUses24HourClock = (): boolean | null => {
  */
 const optionsFor = (style: DisplayDateStyle, clock24: boolean | null): Intl.DateTimeFormatOptions => {
   const base: Intl.DateTimeFormatOptions = {...DISPLAY_DATE_OPTIONS[style], calendar: 'gregory'};
-  return style === 'dateTime' && clock24 !== null ? {...base, hourCycle: clock24 ? 'h23' : 'h12'} : base;
+  return hasClock(style) && clock24 !== null ? {...base, hourCycle: clock24 ? 'h23' : 'h12'} : base;
 };
 
 /**
@@ -237,7 +245,7 @@ export const formatDisplayDate = (
     return '';
   }
   // The switch is read per call: it can change while the app is in the background.
-  const clock24 = style === 'dateTime' ? phoneUses24HourClock() : null;
+  const clock24 = hasClock(style) ? phoneUses24HourClock() : null;
   const key = `${locale}|${style}|${String(clock24)}`;
   let formatter = displayDateFormatters.get(key);
   if (!formatter) {

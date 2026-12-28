@@ -1,10 +1,13 @@
 import {z} from 'zod';
 import {normalizeDebtType} from '../../../domain/debtType';
-import {MAX_AMOUNT, MAX_TEXT} from '../../../domain/limits';
+import {MAX_AMOUNT, MAX_NOTE, MAX_TEXT} from '../../../domain/limits';
 import {toMoneyUnits} from '../../../domain/money';
 import {isCalendarDay} from '../../../domain/dates';
 import {MAX_MONTH_START_DAY} from '../../../domain/period';
 import {CADENCES, MAX_INTERVAL, RULE_TARGETS} from '../../../domain/recurrence';
+import {BOUNDS, HABIT_KINDS, HABIT_SOURCES, HABIT_STATES, TIMER_LINKS} from '../../../domain/habits';
+import {GOAL_KINDS} from '../../../domain/goals';
+import {REPEAT_UNITS} from '../../../domain/time';
 
 /**
  * Bounds on what a backup may contain (L7, v2.7.1). The UI can never produce
@@ -17,6 +20,9 @@ import {CADENCES, MAX_INTERVAL, RULE_TARGETS} from '../../../domain/recurrence';
  * 10^(9+decimals) major-unit limit.
  */
 const MAX_FIELD = MAX_TEXT;
+/** v8: the longest length of time in minutes (a year), and the most days a habit counts over. */
+const MAX_MINUTES = 527_040;
+const MAX_HABIT_DAYS = 366;
 // zod 4's z.number() already rejects NaN and ±Infinity.
 const amount = z
   .number({error: 'must be a number'})
@@ -106,6 +112,8 @@ const expenseSchema = z.object({
   recurring: field.optional(),
   // v6 (D-M). A let-go settlement's handle, shared with its debt row; omitted on every other expense.
   settlement: field.optional(),
+  // v7. The `ref` of the time entry it was paid during; omitted when there was none.
+  timeEntry: field.optional(),
 });
 
 /** v5: money that came in. `category` names a category of kind 'income'. */
@@ -214,6 +222,158 @@ const recurringRuleSchema = z
     path: ['endDate'],
   });
 
+/** v8: a whole number of anything, a minute of the day, a length of time, weekdays as bits. */
+const whole = z.number({error: 'must be a number'}).int().nonnegative();
+const minuteOfDay = whole.max(1439, {error: 'must be a minute of the day'});
+const someMinutes = whole.max(MAX_MINUTES);
+const weekdays = whole.max(127, {error: 'must be weekdays'});
+const longText = z.string({error: 'must be text'}).max(MAX_NOTE, {error: `must be at most ${MAX_NOTE} characters`});
+const bound = z.enum(BOUNDS, {error: "must be 'atLeast' or 'atMost'"});
+const yearMonth = field.regex(/^\d{4}-(0[1-9]|1[0-2])$/, {error: 'must be YYYY-MM'});
+const times = {createdAt: timestamp.optional(), updatedAt: timestamp.optional()};
+const categoryName = z.object({name: field}).optional();
+
+/** v7: something to do. `ref` ('t1'…) names it inside this file, for its time entries. */
+const taskSchema = z.object({
+  ref: field,
+  title: field,
+  note: field,
+  category: z.object({name: field}).optional(),
+  plannedDay: calendarDay.optional(),
+  // When it was ticked off; omitted while it is open.
+  doneAt: timestamp.optional(),
+  sortOrder: z.number({error: 'must be a number'}).int().nonnegative(),
+  createdAt: timestamp.optional(),
+  updatedAt: timestamp.optional(),
+  // v8. Each omitted when it was not said.
+  startMinute: minuteOfDay.optional(),
+  minutes: someMinutes.optional(),
+  repeatEvery: whole.min(1).max(MAX_INTERVAL).optional(),
+  repeatUnit: z.enum(REPEAT_UNITS, {error: "must be 'day', 'week', 'month' or 'year'"}).optional(),
+  repeatDays: weekdays.optional(),
+  // The `ref` of the task it is a step of.
+  parent: field.optional(),
+  remindMinutes: someMinutes.optional(),
+  starred: z.boolean().optional(),
+});
+
+/** v7: a stretch of time. `ref` ('e1'…) names it inside this file, for the expenses paid during it. */
+const timeEntrySchema = z
+  .object({
+    ref: field,
+    task: field.optional(),
+    title: field,
+    category: z.object({name: field}).optional(),
+    startAt: timestamp,
+    // Null: the timer was running when the backup was made.
+    endAt: timestamp.nullable(),
+    createdAt: timestamp.optional(),
+    updatedAt: timestamp.optional(),
+  })
+  .refine(entry => entry.endAt === null || entry.endAt > entry.startAt, {
+    error: 'must end after it starts',
+    path: ['endAt'],
+  });
+
+/** v8: a line of the weekly schedule. `ref` ('b1'…) names it inside this file, for the days it was corrected on. */
+const blockRuleSchema = z.object({
+  ref: field,
+  title: field,
+  category: categoryName,
+  color: field,
+  days: weekdays,
+  startMinute: minuteOfDay,
+  endMinute: minuteOfDay,
+  fromDay: calendarDay,
+  untilDay: calendarDay.optional(),
+  ...times,
+});
+
+/** v8: what a block really was on one day. */
+const blockSchema = z
+  .object({
+    rule: field.optional(),
+    title: field,
+    category: categoryName,
+    color: field,
+    day: calendarDay,
+    startAt: timestamp,
+    endAt: timestamp,
+    skipped: z.boolean(),
+    ...times,
+  })
+  .refine(block => block.endAt > block.startAt, {error: 'must end after it starts', path: ['endAt']});
+
+/** v8: a habit. `ref` ('h1'…) names it inside this file, for its days and the goals about it. */
+const habitSchema = z.object({
+  ref: field,
+  title: field,
+  question: field,
+  note: longText,
+  kind: z.enum(HABIT_KINDS, {error: "must be 'yesNo' or 'number'"}),
+  unit: field,
+  target: amount,
+  targetKind: bound,
+  times: whole.min(1).max(MAX_HABIT_DAYS),
+  perDays: whole.min(1).max(MAX_HABIT_DAYS),
+  category: categoryName,
+  icon: field.optional(),
+  color: field,
+  reminderMinute: minuteOfDay.optional(),
+  reminderDays: weekdays,
+  timerBy: z.enum(TIMER_LINKS, {error: "must be 'none', 'title' or 'category'"}),
+  timerTitle: field,
+  timerMinutes: someMinutes,
+  takesMinutes: someMinutes,
+  archivedAt: timestamp.optional(),
+  sortOrder: whole,
+  ...times,
+});
+
+/** v8: a habit on one day. */
+const habitEntrySchema = z.object({
+  habit: field,
+  day: calendarDay,
+  state: z.enum(HABIT_STATES, {error: "must be 'done', 'missed' or 'skipped'"}),
+  value: amount,
+  source: z.enum(HABIT_SOURCES, {error: "must be 'hand', 'timer' or 'import'"}),
+  note: longText,
+  ...times,
+});
+
+/** v8: so many minutes a week. */
+const timeGoalSchema = z.object({
+  title: field,
+  category: categoryName,
+  kind: bound,
+  minutes: someMinutes,
+  ...times,
+});
+
+/** v8: a change to make in a month. */
+const monthGoalSchema = z.object({
+  month: yearMonth,
+  kind: z.enum(GOAL_KINDS, {error: "must be 'money', 'count', 'time', 'habit' or 'words'"}),
+  direction: bound,
+  title: field,
+  category: categoryName,
+  habit: field.optional(),
+  target: amount,
+  baseline: amount,
+  doneAt: timestamp.optional(),
+  sortOrder: whole,
+  ...times,
+});
+
+/** v8: the user's own words about a month. */
+const monthReviewSchema = z.object({
+  month: yearMonth,
+  wentWell: longText,
+  toChange: longText,
+  finishedAt: timestamp.optional(),
+  ...times,
+});
+
 const budgetSchema = z.object({
   amount,
   month: budgetMonth,
@@ -239,6 +399,17 @@ const exportDataSchema = z.object({
   checkpoints: z.array(checkpointSchema).default([]),
   // v6 (P9). Older files have none.
   recurring: z.array(recurringRuleSchema).default([]),
+  // v7 (Spent). Older files have neither.
+  tasks: z.array(taskSchema).default([]),
+  timeEntries: z.array(timeEntrySchema).default([]),
+  // v8 (Spent, stages 2 to 4). Older files have none of them.
+  blockRules: z.array(blockRuleSchema).default([]),
+  blocks: z.array(blockSchema).default([]),
+  habits: z.array(habitSchema).default([]),
+  habitEntries: z.array(habitEntrySchema).default([]),
+  timeGoals: z.array(timeGoalSchema).default([]),
+  monthGoals: z.array(monthGoalSchema).default([]),
+  monthReviews: z.array(monthReviewSchema).default([]),
 });
 
 /**

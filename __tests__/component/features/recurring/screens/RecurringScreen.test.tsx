@@ -356,7 +356,7 @@ it('draws every word in the app’s typeface, as every other screen', async () =
     expect(words.length).toBeGreaterThan(10);
     for (const word of words) {
       const style = StyleSheet.flatten(word.props['style'] as StyleProp<TextStyle>); // a Text's style prop
-      expect(style?.fontFamily).toMatch(/^GoogleSansCode-/);
+      expect(style?.fontFamily).toMatch(/^Inter-/);
     }
   } finally {
     mockDue = [];

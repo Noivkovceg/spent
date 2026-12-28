@@ -69,26 +69,26 @@ const CurrencySymbolPickerComponent: React.FC<CurrencySymbolPickerProps> = ({
               gs.minH80,
               gs.mr6,
               gs.mt6,
-              gs.rounded8,
+              gs.rounded14,
               gs.border2,
               gs.p8,
               gs.justifyEvenly,
               {
                 // X12: the one selected pair (ink fill, onInk words), as every other choice.
-                backgroundColor: isSelected ? colors.primaryText : colors.controlFill,
-                borderColor: isSelected ? colors.primaryText : colors.controlFill,
+                backgroundColor: isSelected ? colors.accent : colors.controlFill,
+                borderColor: isSelected ? colors.accent : colors.controlFill,
               },
             ]}>
             <View style={gs.rowBetweenCenter}>
-              <PrimaryText token="barTitle" color={isSelected ? colors.onInk : colors.primaryText} variant="number">
+              <PrimaryText token="barTitle" color={isSelected ? colors.onAccent : colors.primaryText} variant="number">
                 {currency.symbol}
               </PrimaryText>
-              <PrimaryText token="meta" color={isSelected ? colors.onInk : colors.primaryText}>
+              <PrimaryText token="meta" color={isSelected ? colors.onAccent : colors.primaryText}>
                 {currency.code}
               </PrimaryText>
             </View>
             {/* O6: a name is words, so 13 `meta` (micro is for ticks and badges), on up to three lines. */}
-            <PrimaryText token="meta" color={isSelected ? colors.onInk : colors.primaryText} numberOfLines={3}>
+            <PrimaryText token="meta" color={isSelected ? colors.onAccent : colors.primaryText} numberOfLines={3}>
               {currency.name}
             </PrimaryText>
           </View>

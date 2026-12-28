@@ -79,7 +79,7 @@ function CustomBottomSheetComponent({
 
   const containerStyles = useMemo(() => {
     return [
-      gs.roundedTop24,
+      gs.roundedTopSheet,
       gs.pt8,
       {
         backgroundColor: colors.containerColor,

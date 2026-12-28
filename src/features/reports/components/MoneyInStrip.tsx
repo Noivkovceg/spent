@@ -84,7 +84,7 @@ const MoneyInStripComponent: React.FC<MoneyInStripProps> = ({colors, received, s
   );
 
   return (
-    <View style={[gs.px14, gs.py12, gs.rounded12, gs.mb15, {backgroundColor: colors.containerColor}]}>
+    <View style={[gs.px14, gs.py12, gs.roundedCard, gs.mb15, {backgroundColor: colors.containerColor}]}>
       <View
         style={[gs.rowBetweenCenter, gs.gap8, gs.mb8]}
         accessible

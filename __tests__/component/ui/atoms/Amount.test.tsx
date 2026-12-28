@@ -14,7 +14,7 @@ const styleOf = (text: string) => StyleSheet.flatten(screen.getByText(text).prop
 
 it('is body, semibold, by default', async () => {
   await renderWithTheme(<Amount>₹130</Amount>);
-  expect(styleOf('₹130')).toMatchObject({fontSize: 15, lineHeight: 20, fontFamily: FONTS.semibold});
+  expect(styleOf('₹130')).toMatchObject({fontSize: 16, lineHeight: 22, fontFamily: FONTS.semibold});
 });
 
 it('a hero figure is bold; a meta one keeps semibold; an explicit weight wins', async () => {
@@ -27,8 +27,8 @@ it('a hero figure is bold; a meta one keeps semibold; an explicit weight wins', 
       </Amount>
     </>,
   );
-  expect(styleOf('₹1')).toMatchObject({fontSize: 32, lineHeight: 38, fontFamily: FONTS.bold});
-  expect(styleOf('₹2')).toMatchObject({fontSize: 13, lineHeight: 18, fontFamily: FONTS.semibold});
+  expect(styleOf('₹1')).toMatchObject({fontSize: 44, lineHeight: 50, fontFamily: FONTS.bold});
+  expect(styleOf('₹2')).toMatchObject({fontSize: 14, lineHeight: 19, fontFamily: FONTS.semibold});
   expect(styleOf('₹3')).toMatchObject({fontFamily: FONTS.regular});
 });
 

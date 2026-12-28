@@ -12,7 +12,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import {fromRoot} from '../harness/paths';
+import {fromRoot, relativeTo} from '../harness/paths';
 
 const MIRRORED_KINDS = ['unit', 'component'];
 const EXTENSIONS = ['.ts', '.tsx'];
@@ -49,7 +49,7 @@ const testsByKind = MIRRORED_KINDS.map(kind => ({
 
 it('every unit and component test mirrors a module that exists', () => {
   const orphans = testsByKind.flatMap(({kind, files}) =>
-    files.filter(file => moduleOf(kind, file) === undefined).map(file => path.relative(fromRoot(), file)),
+    files.filter(file => moduleOf(kind, file) === undefined).map(file => relativeTo(file)),
   );
   expect(orphans).toEqual([]);
 });

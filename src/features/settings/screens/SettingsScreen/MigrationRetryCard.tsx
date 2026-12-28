@@ -26,7 +26,7 @@ export const MigrationRetryCard: React.FC<{onRetry: () => Promise<boolean>}> = (
   return (
     <View
       style={[
-        gs.rounded12,
+        gs.roundedCard,
         gs.px14,
         gs.py12,
         gs.mt20,
@@ -44,7 +44,7 @@ export const MigrationRetryCard: React.FC<{onRetry: () => Promise<boolean>}> = (
           {t('settings.dataWarningMessage')}
         </PrimaryText>
         <TouchableOpacity onPress={handleRetryPress} hitSlop={hitSlop} style={gs.mt6} accessibilityRole="button">
-          <PrimaryText token="meta" weight="semibold" color={colors.positive}>
+          <PrimaryText token="meta" weight="semibold" color={colors.accent}>
             {t('settings.dataWarningRetry')}
           </PrimaryText>
         </TouchableOpacity>

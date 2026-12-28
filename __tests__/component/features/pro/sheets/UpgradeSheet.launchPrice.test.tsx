@@ -91,7 +91,7 @@ const nextDay = () => formatDisplayDate('2027-02-01', 'date');
 const JANUARY = new Date(2027, 0, 10, 12, 0, 0);
 const withRegular = (regular: string, price: string) =>
   `Launch price until ${lastDay()}. From ${nextDay()} it's ${regular} a year. Start before then and keep ${price} while you stay subscribed.`;
-const THANKS = 'Thank you for using zero before Pro.';
+const THANKS = 'Thank you for using Spent before Pro.';
 
 it('names the local last day, 31 January, and the local first day after it, 1 February', () => {
   expect(lastDay()).toMatch(/31/);

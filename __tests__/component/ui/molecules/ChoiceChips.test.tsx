@@ -24,9 +24,9 @@ it('is a radio group whose chosen chip is checked and drawn in the selected pair
   await renderWithTheme(<ChoiceChips choices={choices} value="monthly" onChange={jest.fn()} />);
   expect(screen.root?.props['accessibilityRole']).toBe('radiogroup');
   const chosen = screen.getByRole('radio', {name: 'Monthly', checked: true});
-  expect(flat(chosen.props['style']).backgroundColor).toBe(colors.primaryText);
+  expect(flat(chosen.props['style']).backgroundColor).toBe(colors.accent);
   const label = StyleSheet.flatten(screen.getByText('Monthly').props['style'] as StyleProp<TextStyle>); // a Text's style prop
-  expect(label?.color).toBe(colors.onInk);
+  expect(label?.color).toBe(colors.onAccent);
   const other = screen.getByRole('radio', {name: 'Weekly', checked: false});
   expect(flat(other.props['style']).backgroundColor).toBe(colors.controlFill);
 });

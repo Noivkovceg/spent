@@ -2,6 +2,13 @@ import {Q} from '@nozbe/watermelondb';
 import {nanoid} from 'nanoid';
 import {database} from '../database/database';
 import {Category} from '../database/models/Category';
+import {Task} from '../database/models/Task';
+import {TimeEntry} from '../database/models/TimeEntry';
+import type {Block} from '../database/models/Block';
+import type {BlockRule} from '../database/models/BlockRule';
+import type {Habit} from '../database/models/Habit';
+import type {MonthGoal} from '../database/models/MonthGoal';
+import type {TimeGoal} from '../database/models/TimeGoal';
 import type {Expense} from '../database/models/Expense';
 import type {Income} from '../database/models/Income';
 import type {RecurringRule} from '../database/models/RecurringRule';
@@ -174,12 +181,24 @@ export const unarchiveCategory = async (categoryId: string): Promise<void> => {
 };
 
 /**
- * The tables whose rows name a category: entries (expenses, money in) and
- * plans (repeating rules, budgets). Every `category_id` column in the schema;
+ * The tables whose rows name a category: entries (expenses, money in, time) and
+ * plans (repeating rules, budgets, tasks, blocks, habits, goals). Every `category_id` column in the schema;
  * a test holds this list to it. Refunds name their expense, so they follow it.
  * @internal test
  */
-export const CATEGORY_USERS = ['expenses', 'incomes', 'recurring_rules', 'budgets'] as const;
+export const CATEGORY_USERS = [
+  'expenses',
+  'incomes',
+  'recurring_rules',
+  'budgets',
+  'tasks',
+  'time_entries',
+  'block_rules',
+  'blocks',
+  'habits',
+  'time_goals',
+  'month_goals',
+] as const;
 
 /**
  * How many entries and plans name this category (thesis P7: a name may be
@@ -275,15 +294,29 @@ export const mergeCategories = async (fromId: string, intoId: string): Promise<v
       });
     }
     const naming = Q.where('category_id', from.id);
-    const [expenses, incomes, rules, budgets, intoBudgets] = await Promise.all([
+    const [expenses, incomes, rules, budgets, intoBudgets, tasks, timeEntries] = await Promise.all([
       database.get<Expense>('expenses').query(naming).fetch(),
       database.get<Income>('incomes').query(naming).fetch(),
       database.get<RecurringRule>('recurring_rules').query(naming).fetch(),
       database.get<Budget>('budgets').query(naming).fetch(),
       database.get<Budget>('budgets').query(Q.where('category_id', into.id)).fetch(),
+      database.get<Task>('tasks').query(naming).fetch(),
+      database.get<TimeEntry>('time_entries').query(naming).fetch(),
+    ]);
+    const plans = await Promise.all([
+      database.get<BlockRule>('block_rules').query(naming).fetch(),
+      database.get<Block>('blocks').query(naming).fetch(),
+      database.get<Habit>('habits').query(naming).fetch(),
+      database.get<TimeGoal>('time_goals').query(naming).fetch(),
+      database.get<MonthGoal>('month_goals').query(naming).fetch(),
     ]);
     const keepsIntoBudget = intoBudgetWins(intoBudgets);
     const moved = [...expenses, ...incomes, ...rules].map(row =>
+      row.prepareUpdate(r => {
+        r.categoryId = into.id;
+      }),
+    );
+    const movedTime = [...tasks, ...timeEntries, ...plans.flat()].map(row =>
       row.prepareUpdate(r => {
         r.categoryId = into.id;
       }),
@@ -297,6 +330,7 @@ export const mergeCategories = async (fromId: string, intoId: string): Promise<v
     );
     await database.batch(
       ...moved,
+      ...movedTime,
       ...budgetOps,
       into.prepareUpdate(c => {
         c.categoryStatus = true;

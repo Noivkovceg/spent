@@ -1,0 +1,196 @@
+/**
+ * What the home-screen timer is told (Spent, stage 1): one JSON snapshot after every change to the time,
+ * the language or the accent, and at once on the way out of the app. Real schema and services on the
+ * LokiJS harness, the app's real English; only the native module is mocked. The widget reads these
+ * very names (android timer/TimerState.kt).
+ */
+import {AppState, type AppStateStatus} from 'react-native';
+import {i18n} from '../../../../src/i18n';
+import {startTimerWidget} from '../../../../src/features/widgets/timerPublish';
+import {createTask} from '../../../../src/data/services/taskService';
+import {createTimeEntry, getRunningEntry, startTimer, stopTimer} from '../../../../src/data/services/timeService';
+import {accentPreference} from '../../../../src/ui/accentPreference';
+import {ACCENTS, ACCENT_NAMES} from '../../../../src/ui/accents';
+import {MINUTE_MS} from '../../../../src/domain/time';
+import {seedAccounts, type AccountsSeed} from '../../../harness/accountsSeed';
+import * as services from '../../../harness/services';
+
+const mockWritten: string[] = [];
+/** The widget's presses not saved yet, as the phone keeps them. */
+let mockQueue: Array<{id: string}> = [];
+let mockModule: object | null = null;
+const mockNative = {
+  writeSnapshot: (json: string) => mockWritten.push(json),
+  readActions: () => JSON.stringify(mockQueue),
+  removeActions: (ids: string[]) => {
+    mockQueue = mockQueue.filter(press => !ids.includes(press.id));
+  },
+};
+jest.mock('../../../../src/native/specs/NativeTimerWidget', () => ({
+  __esModule: true,
+  get default() {
+    return mockModule; // read at each call, so a suite can take the module away
+  },
+}));
+
+interface Snapshot {
+  ready: boolean;
+  day: string;
+  dayMs: number;
+  running: {id: string; title: string; startAt: number} | null;
+  quick: Array<{title: string; taskId: string; categoryId: string}>;
+  light: object;
+  dark: object;
+  words: Record<string, string>;
+}
+const last = (): Snapshot => JSON.parse(mockWritten.at(-1) ?? 'null') as Snapshot; // the publisher's own JSON
+
+const TODAY = '2026-11-06';
+const at = (clock: string, day = TODAY): number => new Date(`${day}T${clock}:00`).getTime();
+
+let seed: AccountsSeed;
+let stop: () => void = () => undefined;
+let appIs: (state: AppStateStatus) => void = () => undefined;
+beforeEach(async () => {
+  jest.useFakeTimers({now: at('12:00'), advanceTimers: true});
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+    appIs = listener;
+    return {remove: () => (appIs = () => undefined)};
+  });
+  mockModule = mockNative;
+  mockQueue = [];
+  seed = await seedAccounts();
+  mockWritten.length = 0;
+});
+afterEach(async () => {
+  stop();
+  accentPreference.set(ACCENT_NAMES[0]);
+  await i18n.changeLanguage('en');
+  jest.restoreAllMocks();
+  jest.useRealTimers();
+});
+
+/** Past the wait that gathers a burst of changes, and the reads after it. */
+const settle = async () => {
+  await jest.advanceTimersByTimeAsync(1100);
+  await jest.advanceTimersByTimeAsync(50);
+};
+const begin = async () => {
+  stop = startTimerWidget();
+  await settle();
+};
+const did = (title: string, from: string, to: string, categoryId: string | null = null) =>
+  createTimeEntry(seed.userId, {title, categoryId, startAt: at(from), endAt: at(to)});
+
+it('tells the timer going on, the finished time of the day, and three things to start again', async () => {
+  const report = await createTask(seed.userId, {title: 'Report'});
+  await did('Swim', '06:00', '06:30');
+  await did('Walk', '07:00', '07:30');
+  await did('Lunch', '08:00', '08:15', seed.snacks);
+  await createTimeEntry(seed.userId, {taskId: report, startAt: at('09:00'), endAt: at('09:10')});
+  const id = await startTimer(seed.userId, {title: 'Cooking'}, {startAt: at('11:00')});
+  await begin();
+  expect(last()).toMatchObject({
+    ready: true,
+    day: TODAY,
+    dayMs: 85 * MINUTE_MS, // the running hour is not in it: the widget adds it as it grows
+    running: {id, title: 'Cooking', startAt: at('11:00')},
+    quick: [
+      {title: 'Report', taskId: report, categoryId: ''},
+      {title: 'Lunch', taskId: '', categoryId: seed.snacks},
+      {title: 'Walk', taskId: '', categoryId: ''},
+    ],
+    // The widget fills these in by itself while the app is closed.
+    words: {stop: 'Stop', hoursMinutes: '{h} h {m} min', minutes: '{m} min', openToStart: 'Open Spent to begin'},
+  });
+  expect(last().words['startOf']).toContain('{t}');
+});
+
+it('sends a new one after a start and a stop, and one for a burst of changes', async () => {
+  await begin();
+  expect(last().running).toBeNull();
+  mockWritten.length = 0;
+  await startTimer(seed.userId, {title: 'Walk'});
+  await settle();
+  expect(last().running).toMatchObject({title: 'Walk'});
+  await stopTimer(seed.userId);
+  await settle();
+  expect(last().running).toBeNull();
+  expect(mockWritten).toHaveLength(2);
+  mockWritten.length = 0;
+  await did('Swim', '06:00', '06:30');
+  await did('Walk', '07:00', '07:30');
+  await did('Lunch', '08:00', '08:15');
+  await settle();
+  expect(mockWritten).toHaveLength(1);
+});
+
+it('sends a new one when the accent or the language changes', async () => {
+  await begin();
+  const {hero, heroRaise, onHeroQuiet} = ACCENTS.green.light;
+  expect(last().light).toEqual({card: hero, raise: heroRaise, quiet: onHeroQuiet});
+  accentPreference.set('violet');
+  await settle();
+  expect(last().light).toMatchObject({card: ACCENTS.violet.light.hero});
+  expect(last().dark).toMatchObject({card: ACCENTS.violet.dark.hero});
+  i18n.addResourceBundle('xx', 'translation', {time: {stop: 'Halt'}});
+  await i18n.changeLanguage('xx');
+  await settle();
+  expect(last().words['stop']).toBe('Halt');
+});
+
+it('asks to open the app until there is a user, and is told as soon as there is one', async () => {
+  await services.deleteAllData();
+  await begin();
+  expect(last()).toMatchObject({ready: false, running: null, quick: []});
+  await services.createUser('Ravi', '');
+  await settle();
+  expect(last().ready).toBe(true);
+});
+
+it('a change made just before leaving the app is sent at once: no timer runs behind another app', async () => {
+  await begin();
+  mockWritten.length = 0;
+  await startTimer(seed.userId, {title: 'Walk'});
+  appIs('background');
+  await jest.advanceTimersByTimeAsync(5); // well inside the wait for a burst
+  expect(mockWritten).toHaveLength(1);
+  expect(last().running).toMatchObject({title: 'Walk'});
+  // One made while away (the undo strip closing) does not wait either.
+  await stopTimer(seed.userId);
+  await jest.advanceTimersByTimeAsync(5);
+  expect(last().running).toBeNull();
+});
+
+it('saves what was pressed on the widget, at the start and on every return to the app', async () => {
+  const press = (id: string, type: 'start' | 'stop', clock: string) => ({
+    id,
+    type,
+    at: at(clock),
+    title: 'Walk',
+    taskId: '',
+    categoryId: '',
+  });
+  mockQueue = [press('a', 'start', '11:30')];
+  await begin();
+  expect(last().running).toEqual({id: 'a', title: 'Walk', startAt: at('11:30')});
+  appIs('background');
+  mockQueue = [press('b', 'stop', '11:50')];
+  appIs('active');
+  await settle();
+  expect(last()).toMatchObject({running: null, dayMs: 20 * MINUTE_MS});
+  expect(mockQueue).toEqual([]);
+  expect(await getRunningEntry(seed.userId)).toBeNull();
+});
+
+it('sends nothing once stopped, nor on a phone without the widget', async () => {
+  await begin();
+  stop();
+  mockWritten.length = 0;
+  await startTimer(seed.userId, {title: 'Walk'});
+  accentPreference.set('teal');
+  await settle();
+  mockModule = null;
+  await begin();
+  expect(mockWritten).toEqual([]);
+});

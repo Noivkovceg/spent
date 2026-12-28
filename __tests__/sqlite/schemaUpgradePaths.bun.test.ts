@@ -3,7 +3,7 @@
  * in one step with its rows intact, because Play and the App Store deliver
  * a release to all of them at once: schema 1 (2.0: no status indexes),
  * schema 2 (2.1–2.4.2: no budgets table), schema 3 (2.6.x), schema 4
- * (2.7.1: composite index) and schema 5 (2.8).
+ * (2.7.1: composite index), schema 5 (2.8) and schema 6 (3.0.0).
  *
  * Every "before" database here is the exact SQL a fresh install of that
  * release ran, frozen from its tag and md5-checked (launch item A-09): none is
@@ -16,9 +16,10 @@
  * encoded by `encodeMigrationSteps`) and compares the result with a fresh
  * install. Runs under `bun test` only.
  *
- * Schema 6 (3.0.0) is CLOSED (launch item A-01): today's schema.ts and the
- * toVersion 6 migration block must equal their frozen copies. A change to
- * either is a new schema version, 7, with its own block and fixture.
+ * Schema 6 (3.0.0) is CLOSED (launch item A-01): the toVersion 6 migration
+ * block must equal its frozen copy. Schemas 7 (tasks and time) and 8 (blocks,
+ * habits, goals and reviews) are Spent's: they only add, so 3.0.0's frozen
+ * schema plus the toVersion 7 and 8 blocks is today's.
  */
 // describe/it/expect are bun globals, typed here through @types/jest.
 import {Database} from 'bun:sqlite';
@@ -30,6 +31,8 @@ import {encodeMigrationSteps, encodeSchema} from '@nozbe/watermelondb/adapters/s
 import {schema} from '../../src/data/database/schema';
 import {migrations} from '../../src/data/database/migrations';
 import {V6_TABLES} from '../../src/data/database/v6Tables';
+import {V7_TABLES} from '../../src/data/database/v7Tables';
+import {TASK_PLAN_COLUMNS, V8_TABLES} from '../../src/data/database/v8Tables';
 import {epochFromIsoDate} from '../../src/domain/isoEpoch';
 import {positionSumsArgs, positionSumsSql} from '../../src/data/services/positionSumsQuery';
 
@@ -38,9 +41,10 @@ interface SchemaRow {
   sql: string;
 }
 
-type Historic = 1 | 2 | 3 | 4 | 5;
+type Historic = 1 | 2 | 3 | 4 | 5 | 6;
 
-const V6_TABLE_NAMES = new Set(V6_TABLES.map(t => t.name));
+/** The tables made after 2.8: they start empty in every upgrade. */
+const NEW_TABLE_NAMES = [...V6_TABLES, ...V7_TABLES, ...V8_TABLES].map(t => t.name);
 
 /**
  * The fresh-install SQL of every release that changed the schema, encoded once from that
@@ -48,7 +52,7 @@ const V6_TABLE_NAMES = new Set(V6_TABLES.map(t => t.name));
  * Schema 1 has no tag: it is commit 30feea9, the last one before the bump to 2 (package 2.0,
  * versionCode 2). Schema 6 is 3.0.0's.
  */
-const FROZEN_SCHEMAS: Readonly<Record<Historic | 6, {file: string; md5: string}>> = {
+const FROZEN_SCHEMAS: Readonly<Record<Historic, {file: string; md5: string}>> = {
   1: {file: 'schema-v1-2.0.sql', md5: '21c46f5720c76b907941cccc22f7340a'},
   2: {file: 'schema-v2-2.4.2.sql', md5: 'c5632443ad3ed77a0776c4068b00c5d5'},
   3: {file: 'schema-v3-2.6.7.sql', md5: '905844672a66034d0d089f85d9dfa4e1'},
@@ -127,14 +131,14 @@ const historicDb = (from: Historic): Database => {
   db.exec(frozen(FROZEN_SCHEMAS[from]));
   db.exec(`pragma user_version = ${from}`);
   for (const table of userTables(db)) {
-    if (from === 5 && table in V5_SAMPLE_ROWS) {
+    if (from >= 5 && table in V5_SAMPLE_ROWS) {
       db.exec(V5_SAMPLE_ROWS[table] ?? '');
     } else if (SAMPLE_ROWS[table]) {
       // Tables older than v5 gained the v5 columns; their sample rows name only the old ones.
       db.exec(SAMPLE_ROWS[table] ?? '');
     }
   }
-  if (from === 5) {
+  if (from >= 5) {
     // The v5 columns of the old tables, as 2.8 fills them.
     db.exec(
       "update expenses set account_id = 'acct_u1', created_at = 4, updated_at = 4;" +
@@ -172,10 +176,10 @@ describe('schema upgrade paths', () => {
   it('covers every shipped generation: migrations start at schema 1 and end at the current version', () => {
     expect(migrations.minVersion).toBe(1);
     expect(migrations.maxVersion).toBe(schema.version);
-    expect(schema.version).toBe(6);
+    expect(schema.version).toBe(8);
   });
 
-  it.each([1, 2, 3, 4, 5] as const)('schema %i → current, with the SQL the adapter runs, keeps every row', from => {
+  it.each([1, 2, 3, 4, 5, 6] as const)('schema %i → current, with the SQL the adapter runs, keeps every row', from => {
     const db = historicDb(from);
     const before = Object.fromEntries(userTables(db).map(t => [t, count(db, t)]));
     upgrade(db, from);
@@ -183,11 +187,11 @@ describe('schema upgrade paths', () => {
     expect(structure(db)).toEqual(structure(fresh));
     expect(db.query<{user_version: number}>('pragma user_version').get()?.user_version).toBe(schema.version);
     for (const [table, n] of Object.entries(before)) {
-      // v5 adds one row on purpose: each user's income category (defaultIncomeCategory.ts). v6 adds none.
+      // v5 adds one row on purpose: each user's income category (defaultIncomeCategory.ts). v6, v7 and v8 add none.
       expect({table, rows: count(db, table)}).toEqual({table, rows: table === 'categories' && from < 5 ? n + 1 : n});
     }
-    // The v6 tables exist and are empty: nothing is moved into them.
-    for (const table of V6_TABLE_NAMES) {
+    // The newer tables exist and are empty: nothing is moved into them.
+    for (const table of NEW_TABLE_NAMES) {
       expect({table, rows: count(db, table)}).toEqual({table, rows: 0});
     }
     expect(db.query<{title: string}>("select title from expenses where id = 'e1'").get()?.title).toBe('Lunch');
@@ -335,7 +339,7 @@ describe('schema v6 (3.0): additive, and every debt row stamped with its account
     expect(
       snapshot(db, tables, {
         debts: ['account_id', 'flow_id'],
-        expenses: ['recurring_id'],
+        expenses: ['recurring_id', 'time_entry_id'],
         incomes: ['recurring_id'],
         users: ['month_start_day'],
         accounts: ['kind'],
@@ -473,10 +477,98 @@ describe('schema v6 (3.0): additive, and every debt row stamped with its account
   });
 });
 
+describe('schema v7 (Spent): additive, tasks and time', () => {
+  it('upgrading a 3.0.0 database changes no value of any row it held, and adds no row', () => {
+    const db = historicDb(6);
+    db.exec(
+      "insert into transfers (id, _changed, _status, user_id, from_account_id, to_account_id, amount, date) values ('t1', '', 'created', 'u1', 'acct_u1', 'a2', 40, '2026-11-02')",
+    );
+    const tables = userTables(db);
+    const rows = (): unknown =>
+      Object.fromEntries(
+        tables.map(table => [table, db.query<Record<string, unknown>>(`select * from ${table} order by id`).all()]),
+      );
+    const before = rows() as Record<string, Array<Record<string, unknown>>>; // the shape built just above
+    upgrade(db, 6);
+    // No expense paid before Spent was paid during anything it knows of.
+    expect(rows()).toEqual({...before, expenses: before['expenses']?.map(row => ({...row, time_entry_id: null}))});
+    expect(userTables(db).filter(table => !tables.includes(table))).toEqual(
+      [...V7_TABLES, ...V8_TABLES].map(table => table.name).sort(),
+    );
+    db.close();
+  });
+
+  it('a day’s time is an index range, on a fresh install and after an upgrade', () => {
+    const upgraded = historicDb(6);
+    upgrade(upgraded, 6);
+    for (const db of [fresh, upgraded]) {
+      const plan = db
+        .query<{detail: string}>(
+          "explain query plan select * from time_entries where user_id = 'u1' and start_at between 1 and 2 and _status is not 'deleted'",
+        )
+        .all()
+        .map(r => r.detail)
+        .join(' ');
+      expect(plan).toContain('time_entries_user_id_start_at');
+    }
+    upgraded.close();
+  });
+});
+
+describe('schema v8 (Spent): additive; a phone already on Spent’s first build keeps its tasks and time', () => {
+  /** A database as Spent's first build made it: 3.0.0's, taken to schema 7, with a task and its time. */
+  const onSchema7 = (): Database => {
+    const db = historicDb(6);
+    db.exec(encodeMigrationSteps(stepsForMigration({migrations, fromVersion: 6, toVersion: 7}) ?? []));
+    db.exec(
+      "insert into tasks (id, _changed, _status, user_id, title, note, category_id, planned_day, done_at, sort_order, created_at, updated_at) values ('t1', '', 'created', 'u1', 'Laundry', '', null, '2026-12-28', null, 10, 1, 1);" +
+        "insert into time_entries (id, _changed, _status, user_id, task_id, title, category_id, start_at, end_at, created_at, updated_at) values ('te1', '', 'created', 'u1', 't1', 'Laundry', null, 1000, null, 1, 1);",
+    );
+    return db;
+  };
+
+  it('changes no value of any row, and a task from before says nothing about when, how long or how often', () => {
+    const db = onSchema7();
+    const tables = userTables(db);
+    const rows = (): Record<string, Array<Record<string, unknown>>> =>
+      Object.fromEntries(
+        tables.map(table => [table, db.query<Record<string, unknown>>(`select * from ${table} order by id`).all()]),
+      );
+    const before = rows();
+    db.exec(encodeMigrationSteps(stepsForMigration({migrations, fromVersion: 7, toVersion: 8}) ?? []));
+    const unsaid = Object.fromEntries(TASK_PLAN_COLUMNS.map(column => [column.name, null]));
+    expect(rows()).toEqual({...before, tasks: before['tasks']?.map(row => ({...row, ...unsaid}))});
+    expect(structure(db)).toEqual(structure(fresh));
+    db.close();
+  });
+
+  it('a week of blocks, a day of habits and one habit’s history are index ranges', () => {
+    const planOf = (sql: string): string =>
+      fresh
+        .query<{detail: string}>(`explain query plan ${sql}`)
+        .all()
+        .map(row => row.detail)
+        .join(' ');
+    const days = "day >= '2026-12-01' and day <= '2026-12-31' and _status is not 'deleted'";
+    expect(planOf(`select * from blocks where user_id = 'u1' and ${days}`)).toContain('blocks_user_id_day');
+    expect(planOf(`select * from habit_entries where user_id = 'u1' and ${days}`)).toContain(
+      'habit_entries_user_id_day',
+    );
+    expect(planOf(`select * from habit_entries where habit_id = 'h1' and ${days}`)).toContain(
+      'habit_entries_habit_id_day',
+    );
+  });
+});
+
 describe('schema 6 is closed (3.0.0, launch item A-01)', () => {
-  it('today’s schema.ts is the frozen 3.0.0 schema, statement for statement', () => {
-    expect(schema.version).toBe(6);
-    expect(statements(encodeSchema(schema))).toEqual(statements(frozen(FROZEN_SCHEMAS[6])));
+  it('the frozen 3.0.0 schema plus Spent’s own steps is today’s schema.ts', () => {
+    const upgraded = new Database(':memory:');
+    upgraded.exec(frozen(FROZEN_SCHEMAS[6]));
+    upgraded.exec(
+      encodeMigrationSteps(stepsForMigration({migrations, fromVersion: 6, toVersion: schema.version}) ?? []),
+    );
+    expect(structure(upgraded)).toEqual(structure(fresh));
+    upgraded.close();
   });
 
   it('the toVersion 6 block runs the frozen 3.0.0 SQL, statement for statement, data step included', () => {
@@ -529,12 +621,14 @@ describe('a failed upgrade changes nothing (launch item A-09)', () => {
     }
   };
 
-  it.each([1, 2, 3, 4, 5] as const)(
+  it.each([1, 2, 3, 4, 5, 6] as const)(
     'from schema %i: when the last statement fails, the database is as it was, at its old version',
     from => {
       const db = historicDb(from);
       const before = everything(db);
-      const sql = encodeMigrationSteps(stepsForMigration({migrations, fromVersion: from, toVersion: 6}) ?? []);
+      const sql = encodeMigrationSteps(
+        stepsForMigration({migrations, fromVersion: from, toVersion: schema.version}) ?? [],
+      );
       // Every real step has run by the time this one fails: tables made, columns added, rows rewritten.
       expect(() =>
         migrateAsTheDriverDoes(db, `${sql}insert into no_such_table (id) values ('x');`, schema.version),
@@ -543,7 +637,7 @@ describe('a failed upgrade changes nothing (launch item A-09)', () => {
       // And the next launch, which starts again from the old version, succeeds on it.
       migrateAsTheDriverDoes(db, sql, schema.version);
       expect(structure(db)).toEqual(structure(fresh));
-      expect(db.query<{user_version: number}>('pragma user_version').get()?.user_version).toBe(6);
+      expect(db.query<{user_version: number}>('pragma user_version').get()?.user_version).toBe(schema.version);
       db.close();
     },
   );

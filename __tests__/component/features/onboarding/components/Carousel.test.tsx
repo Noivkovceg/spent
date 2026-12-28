@@ -18,11 +18,11 @@ it('each slide is a title and a line', async () => {
   expect(screen.getByText('carousel.slide1Subtitle')).toBeTruthy();
 });
 
-it('one ink dot for the slide shown; the others in inputBorder', async () => {
+it('one accent dot for the slide shown; the others in inputBorder', async () => {
   const colors = await themeColors();
   await renderWithTheme(<Carousel />);
   expect(StyleSheet.flatten(screen.getByTestId('carousel-dot-active').props['style'])).toEqual(
-    expect.objectContaining({backgroundColor: colors.primaryText}),
+    expect.objectContaining({backgroundColor: colors.accent}),
   );
   const inactive = screen.getAllByTestId('carousel-dot');
   expect(inactive).toHaveLength(2);

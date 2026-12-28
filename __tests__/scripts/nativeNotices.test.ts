@@ -213,7 +213,7 @@ describe('the script on a small tree with native libraries', () => {
     write('node_modules/react-native/gradle/libs.versions.toml', TOML);
     write('NOTICE', 'zero notice');
     write('LICENSE', 'GPL TERMS AND CONDITIONS');
-    write('LICENSES/third-party/GoogleSansCode-OFL.txt', 'SIL OPEN FONT LICENSE Version 1.1');
+    write('LICENSES/third-party/Inter-OFL.txt', 'SIL OPEN FONT LICENSE Version 1.1');
     write('LICENSES/third-party/native/Apache-2.0.txt', 'Apache License Version 2.0 TERMS AND CONDITIONS');
     write('LICENSES/third-party/native/hermes.txt', 'MIT License\nCopyright (c) Meta Platforms, Inc. and affiliates.');
     write('LICENSES/third-party/native/mmkv.txt', 'Copyright (C) 2018 THL A29 Limited, a Tencent company.');
@@ -251,7 +251,7 @@ describe('the script on a small tree with native libraries', () => {
       expect(names).toEqual([
         'zero',
         'react-native',
-        'Google Sans Code (font)',
+        'Inter (font)',
         'Android: Hermes',
         'Android: MMKV',
         'Android: glog',

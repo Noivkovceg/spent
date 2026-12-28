@@ -91,15 +91,15 @@ export const MonthYearPickerSheet: React.FC<SheetProps<'month-year-picker-sheet'
                     gs.px12,
                     gs.py8,
                     gs.minH48,
-                    gs.rounded8,
+                    gs.rounded14,
                     {
-                      backgroundColor: year === pickerYear ? colors.positiveFill : colors.controlFill,
+                      backgroundColor: year === pickerYear ? colors.accent : colors.controlFill,
                     },
                   ]}>
                   <PrimaryText
                     token="meta"
                     weight={year === pickerYear ? 'semibold' : 'regular'}
-                    color={year === pickerYear ? colors.onPositiveFill : colors.primaryText}
+                    color={year === pickerYear ? colors.onAccent : colors.primaryText}
                     variant="number">
                     {year}
                   </PrimaryText>
@@ -125,16 +125,16 @@ export const MonthYearPickerSheet: React.FC<SheetProps<'month-year-picker-sheet'
                 style={[
                   // 48 to touch: the cells wrap with an 8 gap, so the box is the target, not a slop.
                   gs.minH48,
-                  gs.rounded8,
+                  gs.rounded14,
                   gs.center,
                   styles.cell,
                   disabled ? gs.dimmed : undefined,
-                  {backgroundColor: isActive ? colors.positiveFill : colors.controlFill},
+                  {backgroundColor: isActive ? colors.accent : colors.controlFill},
                 ]}>
                 <PrimaryText
                   token="meta"
                   weight={isActive ? 'semibold' : 'regular'}
-                  color={isActive ? colors.onPositiveFill : colors.primaryText}>
+                  color={isActive ? colors.onAccent : colors.primaryText}>
                   {month}
                 </PrimaryText>
               </TouchableOpacity>

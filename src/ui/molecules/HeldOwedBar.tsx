@@ -55,7 +55,7 @@ export const HeldOwedBar: React.FC<{held: BarHalf; owed: BarHalf; testID?: strin
       <View style={[styles.track, {backgroundColor: colors.iconContainer}]}>
         <View
           testID={testID ? `${testID}-held` : undefined}
-          style={[{flex: share(heldLength)}, {backgroundColor: colors.primaryText}]}
+          style={[{flex: share(heldLength)}, {backgroundColor: colors.positiveFill}]}
         />
         <View
           testID={testID ? `${testID}-owed` : undefined}

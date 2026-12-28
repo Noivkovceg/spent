@@ -123,7 +123,7 @@ export const BudgetMeter = React.memo(({status, isCurrentMonth, onBillsPress}: B
       onAccessibilityAction={onAction}
       testID="budget-meter"
       style={gs.mt6}>
-      <View style={[gs.row, gs.rounded12, gs.overflowHidden, labelsInside ? styles.meter : styles.meterBare]}>
+      <View style={[gs.row, gs.rounded14, gs.overflowHidden, labelsInside ? styles.meter : styles.meterBare]}>
         {spentShare > 0 ? (
           <View
             testID="budget-meter-spent"

@@ -294,7 +294,7 @@ describe('P5-J2, ruling D-H: one Held/Owed bar on one scale', () => {
     await fireEvent.press(held);
     expect(navigate).toHaveBeenLastCalledWith('NetWorthScreen');
     await fireEvent.press(owed);
-    expect(navigate).toHaveBeenLastCalledWith('TabStack', {screen: 'DebtsScreen'});
+    expect(navigate).toHaveBeenLastCalledWith('DebtsScreen');
   });
 
   it('when people owe you more than you owe, the half reads "Owed to you, net" with a positive figure, as on Debts, and draws no half', async () => {

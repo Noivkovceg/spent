@@ -33,6 +33,11 @@ import type {ExportData} from './validate';
  *                 v6FormatFrozen.test.ts fails if a v6 field is added, removed,
  *                 renamed or retyped. Search and tags, and anything else new,
  *                 are v7.
+ *   v7          — Spent, stage 1 (DB schema v7): `tasks`, `timeEntries`, and the entry an
+ *                 expense was paid during (`timeEntry`).
+ *   v8          — Spent, stages 2 to 4 (DB schema v8): `blockRules`, `blocks`, `habits`,
+ *                 `habitEntries`, `timeGoals`, `monthGoals`, `monthReviews`; a task may carry
+ *                 its time, length, repeat, parent, reminder and star. Additions only.
  *
  * RULES:
  *   - Bump when the ExportData shape or data semantics change.
@@ -40,11 +45,11 @@ import type {ExportData} from './validate';
  *   - NEVER remove old upgrader steps — a v0 file must still import into a v99 app.
  *
  * FILE NAMING:
- *   Exported files are named: zero_v{version}_{timestamp}.json
- *   Example: zero_v3_20260321163018.json
+ *   Exported files are named: spent_v{version}_{timestamp}.json
+ *   Example: spent_v8_20261228163018.json
  *   The version in the filename matches the version inside the JSON.
  */
-export const CURRENT_EXPORT_VERSION = 6;
+export const CURRENT_EXPORT_VERSION = 8;
 
 /**
  * A file written by a NEWER app may carry fields this version does not know

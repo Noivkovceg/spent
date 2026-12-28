@@ -5,6 +5,7 @@ import {buildImportPlan} from '../../../../../src/data/backup/import/planner';
 import type {ExportData} from '../../../../../src/data/backup/export/validate';
 import {validateExportEnvelope} from '../../../../../src/data/backup/export/validate';
 import {upgradeExportData} from '../../../../../src/data/backup/export/upgrader';
+import {NO_PLAN_ROWS} from '../../../../harness/noPlanRows';
 
 const emptyData: ExportData = {
   users: [{username: 'Test', email: ''}],
@@ -19,6 +20,9 @@ const emptyData: ExportData = {
   transfers: [],
   checkpoints: [],
   recurring: [],
+  tasks: [],
+  timeEntries: [],
+  ...NO_PLAN_ROWS,
 };
 
 /** The planned categories of one kind (every plan also holds the income category money in lands in). */
@@ -232,6 +236,10 @@ describe('buildImportPlan — empty payload', () => {
       recurringRules: 0,
       rejectedRules: 0,
       rejectedBudgets: 0,
+      tasks: 0,
+      timeEntries: 0,
+      blocks: 0,
+      habits: 0,
     });
   });
 });

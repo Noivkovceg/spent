@@ -18,7 +18,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adds an expense to zero without opening it. zero saves it the next time it opens."
+            "value": "Adds an expense to Spent without opening it. Spent saves it the next time it opens."
           }
         }
       }
@@ -40,7 +40,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adds money in to zero without opening it. zero saves it the next time it opens."
+            "value": "Adds money in to Spent without opening it. Spent saves it the next time it opens."
           }
         }
       }
@@ -73,7 +73,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adds an expense you often enter once more, without opening zero."
+            "value": "Adds an expense you often enter once more, without opening Spent."
           }
         }
       }
@@ -150,7 +150,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opens zero's quick add."
+            "value": "Opens Spent's quick add."
           }
         }
       }
@@ -194,7 +194,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Type an amount and tap a category. zero does not open."
+            "value": "Type an amount and tap a category. Spent does not open."
           }
         }
       }
@@ -216,7 +216,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opens zero's quick add for money in."
+            "value": "Opens Spent's quick add for money in."
           }
         }
       }
@@ -227,7 +227,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open zero once to finish setting up."
+            "value": "Open Spent once to finish setting up."
           }
         }
       }
@@ -260,7 +260,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nothing to undo. To change an entry zero has saved, open zero."
+            "value": "Nothing to undo. To change an entry Spent has saved, open Spent."
           }
         }
       }
@@ -282,7 +282,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adds your last entry once more, without opening zero."
+            "value": "Adds your last entry once more, without opening Spent."
           }
         }
       }
@@ -348,7 +348,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Takes back the last entry added from outside zero, while zero has not saved it yet."
+            "value": "Takes back the last entry added from outside Spent, while Spent has not saved it yet."
           }
         }
       }
@@ -447,7 +447,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open zero to start"
+            "value": "Open Spent to start"
           }
         }
       }

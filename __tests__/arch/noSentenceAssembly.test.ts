@@ -18,7 +18,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
-import {fromRoot} from '../harness/paths';
+import {fromRoot, relativeTo} from '../harness/paths';
 
 const walk = (dir: string): string[] =>
   fs.readdirSync(dir, {withFileTypes: true}).flatMap(entry => {
@@ -41,9 +41,7 @@ const findingsIn = (file: string): string[] => {
   const source = ts.createSourceFile(file, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
   const findings: string[] = [];
   const at = (node: ts.Node, what: string) =>
-    findings.push(
-      `${path.relative(fromRoot(), file)}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1} ${what}`,
-    );
+    findings.push(`${relativeTo(file)}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1} ${what}`);
 
   const visit = (node: ts.Node): void => {
     if (ts.isTemplateExpression(node) && node.templateSpans.some(span => isTranslation(span.expression))) {

@@ -42,11 +42,13 @@ interface SegmentedControlProps<K> {
 const tabRoles = () =>
   Platform.OS === 'ios' ? ({list: 'tabbar', option: 'button'} as const) : ({list: 'tablist', option: 'tab'} as const);
 
+/** The grey track showing round the chosen segment. */
+const TRACK_PAD = 3;
+
 /**
- * Two or three choices side by side (design audit 2026-12, X12): the chosen
- * one in ink with an `onInk` label, the others on `controlFill`. It replaced
- * SegmentedTabs, Segments, EntryKindSwitch and TrendRangeSwitch, which drew
- * this four ways. Many choices are ChoiceChips; a list of them is RadioRows.
+ * Two or three choices side by side (design audit 2026-12, X12), as the design draws them: one grey
+ * track, the chosen one standing on it in the surface colour. Many choices are ChoiceChips; a list
+ * of them is RadioRows.
  */
 export const SegmentedControl = <K extends string | number>({
   options,
@@ -66,13 +68,14 @@ export const SegmentedControl = <K extends string | number>({
   const stacked = useLargeText() && !content && stackAtLargeText;
   const roles = tabRoles();
   return (
-    <View accessibilityRole={tabs ? roles.list : 'radiogroup'} style={[styles.row, stacked && styles.stack]}>
+    <View
+      accessibilityRole={tabs ? roles.list : 'radiogroup'}
+      style={[styles.row, content && styles.content, stacked && styles.stack, {backgroundColor: colors.controlFill}]}>
       {options.map(option => {
         const selected = option.key === value;
         const locked = disabled && !selected;
         const spoken = option.spoken ?? option.label;
-        const ink = selected ? colors.onInk : colors.secondaryText;
-        const fill = {backgroundColor: selected ? colors.primaryText : colors.controlFill};
+        const ink = selected ? colors.primaryText : colors.secondaryText;
         const label = (
           <>
             <PrimaryText token="meta" weight={selected ? 'semibold' : 'medium'} color={ink}>
@@ -100,18 +103,13 @@ export const SegmentedControl = <K extends string | number>({
             accessibilityLabel={
               option.count === undefined ? spoken : t('common.fieldValue', {field: spoken, value: option.count})
             }
-            style={
-              content
-                ? [styles.box, locked && styles.locked]
-                : [styles.segment, !stacked && styles.fill, locked && styles.locked, fill]
-            }>
-            {content ? (
-              <View testID={`segment-pill-${String(option.key)}`} style={[styles.segment, styles.pill, fill]}>
-                {label}
-              </View>
-            ) : (
-              label
-            )}
+            style={[styles.box, !content && !stacked && styles.fill, locked && styles.locked]}>
+            {/* The box is the 48 target; the pill inside it is what is drawn (F77). */}
+            <View
+              testID={`segment-pill-${String(option.key)}`}
+              style={[styles.pill, selected && [styles.chosen, {backgroundColor: colors.containerColor}]]}>
+              {label}
+            </View>
           </TouchableOpacity>
         );
       })}
@@ -120,22 +118,21 @@ export const SegmentedControl = <K extends string | number>({
 };
 
 const styles = StyleSheet.create({
-  row: {flexDirection: 'row', gap: SPACE.sm},
-  // F77 (manual-2026-12): the box is the target, 48 tall; a slop never counted to TalkBack or uiautomator.
-  segment: {
-    minHeight: MIN_TOUCH,
+  row: {flexDirection: 'row', borderRadius: RADIUS.full},
+  stack: {flexDirection: 'column', borderRadius: RADIUS.pop},
+  box: {minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, padding: TRACK_PAD, justifyContent: 'center'},
+  fill: {flex: 1},
+  content: {alignSelf: 'flex-start'},
+  pill: {
+    flexGrow: 1,
+    minHeight: MIN_TOUCH - 2 * TRACK_PAD,
     paddingHorizontal: SPACE.md,
-    borderRadius: RADIUS.md,
+    borderRadius: RADIUS.full,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
   },
-  fill: {flex: 1},
-  stack: {flexDirection: 'column'},
-  // T3 (design audit 2026-12): in a chart card's corner the touch box is the control, 48 × 48 (F77),
-  // with a 32 pill drawn in it.
-  box: {minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, alignItems: 'center', justifyContent: 'center'},
-  pill: {minHeight: 32, alignSelf: 'stretch'},
+  chosen: {elevation: 1},
   locked: {opacity: 0.35},
 });

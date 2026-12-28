@@ -200,7 +200,7 @@ export const UpgradeSheet: React.FC<SheetProps<'upgrade-sheet'>> = ({sheetId}) =
             accessibilityState={{disabled: busy, busy: restoring}}
             style={styles.link}>
             {restoring ? (
-              <ActivityIndicator color={colors.positive} />
+              <ActivityIndicator color={colors.accent} />
             ) : (
               <PrimaryText token="meta" weight="medium">
                 {t('pro.restore')}
@@ -235,7 +235,7 @@ export const UpgradeSheet: React.FC<SheetProps<'upgrade-sheet'>> = ({sheetId}) =
         contentContainerStyle={[gs.px16, gs.pt10, gs.pb10]}
         showsVerticalScrollIndicator={false}>
         {owned ? (
-          <View style={[gs.rounded12, gs.p14, gs.gap8, {backgroundColor: colors.containerColor}]}>
+          <View style={[gs.roundedCard, gs.p14, gs.gap8, {backgroundColor: colors.containerColor}]}>
             <PrimaryText token="barTitle" weight="semibold" accessibilityRole="header">
               {t('pro.youHave')}
             </PrimaryText>
@@ -267,7 +267,7 @@ export const UpgradeSheet: React.FC<SheetProps<'upgrade-sheet'>> = ({sheetId}) =
             style={[gs.rowCenter, gs.gap12, styles.feature]}
             accessible
             accessibilityLabel={[t(key), t(more)].join('. ')}>
-            <Icon name={icon} size={18} color={colors.positive} />
+            <Icon name={icon} size={18} color={colors.accent} />
             <PrimaryText token="body" style={gs.flex1}>
               {t(key)}
             </PrimaryText>
@@ -280,7 +280,7 @@ export const UpgradeSheet: React.FC<SheetProps<'upgrade-sheet'>> = ({sheetId}) =
             accessible
             accessibilityLabel={t('pro.loading')}
             accessibilityLiveRegion="polite">
-            <ActivityIndicator color={colors.positive} />
+            <ActivityIndicator color={colors.accent} />
           </View>
         ) : null}
         {state.phase === 'unavailable' ? (

@@ -74,6 +74,7 @@ const PrimaryTextComponent: React.FC<PrimaryTextProps> = ({
   const step = token ? TYPE[token] : undefined;
   const fontSize = step ? step.fontSize : (size ?? UNTOKENED_SIZE);
   const lineHeight = step?.lineHeight;
+  const letterSpacing = step?.letterSpacing;
   const resolvedWeight = weight ?? step?.weight ?? UNTOKENED_WEIGHT;
   const face = FONTS[resolvedWeight];
   const titleCap = token && isTitleToken(token) ? TITLE_FONT_CAP : undefined;
@@ -108,13 +109,14 @@ const PrimaryTextComponent: React.FC<PrimaryTextProps> = ({
     () => ({
       fontSize,
       lineHeight,
+      letterSpacing,
       fontFamily: face,
       fontVariant: variant === 'number' ? NUMBER_FONT_VARIANT : undefined,
       includeFontPadding: false,
       color: color ?? colors.primaryText,
       flexShrink: numberOfLines ? 1 : undefined,
     }),
-    [fontSize, lineHeight, face, variant, color, colors.primaryText, numberOfLines],
+    [fontSize, lineHeight, letterSpacing, face, variant, color, colors.primaryText, numberOfLines],
   );
 
   return (

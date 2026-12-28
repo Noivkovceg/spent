@@ -15,7 +15,7 @@ type Mode = 'light' | 'dark';
 const appPalette = (mode: Mode): Record<string, string> => {
   const source = fs.readFileSync(fromRoot('src', 'ui', 'context', 'ThemeContext.tsx'), 'utf8');
   const name = mode === 'light' ? 'LightColors' : 'DarkColors';
-  const body = new RegExp(`const ${name}: ThemeColors = \\{([\\s\\S]*?)\\n\\};`).exec(source)?.[1];
+  const body = new RegExp(`const ${name}: BaseColors = \\{([\\s\\S]*?)\\n\\};`).exec(source)?.[1];
   if (!body) {
     throw new Error(`${name} not found in ThemeContext.tsx`);
   }

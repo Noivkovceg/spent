@@ -79,7 +79,7 @@ export const MonthCalendarHeatmap: React.FC<MonthCalendarHeatmapProps> = ({
         // VoiceOver read a bare "5" with no role (2.7.1 iOS pass): the date, and the day's spend when there is one.
         label: hasTransactions ? t('common.fieldValue', {field: date, value: formatSpend(total).text}) : date,
         background: heatOf(colors, shaded ? levelOfDay(total) : 0),
-        border: hasTransactions ? colors.positive : colors.secondaryContainerColor,
+        border: hasTransactions ? colors.accent : colors.secondaryContainerColor,
       };
     });
     // `t` is also the language signal for formatDisplayDate's month names.
@@ -97,7 +97,7 @@ export const MonthCalendarHeatmap: React.FC<MonthCalendarHeatmapProps> = ({
 
   return (
     <>
-      <View style={[gs.mt15, styles.grid]}>
+      <View style={styles.grid}>
         <View style={styles.week}>
           {dayNames.map((day, index) => (
             <View key={`${day}-${index}`} style={[gs.center, styles.cell, styles.header]}>
@@ -147,7 +147,7 @@ export const MonthCalendarHeatmap: React.FC<MonthCalendarHeatmapProps> = ({
                   <PrimaryText
                     token="meta"
                     weight={cell.hasTransactions ? 'semibold' : 'regular'}
-                    color={cell.lightInk ? colors.onPositiveFill : colors.primaryText}
+                    color={cell.lightInk ? colors.onAccent : colors.primaryText}
                     // I-453 (REP-049): at the largest text a full-size "10" spilt out of its seventh of
                     // the row and a "5" lost its foot. It grows as the weekday names do; the day's date
                     // and spend are spoken in full and its list is a tap away at any size.

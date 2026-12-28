@@ -1,4 +1,4 @@
-import {isCalendarDay, shiftIsoDay} from '../../../src/domain/dates';
+import {isCalendarDay, momentOn, shiftIsoDay} from '../../../src/domain/dates';
 
 describe('shiftIsoDay and isCalendarDay (3.0)', () => {
   it('moves by calendar days across months, years and leap days', () => {
@@ -13,4 +13,10 @@ describe('shiftIsoDay and isCalendarDay (3.0)', () => {
     expect(isCalendarDay('2026-11-31')).toBe(false);
     expect(isCalendarDay('2026-11')).toBe(false);
   });
+});
+
+it('puts a time of day on another date, and leaves both it was given alone', () => {
+  const clock = new Date(2026, 0, 31, 23, 45, 10);
+  expect(momentOn(new Date(2026, 1, 3), clock)).toEqual(new Date(2026, 1, 3, 23, 45, 10));
+  expect(clock).toEqual(new Date(2026, 0, 31, 23, 45, 10));
 });

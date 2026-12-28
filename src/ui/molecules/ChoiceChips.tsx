@@ -30,11 +30,11 @@ export const ChoiceChips = <K extends string | number | null>({choices, value, o
             style={[
               gs.py8,
               gs.px14,
-              gs.rounded12,
+              gs.roundedFull,
               styles.chip,
-              {backgroundColor: selected ? colors.primaryText : colors.controlFill},
+              {backgroundColor: selected ? colors.accent : colors.controlFill},
             ]}>
-            <PrimaryText token="meta" weight="semibold" color={selected ? colors.onInk : colors.secondaryText}>
+            <PrimaryText token="meta" weight="semibold" color={selected ? colors.onAccent : colors.secondaryText}>
               {choice.label}
             </PrimaryText>
           </TouchableOpacity>

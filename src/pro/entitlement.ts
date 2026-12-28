@@ -1,3 +1,4 @@
+import {EXTRAS_FOR_EVERYONE} from './everyone';
 import {productKind, productPeriod} from './products';
 import type {Entitlement, EntitlementState, StoreAnswer, StoreRecord, StoreStatus} from './schema';
 
@@ -36,6 +37,9 @@ const PRO_STATES: readonly EntitlementState[] = ['trial', 'subscribed', 'grace']
  * Screens ask through hooks from plan P6.
  */
 export const isPro = (state: EntitlementState): boolean => PRO_STATES.includes(state);
+
+/** Whether the features zero sells as Pro are on: here for everyone (EXTRAS_FOR_EVERYONE). */
+export const hasExtras = (state: EntitlementState): boolean => EXTRAS_FOR_EVERYONE || isPro(state);
 
 const SUBSCRIPTION_STATE: Readonly<Record<StoreStatus, EntitlementState>> = {
   active: 'subscribed',

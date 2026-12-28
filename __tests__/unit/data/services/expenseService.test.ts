@@ -63,6 +63,8 @@ it('month, day and category reads return plain rows with exactly the ExpenseWith
     recurringId: null,
     // Paid from the default account (schema v5), for the row's "Category · Account" line.
     accountId: defaultAccountId('u1'),
+    // No timer ran when it was paid.
+    timeEntryId: null,
   };
   for (const rows of [
     await services.getAllExpensesByMonth('u1', periodFor('2026-10')),

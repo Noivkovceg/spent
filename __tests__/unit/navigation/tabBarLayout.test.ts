@@ -1,24 +1,20 @@
 /**
- * Found on the iPhone 16 (2.7.1 iOS pass): the tab buttons were 37 pt tall —
- * the bar subtracted 20 pt on iOS only. The content area must hold a 44 pt
- * target on both platforms, with the home indicator / nav bar below it.
+ * The floating tab bar's place (the design's capsule): each tab is a target of at least 48, the bar
+ * stands clear of the gesture line, and what a screen leaves free under its list is all the bar covers.
  */
-import {tabBarLayout} from '../../../src/navigation/tabBarLayout';
+import {TAB_BAR_HEIGHT, tabBarBottom, tabBarSpace, undoBarBottom} from '../../../src/navigation/tabBarLayout';
 
-const content = (l: {height: number; paddingTop: number; paddingBottom: number}) =>
-  l.height - l.paddingTop - l.paddingBottom;
-
-it.each([
-  ['ios', 34],
-  ['ios', 0],
-  ['android', 0],
-  ['android', 24],
-] as const)('%s with a %d pt bottom inset leaves at least 44 pt for the tabs', (os, inset) => {
-  const layout = tabBarLayout(inset, os);
-  expect(content(layout)).toBeGreaterThanOrEqual(44);
-  expect(layout.paddingBottom).toBeGreaterThanOrEqual(inset);
+it('is tall enough to touch', () => {
+  expect(TAB_BAR_HEIGHT).toBeGreaterThanOrEqual(48);
 });
 
-it('keeps the Android bar as it was', () => {
-  expect(tabBarLayout(0, 'android')).toEqual({height: 73, paddingTop: 8, paddingBottom: 8});
+it.each([0, 24, 34])('over a %d inset the bar stands above it, and a screen leaves room for all of it', inset => {
+  expect(tabBarBottom(inset)).toBeGreaterThan(inset);
+  expect(tabBarSpace(inset)).toBe(tabBarBottom(inset) + TAB_BAR_HEIGHT);
+});
+
+it('the undo strip sits above the bar where there is one, and above the safe area where there is none', () => {
+  expect(undoBarBottom(24, true)).toBeGreaterThan(tabBarSpace(24));
+  expect(undoBarBottom(24, false)).toBeGreaterThan(24);
+  expect(undoBarBottom(24, false)).toBeLessThan(tabBarSpace(24));
 });

@@ -25,8 +25,12 @@ export const SPACE = {xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32} as const;
  */
 export const TABS_GAP = SPACE.sm;
 
-/** Corner radii: buttons, fields, rows, cards, tiles `md`; chips `full`. */
-export const RADIUS = {sm: 8, md: 12, full: 9999} as const;
+/**
+ * Corner radii (the design): fields and things inside a card `md`; a card or a row standing alone
+ * `card`; the screen's one deep card `hero`; what floats (dialog, undo) `pop`; a bottom sheet `sheet`;
+ * buttons, chips, tabs and segments `full`.
+ */
+export const RADIUS = {sm: 10, md: 14, pop: 20, card: 22, hero: 28, sheet: 36, full: 9999} as const;
 
 export const gs = StyleSheet.create({
   // LAYOUT - Flex
@@ -164,17 +168,17 @@ export const gs = StyleSheet.create({
   textLeft: {textAlign: 'left'},
   textRight: {textAlign: 'right'},
 
-  fontRegular: {fontFamily: 'GoogleSansCode-Regular'},
-  fontMedium: {fontFamily: 'GoogleSansCode-Medium'},
-  fontSemiBold: {fontFamily: 'GoogleSansCode-SemiBold'},
-  fontBold: {fontFamily: 'GoogleSansCode-Bold'},
-  fontLight: {fontFamily: 'GoogleSansCode-Light'},
+  fontRegular: {fontFamily: 'Inter-Regular'},
+  fontMedium: {fontFamily: 'Inter-Medium'},
+  fontSemiBold: {fontFamily: 'Inter-SemiBold'},
+  fontBold: {fontFamily: 'Inter-Bold'},
+  fontLight: {fontFamily: 'Inter-Regular'},
 
-  numRegular: {fontFamily: 'GoogleSansCode-Regular'},
-  numMedium: {fontFamily: 'GoogleSansCode-Medium'},
-  numSemiBold: {fontFamily: 'GoogleSansCode-SemiBold'},
-  numBold: {fontFamily: 'GoogleSansCode-Bold'},
-  numLight: {fontFamily: 'GoogleSansCode-Light'},
+  numRegular: {fontFamily: 'Inter-Regular'},
+  numMedium: {fontFamily: 'Inter-Medium'},
+  numSemiBold: {fontFamily: 'Inter-SemiBold'},
+  numBold: {fontFamily: 'Inter-Bold'},
+  numLight: {fontFamily: 'Inter-Regular'},
 
   // BORDER RADIUS
 
@@ -185,6 +189,10 @@ export const gs = StyleSheet.create({
   rounded8: {borderRadius: 8},
   rounded10: {borderRadius: 10},
   rounded12: {borderRadius: 12},
+  roundedCard: {borderRadius: 22},
+  roundedHero: {borderRadius: 28},
+  roundedPop: {borderRadius: 20},
+  rounded14: {borderRadius: 14},
   rounded15: {borderRadius: 15},
   rounded16: {borderRadius: 16},
   rounded18: {borderRadius: 18},
@@ -192,6 +200,7 @@ export const gs = StyleSheet.create({
   roundedFull: {borderRadius: 9999},
 
   roundedTop15: {borderTopLeftRadius: 15, borderTopRightRadius: 15},
+  roundedTopSheet: {borderTopLeftRadius: 36, borderTopRightRadius: 36},
   roundedTop24: {borderTopLeftRadius: 24, borderTopRightRadius: 24},
 
   // BORDER WIDTH

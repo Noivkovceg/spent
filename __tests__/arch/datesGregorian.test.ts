@@ -9,7 +9,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import {fromRoot} from '../harness/paths';
+import {fromRoot, relativeTo} from '../harness/paths';
 
 const walk = (dir: string): string[] =>
   fs.readdirSync(dir, {withFileTypes: true}).flatMap(entry => {
@@ -22,11 +22,11 @@ const DATE_FORMATTING = /\bDateTimeFormat\b|toLocaleDateString|toLocaleTimeStrin
 const TO_LOCALE_STRING = /\.toLocaleString\(/;
 
 const sources = [...walk(fromRoot('src')), fromRoot('App.tsx')].filter(file => fs.existsSync(file));
-const rel = (file: string): string => path.relative(fromRoot(), file);
+const rel = (file: string): string => relativeTo(file);
 
 it('only src/platform/dateFormat.ts formats a date with Intl', () => {
   const offenders = sources
-    .filter(file => rel(file) !== path.join('src', 'platform', 'dateFormat.ts'))
+    .filter(file => rel(file) !== 'src/platform/dateFormat.ts')
     .filter(file => DATE_FORMATTING.test(fs.readFileSync(file, 'utf8')))
     .map(rel);
   expect(offenders).toEqual([]);
@@ -34,7 +34,7 @@ it('only src/platform/dateFormat.ts formats a date with Intl', () => {
 
 it('toLocaleString is used only for amounts (src/platform/numberFormat.ts)', () => {
   const offenders = sources
-    .filter(file => rel(file) !== path.join('src', 'platform', 'numberFormat.ts'))
+    .filter(file => rel(file) !== 'src/platform/numberFormat.ts')
     .filter(file => TO_LOCALE_STRING.test(fs.readFileSync(file, 'utf8')))
     .map(rel);
   expect(offenders).toEqual([]);

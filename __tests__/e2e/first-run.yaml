@@ -53,4 +53,4 @@ appId: ${APP_ID}
 - scrollUntilVisible:
     element: 'Export data'
 - tapOn: 'Export data'
-- assertVisible: 'Saved to Downloads as zero_v6_.*' # BK4: Android names the file it saved
+- assertVisible: 'Saved to Downloads as spent_v7_.*' # BK4: Android names the file it saved

@@ -666,9 +666,9 @@ describe('design audit Phase 5 (accounts)', () => {
       .map(button => button.props['accessibilityLabel'] as string); // every pill carries its label
     expect(names).toEqual(['debtsTab.settleUp', 'Move']);
     expect(within(top).getByRole('button', {name: 'debtsTab.settleUp'})).toHaveStyle({
-      backgroundColor: colors.primaryText,
+      backgroundColor: colors.accent,
     });
-    expect(within(top).getByRole('button', {name: 'Move'})).not.toHaveStyle({backgroundColor: colors.primaryText});
+    expect(within(top).getByRole('button', {name: 'Move'})).not.toHaveStyle({backgroundColor: colors.accent});
   });
 
   it('a repayment that was due and not paid reads as Debts says it: when it was due, and Needs you', async () => {

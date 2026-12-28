@@ -35,7 +35,7 @@ const DataErrorBannerView: React.FC<DataErrorBannerProps> = ({domains, failed = 
         gs.px14,
         gs.py10,
         gs.mt10,
-        gs.rounded12,
+        gs.roundedCard,
         gs.border1,
         {backgroundColor: colors.containerColor, borderColor: colors.attention},
       ]}>

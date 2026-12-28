@@ -1,25 +1,19 @@
-// Room for the icon and its one-line label, never under the 44 pt target. iOS
-// stays close to the system's 49 pt bar; Android keeps its original 57.
-const TAB_CONTENT_HEIGHT = {ios: 48, android: 57} as const;
-const PADDING_TOP = 8;
+/** The floating tab bar, as the design draws it on a phone: a capsule standing off the edges. */
+export const TAB_BAR_HEIGHT = 64;
+/** The gap between the bar and the screen's sides. */
+export const TAB_BAR_SIDE = 16;
+/** The gap under it, on top of the safe area (the gesture line or the navigation buttons). */
+const GAP_UNDER = 10;
 
-/**
- * The bottom tab bar's height and padding for a given bottom inset. iOS used
- * to subtract 20 pt, which left 37 pt tab buttons on an iPhone 16 (2.7.1 iOS
- * pass).
- */
-export const tabBarLayout = (
-  bottomInset: number,
-  os: 'ios' | 'android',
-): {height: number; paddingTop: number; paddingBottom: number} => {
-  // Android keeps 8 pt under the icons even with no inset (3-button nav).
-  const paddingBottom = os === 'ios' ? bottomInset : Math.max(bottomInset, 8);
-  return {height: TAB_CONTENT_HEIGHT[os] + PADDING_TOP + paddingBottom, paddingTop: PADDING_TOP, paddingBottom};
-};
+/** How far the bar stands from the screen's bottom edge. */
+export const tabBarBottom = (bottomInset: number): number => bottomInset + GAP_UNDER;
+
+/** All the bar covers at the bottom of a tab screen: itself, its gap and the safe area. */
+export const tabBarSpace = (bottomInset: number): number => tabBarBottom(bottomInset) + TAB_BAR_HEIGHT;
 
 /**
  * Where the undo strip sits from the screen's bottom edge (R2, R5): just above the tab bar on a
  * tab screen, and just above the home indicator on a screen without one (an edit or detail screen).
  */
-export const undoBarBottom = (bottomInset: number, os: 'ios' | 'android', tabBarShown: boolean): number =>
-  tabBarShown ? tabBarLayout(bottomInset, os).height + 8 : bottomInset + 16;
+export const undoBarBottom = (bottomInset: number, tabBarShown: boolean): number =>
+  tabBarShown ? tabBarSpace(bottomInset) + 8 : bottomInset + 16;

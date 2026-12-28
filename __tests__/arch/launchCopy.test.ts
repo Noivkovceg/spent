@@ -66,7 +66,7 @@ describe('G-08 and owner decision 11: what stays free', () => {
   // Ruling 4: people who used zero before 3.0 also read a thank-you line. It names no price.
   it('the thank-you line for people who used zero before Pro names no price', () => {
     const line = text('pro.launchThanks');
-    expect(line).toBe('Thank you for using zero before Pro.');
+    expect(line).toBe('Thank you for using Spent before Pro.');
     expect(line).not.toMatch(/\{\{|%|\d/);
   });
 
@@ -86,7 +86,7 @@ describe('E-04 and owner decision 9: What’s new tells a 2.8 user what moved', 
 describe('E-05 and owner decision 7: the free Debts tab names no tier', () => {
   it.each(['debtsTab.noNetWorth', 'debtsTab.noNetWorthShort'])('%s', key => {
     expect(text(key)).not.toMatch(/\bfree\b|\bpro\b/i);
-    expect(text(key)).toMatch(/zero shows no net worth here/);
+    expect(text(key)).toMatch(/Spent shows no net worth here/);
   });
 });
 
@@ -96,7 +96,7 @@ describe('the documents agent’s wording faults', () => {
     expect(text('validation.descriptionRequired')).toBe('Enter a description.');
   });
   it('N-58: the repeat shortcut says "entry", not "expense"', () => {
-    expect(text('intents.repeatLastDescription')).toBe('Adds your last entry once more, without opening zero.');
+    expect(text('intents.repeatLastDescription')).toBe('Adds your last entry once more, without opening Spent.');
   });
   it('B-02: Android names a purchase Play no longer returns without calling it a refund', () => {
     expect(text('pro.statusNotFound')).toBe('Not found on this Google account. Tap Restore purchases.');
@@ -128,7 +128,7 @@ describe('strings the site page and the tester script quote (change them only wi
   ])('%s', (key, expected) => {
     expect(text(key)).toBe(expected);
   });
-  it.each(['diagnostics.email', 'recurring.title', 'accounts.add', 'autoBackup.turnOn'])('%s exists', key => {
+  it.each(['diagnostics.report', 'recurring.title', 'accounts.add', 'autoBackup.turnOn'])('%s exists', key => {
     expect(text(key)).not.toBe('');
   });
 });

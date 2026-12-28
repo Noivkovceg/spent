@@ -14,6 +14,7 @@ import * as errorLog from '../../../../../src/platform/errorLog';
 import type {ExportDraft} from '../../../../../src/data/backup/export/format';
 import {exportCsv, exportJson, type ExportDeps} from '../../../../../src/data/backup/export/exportFiles';
 import type {CsvView} from '../../../../../src/data/backup/export/csv';
+import {NO_PLAN_ROWS} from '../../../../harness/noPlanRows';
 
 const writeFile = jest.mocked(RNFS.writeFile);
 const unlink = jest.mocked(RNFS.unlink);
@@ -31,6 +32,9 @@ const sample: ExportDraft = {
   transfers: [],
   checkpoints: [],
   recurring: [],
+  tasks: [],
+  timeEntries: [],
+  ...NO_PLAN_ROWS,
 };
 
 const makeDeps = (
@@ -100,7 +104,7 @@ describe('exportCsv', () => {
     await expect(exportCsv(deps, FREE_FILE)).resolves.toBe('saved');
     expect(writeFile).toHaveBeenCalledTimes(1);
     expect(writeFile).toHaveBeenCalledWith(
-      expect.stringMatching(/^\/tmp\/downloads\/zero_expenses_\d{14}\.csv$/),
+      expect.stringMatching(/^\/tmp\/downloads\/spent_expenses_\d{14}\.csv$/),
       expect.stringContaining('Petrol'),
       'utf8',
     );
@@ -111,7 +115,7 @@ describe('exportCsv', () => {
     onAndroid();
     const deps = makeDeps(sample);
     await exportCsv(deps, FREE_FILE);
-    expect(deps.savedAs).toEqual([expect.stringMatching(/^zero_expenses_\d{14}\.csv$/)]);
+    expect(deps.savedAs).toEqual([expect.stringMatching(/^spent_expenses_\d{14}\.csv$/)]);
   });
 
   it('on iOS the success names no file: the share sheet chose where it went', async () => {
@@ -204,7 +208,7 @@ describe('exportJson', () => {
     expect(deps.calls).toEqual([true]);
     expect(share).toHaveBeenCalledTimes(1);
     const path = writeFile.mock.calls[0]?.[0];
-    expect(path).toMatch(/^\/tmp\/temporary\/zero_v6_\d{14}\.json$/); // single slash despite the trailing-slash constant
+    expect(path).toMatch(/^\/tmp\/temporary\/spent_v8_\d{14}\.json$/); // single slash despite the trailing-slash constant
     expect(share).toHaveBeenCalledWith({url: `file://${path}`, title: 'Export Zero Data'});
     expect(unlink).toHaveBeenCalledWith(path);
   });

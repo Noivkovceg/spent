@@ -46,7 +46,7 @@ interface SwipeableRowProps {
   accessibilityLabel?: string;
   children: React.ReactNode;
   colors: {
-    positive: string;
+    accent: string;
     danger: string;
     lightAccent: string;
   };
@@ -305,7 +305,7 @@ export const SwipeableRow: React.FC<SwipeableRowProps> = memo(
                   <SwipeAction
                     progress={progress}
                     iconName={editIcon}
-                    iconColor={colors.positive}
+                    iconColor={colors.accent}
                     backgroundColor={colors.lightAccent}
                     side="left"
                     armed={actionsArmed}

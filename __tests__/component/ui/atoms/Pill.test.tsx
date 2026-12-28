@@ -35,7 +35,7 @@ it('is at least 36 drawn, grows with its text, and reaches 48 with a slop up and
   expect(slop.right).toBeUndefined();
 });
 
-it('primary is an ink fill with its label on ink; quiet is the control fill', async () => {
+it('primary is an accent fill with its label on it; quiet is the control fill', async () => {
   const colors = await themeColors();
   await renderWithTheme(
     <>
@@ -43,10 +43,8 @@ it('primary is an ink fill with its label on ink; quiet is the control fill', as
       <Pill label="Move" tone="quiet" onPress={jest.fn()} />
     </>,
   );
-  expect(flat(screen.getByRole('button', {name: 'Check balance'}).props['style']).backgroundColor).toBe(
-    colors.primaryText,
-  );
-  expect(screen.getByText('Check balance')).toHaveStyle({color: colors.onInk});
+  expect(flat(screen.getByRole('button', {name: 'Check balance'}).props['style']).backgroundColor).toBe(colors.accent);
+  expect(screen.getByText('Check balance')).toHaveStyle({color: colors.onAccent});
   expect(flat(screen.getByRole('button', {name: 'Move'}).props['style']).backgroundColor).toBe(colors.controlFill);
   expect(screen.getByText('Move')).toHaveStyle({color: colors.primaryText});
 });

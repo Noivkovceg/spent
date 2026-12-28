@@ -10,6 +10,7 @@ import com.facebook.react.internal.featureflags.ReactNativeFeatureFlags
 import com.facebook.react.internal.featureflags.ReactNativeFeatureFlagsOverrides_RNOSS_Stable_Android
 import com.facebook.react.internal.featureflags.ReactNativeFeatureFlagsProvider
 import com.anotherwhy.zero.bridge.ZeroBridgePackage
+import com.anotherwhy.zero.timer.TimerWidgetProvider
 import com.anotherwhy.zero.widget.ZeroWidgetProvider
 
 class MainApplication : Application(), ReactApplication {
@@ -41,6 +42,8 @@ class MainApplication : Application(), ReactApplication {
     // Any start of the app re-arms it, so the date rolls over on time
     // (audit 2026-11-08 §6.4). Cheap: nothing happens without a placed widget.
     ZeroWidgetProvider.rearmMidnight(this)
+    // The timer's clock counts from when the phone started: a restart needs it drawn again.
+    TimerWidgetProvider.updateAll(this)
   }
 }
 

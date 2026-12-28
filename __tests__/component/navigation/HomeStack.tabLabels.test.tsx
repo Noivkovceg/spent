@@ -24,6 +24,11 @@ jest.mock('../../../src/navigation/ProStack', () => {
 });
 // Every real screen is blank here: this suite is about which routes exist.
 jest.mock('../../../src/features/spending/screens/HomeScreen', () => ({HomeScreen: () => null}));
+jest.mock('../../../src/features/time/screens/TodayScreen', () => ({TodayScreen: () => null}));
+jest.mock('../../../src/features/time/screens/TimeReportBody', () => ({TimeReportBody: () => null}));
+jest.mock('../../../src/features/time/screens/TimeEntryScreen', () => ({TimeEntryScreen: () => null}));
+jest.mock('../../../src/features/time/screens/TaskScreen', () => ({TaskScreen: () => null}));
+jest.mock('../../../src/features/money/screens/DebtsScreen', () => ({DebtsScreen: () => null}));
 jest.mock('../../../src/features/reports/screens/ReportsScreen', () => ({ReportsScreen: () => null}));
 jest.mock('../../../src/features/money/screens/MoneyScreen', () => ({MoneyScreen: () => null}));
 jest.mock('../../../src/features/categories/screens/CategoryScreen', () => ({CategoryScreen: () => null}));
@@ -54,22 +59,22 @@ jest.mock('../../../src/features/spending/screens/CategoryTransactionScreen', ()
 }));
 jest.mock('../../../src/features/money/screens/UpdateDebtorScreen', () => ({UpdateDebtorScreen: () => null}));
 
-const TABS = ['tabs.home', 'tabs.reports', 'tabs.categories'] as const;
+const TABS = ['tabs.today', 'tabs.money', 'tabs.stats'] as const;
 
-it.each(TABS)('the %s label is micro (11 / 14, medium) on one line, capped at 1.5x', async label => {
+it.each(TABS)('the %s label is micro (11 / 14) on one line, capped at 1.5x', async label => {
   await renderWithTheme(
     <NavigationContainer>
       <HomeStack />
     </NavigationContainer>,
   );
-  // The tab bar draws each icon twice (active and inactive, cross-faded): both are checked.
   const texts = screen.getAllByText(label);
   expect(texts.length).toBeGreaterThan(0);
   for (const text of texts) {
     expect(StyleSheet.flatten(text.props['style'])).toMatchObject({
       fontSize: 11,
       lineHeight: 14,
-      fontFamily: 'GoogleSansCode-Medium',
+      // The open tab's word is a step heavier; Today is open at start.
+      fontFamily: label === 'tabs.today' ? 'Inter-SemiBold' : 'Inter-Medium',
       textAlign: 'center',
     });
     expect(text.props['numberOfLines']).toBe(1);
@@ -77,5 +82,5 @@ it.each(TABS)('the %s label is micro (11 / 14, medium) on one line, capped at 1.
     expect(text.props['adjustsFontSizeToFit']).toBe(true);
   }
   // Still named for a screen reader by the tab, not by the drawn label.
-  expect(screen.getByRole('button', {name: label})).toBeTruthy();
+  expect(screen.getByRole('tab', {name: label})).toBeTruthy();
 });

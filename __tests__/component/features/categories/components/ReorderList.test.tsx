@@ -37,7 +37,7 @@ it('C3 draws each category on the Row’s one tile', async () => {
   );
   const tiles = screen.getAllByTestId('row-tile').map(tile => StyleSheet.flatten(tile.props['style']));
   expect(tiles).toHaveLength(2);
-  expect(tiles[0]).toMatchObject({width: 36, height: 36, borderRadius: 10, backgroundColor: 'rgba(61, 153, 96, 0.12)'});
+  expect(tiles[0]).toMatchObject({width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(61, 153, 96, 0.12)'});
   expect(tiles[1]?.backgroundColor).toMatch(/^rgba\(/);
 });
 

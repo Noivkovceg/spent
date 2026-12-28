@@ -47,6 +47,7 @@ it('knows a Pro route by name', () => {
 
 it('names the P8 to P12 screens, and no screen a free user already has', () => {
   expect(PRO_ROUTES).toEqual([
+    'MoneyScreen',
     'AccountScreen',
     'AccountFormScreen',
     'TransferScreen',
@@ -61,7 +62,7 @@ it('names the P8 to P12 screens, and no screen a free user already has', () => {
     'TrendsScreen',
   ]);
   // The forms a free user opens (add expense, money in, refund) stay out: they only grow an account row.
-  for (const free of ['AddTransactionsScreen', 'AddIncomeScreen', 'RefundScreen', 'MoneyScreen']) {
+  for (const free of ['AddTransactionsScreen', 'AddIncomeScreen', 'RefundScreen', 'HomeScreen']) {
     expect(isProRoute(free)).toBe(false);
   }
 });

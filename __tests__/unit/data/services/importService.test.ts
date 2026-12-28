@@ -20,6 +20,7 @@ import type {ExportData} from '../../../../src/data/backup/export/format';
 import {database} from '../../../../src/data/database/database';
 import {importAllData} from '../../../../src/data/services/importService';
 import * as planner from '../../../../src/data/backup/import/planner';
+import {NO_PLAN_ROWS} from '../../../harness/noPlanRows';
 
 const backup = (overrides: Partial<ExportData> = {}): ExportData => ({
   users: [{username: 'Ada', email: ''}],
@@ -45,6 +46,9 @@ const backup = (overrides: Partial<ExportData> = {}): ExportData => ({
   transfers: [],
   checkpoints: [],
   recurring: [],
+  tasks: [],
+  timeEntries: [],
+  ...NO_PLAN_ROWS,
   ...overrides,
 });
 
@@ -186,6 +190,7 @@ describe('importAllData', () => {
           categoryName: 'No such category',
           recurringRef: null,
           settlementRef: null,
+          timeEntryRef: null,
           date: '2026-08-04',
           accountName: 'Cash',
           createdAt: 0,

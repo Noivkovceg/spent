@@ -3,7 +3,9 @@ import {ScrollView, StyleSheet, TouchableOpacity, View} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import {AppBar} from '../../../../ui/molecules/AppBar';
 import {PeriodTitle} from '../../../../ui/molecules/PeriodTitle';
-import {SummaryFigure} from '../../../../ui/molecules/SummaryFigure';
+import {PrimaryText} from '../../../../ui/atoms/PrimaryText';
+import {Icon} from '../../../../ui/atoms/Icons';
+import {HeroCard} from '../../../../ui/molecules/HeroCard';
 import {IconButton} from '../../../../ui/atoms/IconButton';
 import {MonthCalendarHeatmap} from '../../components/MonthCalendarHeatmap';
 import {CategoryDonut} from '../../components/CategoryDonut';
@@ -13,14 +15,12 @@ import {usePeriodArticulation} from '../../../../ui/hooks/usePeriodArticulation'
 import {lastDayOf} from '../../../../domain/period';
 import {useMonthPdf} from '../../hooks/useMonthPdf';
 import {PrimaryView} from '../../../../ui/atoms/PrimaryView';
-import {PrimaryText} from '../../../../ui/atoms/PrimaryText';
 import {EmptyState} from '../../../../ui/atoms/EmptyState';
 import {useFormatAmount} from '../../../../ui/hooks/useFormatAmount';
 import {useFormatSpend} from '../../../../ui/hooks/useFormatSpend';
 import {amountPerDay} from '../../../../domain/money';
 import {getCurrencyDecimals} from '../../../../platform/currencyLocale';
 import {SheetManager} from 'react-native-actions-sheet';
-import {Icon} from '../../../../ui/atoms/Icons';
 import {SectionHeader} from '../../../../ui/molecules/SectionHeader';
 import {BudgetMeter} from '../../../../ui/molecules/BudgetMeter';
 import {gs, SPACE, TABS_GAP} from '../../../../ui/globalStyles';
@@ -28,6 +28,7 @@ import {ProSlot} from '../../../../ui/atoms/ProSlot';
 import {SegmentedControl} from '../../../../ui/molecules/SegmentedControl';
 import {useProFeature} from '../../../../ui/hooks/useProFeature';
 import {navigate} from '../../../../platform/navigationUtils';
+import {useBottomBarSpace} from '../../../../ui/context/BottomBarContext';
 import {useBudgetScopes} from '../../../../ui/hooks/useBudgetScopes';
 import {DataErrorBanner} from '../../../../ui/atoms/DataErrorBanner';
 import {useDataError} from '../../../../ui/hooks/useDataError';
@@ -50,9 +51,14 @@ interface ReportsScreenProps {
    * ProStack may import (law L8), so HomeStack hands it over, and only with Pro.
    */
   trendsBody?: React.ComponentType<{renderHeader: (share: ReactNode) => ReactNode}>;
+  /** Where the time went: the time feature's own body, handed over because no feature imports another. */
+  timeBody: React.ComponentType<{renderHeader: (share: ReactNode) => ReactNode}>;
 }
 
-export const ReportsScreen: React.FC<ReportsScreenProps> = ({trendsBody: Trends}) => {
+/** The bodies of this one screen, under one bar. */
+type ReportView = 'money' | 'time' | 'trends';
+
+export const ReportsScreen: React.FC<ReportsScreenProps> = ({trendsBody: Trends, timeBody: Time}) => {
   // A failed load is not "no insights yet": the banner says so.
   const dataError = useDataError(REPORTS_DOMAINS);
   const {colors, month, totals, budget, chart, currency} = useReports();
@@ -68,13 +74,14 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({trendsBody: Trends}
     budget: budget.status ?? null,
   });
   const {t} = useTranslation();
+  const barSpace = useBottomBarSpace();
   const formatAmount = useFormatAmount();
   // A month whose refunds outweigh its spending reads as money back, as Home's days do (F60, C18).
   const formatSpend = useFormatSpend();
-  // Month and Trends are two bodies of this one screen under one bar (RP7); Trends only with Pro.
+  // Money, Time and Trends are bodies of this one screen under one bar (RP7).
   const trendsOn = useProFeature('trends') && Trends !== undefined;
-  const [view, setView] = useState<'month' | 'trends'>('month');
-  const showing = trendsOn && view === 'trends' ? 'trends' : 'month';
+  const [view, setView] = useState<ReportView>('money');
+  const showing = view === 'trends' && !trendsOn ? 'money' : view;
   // One figure for the headline and the money-in card (RP1): with Pro both read the month's whole sum.
   const spent = change?.spent ?? totals.spent;
   // NEW-10: the money-in card is shown, and filled, from the same read as its figures.
@@ -119,28 +126,28 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({trendsBody: Trends}
     });
   }, [month.index, month.year, month.availableYears, selectMonth, rangeOn]);
 
-  // Pinned: the bar and the Month/Trends switch, nothing else (RP2, P4-H10).
+  // Pinned: the bar and the switch, nothing else (RP2, P4-H10).
   const bar = (share: ReactNode) => (
     <>
       <AppBar variant="tab" title={t('reports.title')} actions={[share]} />
-      {trendsOn ? (
-        <SegmentedControl<'month' | 'trends'>
-          semantics="tabs"
-          options={[
-            {key: 'month', label: t('reports.tabMonth')},
-            {key: 'trends', label: t('reports.tabTrends')},
-          ]}
-          value={showing}
-          onChange={setView}
-        />
-      ) : null}
+      <SegmentedControl<ReportView>
+        semantics="tabs"
+        options={[
+          {key: 'money', label: t('reports.tabMoney')},
+          {key: 'time', label: t('reports.tabTime')},
+          ...(trendsOn ? [{key: 'trends' as const, label: t('reports.tabTrends')}] : []),
+        ]}
+        value={showing}
+        onChange={setView}
+      />
     </>
   );
 
-  if (showing === 'trends' && Trends) {
+  const Body = showing === 'trends' ? Trends : showing === 'time' ? Time : undefined;
+  if (Body) {
     return (
       <PrimaryView colors={colors} useBottomPadding={false}>
-        <Trends renderHeader={bar} />
+        <Body renderHeader={bar} />
       </PrimaryView>
     );
   }
@@ -162,7 +169,10 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({trendsBody: Trends}
   return (
     <PrimaryView colors={colors} useBottomPadding={false}>
       {bar(share)}
-      <ScrollView testID="reports-scroll" showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+      <ScrollView
+        testID="reports-scroll"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[styles.scroll, {paddingBottom: barSpace + SPACE.xl}]}>
         <DataErrorBanner domains={REPORTS_DOMAINS} />
         {/* P4-H7: the month as Home and Trends name it, at 17; it scrolls with the rest (RP2). */}
         <PeriodTitle
@@ -176,14 +186,16 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({trendsBody: Trends}
         {/* RP1, D-O: "Spent in <Month>", the figure, and the rate a day as its companion (thesis S3). */}
         {/* Owner walk 2026-12-12: the meter is the summary's slot, as on Home, so the figure, the bar and
             its today line keep Home's rhythm. The budget's own row, which edits it, follows the meter. */}
-        <SummaryFigure
+        <HeroCard
+          testID="reports-summary"
           label={t('reports.spentIn', {month: month.title.shown})}
           figure={formatSpend(spent).text}
-          companion={t('reports.perDay', {
+          note={t('reports.perDay', {
             // Divided in money units, half up at the currency's decimals (F90): a float divide printed 386.66.
             amount: formatSpend(amountPerDay(spent, month.daysSoFar, getCurrencyDecimals(currency.code))).text,
           })}
-          testID="reports-summary">
+        />
+        <View testID="reports-budget" style={[gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
           {budget.status ? (
             <>
               {/* The same meter as Home (approved A5; round two item 2): one budget, one look. */}
@@ -202,23 +214,14 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({trendsBody: Trends}
               activeOpacity={0.7}
               accessibilityRole="button"
               accessibilityLabel={t('reports.setBudget')}
-              style={[
-                gs.rowCenter,
-                gs.gap6,
-                gs.px12,
-                // 48 to touch (a 10 padding around a meta line was 38).
-                gs.minH48,
-                gs.rounded8,
-                gs.mt6,
-                {backgroundColor: colors.secondaryAccent},
-              ]}>
-              <Icon name="target" size={14} color={colors.secondaryText} />
-              <PrimaryText token="meta" color={colors.secondaryText}>
+              style={[gs.rowCenter, gs.gap8, gs.minH48]}>
+              <Icon name="target" size={18} color={colors.accent} />
+              <PrimaryText weight="medium" color={colors.accent} style={gs.flex1}>
                 {t('reports.setBudget')}
               </PrimaryText>
             </TouchableOpacity>
           )}
-        </SummaryFigure>
+        </View>
 
         {/* Pro (P11, P12): trends, a custom range and this month as a PDF. Nothing is drawn without Pro. */}
         {/* Money in: only when the month has income or refunds. Donut and heatmap stay spending. */}
@@ -238,13 +241,17 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({trendsBody: Trends}
           )
         ) : (
           <>
-            <MonthCalendarHeatmap
-              transactions={chart.rows}
-              period={month.period}
-              dayNames={chart.dayNames}
-              weekStart={chart.weekStart}
-            />
-            <View style={[gs.mt20, gs.mb20]}>
+            <SectionHeader title={t('reports.byDay')} />
+            <View style={[gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
+              <MonthCalendarHeatmap
+                transactions={chart.rows}
+                period={month.period}
+                dayNames={chart.dayNames}
+                weekStart={chart.weekStart}
+              />
+            </View>
+            <SectionHeader title={t('reports.byCategory')} />
+            <View style={[gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
               <CategoryDonut
                 transactions={chart.rows}
                 categoryBudgets={budget.byCategory}
@@ -260,5 +267,6 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({trendsBody: Trends}
 
 const styles = StyleSheet.create({
   // TABS_GAP: the content starts the one gap under the Month/Trends row, as Trends' does.
-  scroll: {paddingTop: TABS_GAP, paddingBottom: SPACE.xl},
+  scroll: {paddingTop: TABS_GAP},
+  card: {padding: SPACE.lg, marginBottom: SPACE.md},
 });

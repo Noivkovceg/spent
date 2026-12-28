@@ -123,6 +123,30 @@
             android:name="android.appwidget.provider"
             android:resource="@xml/zero_widget_info" />
       </receiver>
+      <!-- The home-screen timer (Spent). Not exported: only the system and the widget's own buttons
+           reach it. -->
+      <receiver
+        android:name=".timer.TimerWidgetProvider"
+        android:label="@string/timer_widget_name"
+        android:exported="false">
+        <intent-filter>
+            <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            <action android:name="android.intent.action.TIME_SET" />
+            <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+        </intent-filter>
+        <meta-data
+            android:name="android.appwidget.provider"
+            android:resource="@xml/spent_timer_info" />
+      </receiver>
+      <!-- Stops a timer with no name from the widget and opens the app to ask what it was. -->
+      <activity
+        android:name=".timer.TimerFinishActivity"
+        android:exported="false"
+        android:excludeFromRecents="true"
+        android:noHistory="true"
+        android:taskAffinity=""
+        android:theme="@android:style/Theme.NoDisplay" />
+
       <!-- 3.0 (P12): lets the app the user picks in the share sheet read the one PDF report
            being shared, through a one-time grant. Not exported: nothing can ask for a file. -->
       <provider

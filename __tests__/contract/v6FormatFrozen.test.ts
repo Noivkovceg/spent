@@ -5,6 +5,9 @@
  * word, and the data would be gone when the file was restored there. A change to the shape is
  * format 7, which 3.0.0 refuses with its "newer version" message.
  *
+ * Spent writes format 7: v6 and nothing taken from it, plus the lists in V7_ADDS below. So a 3.0.0
+ * file restores here whole, and 3.0.0 refuses a Spent file instead of losing the time in it.
+ *
  * Held three ways, against 3.0.0's own reader frozen in frozen/v3.0.0 (never edit it):
  * 1. the list of every field, frozen/v3.0.0/fields.json, must equal the frozen reader's and today's;
  * 2. a hand-written file carrying every field (frozen/v3.0.0/full-v6-file.json) must come through
@@ -121,6 +124,152 @@ const FROZEN_FIELDS = fieldsOf(frozenSchema as unknown as Node);
 const TODAY_FIELDS = fieldsOf(exportEnvelopeSchema as unknown as Node);
 const EVERY_PATH = sorted(FROZEN_FIELDS.map(pathOf));
 
+/** All that format 7 adds to v6: tasks, stretches of time, and the stretch an expense was paid during. */
+const V7_ADDS = [
+  'data.expenses[].timeEntry: string?',
+  'data.tasks: array=default',
+  'data.tasks[]: object',
+  'data.tasks[].ref: string',
+  'data.tasks[].title: string',
+  'data.tasks[].note: string',
+  'data.tasks[].category: object?',
+  'data.tasks[].category.name: string',
+  'data.tasks[].plannedDay: string?',
+  'data.tasks[].doneAt: number?',
+  'data.tasks[].sortOrder: number',
+  'data.tasks[].createdAt: number?',
+  'data.tasks[].updatedAt: number?',
+  'data.timeEntries: array=default',
+  'data.timeEntries[]: object',
+  'data.timeEntries[].ref: string',
+  'data.timeEntries[].task: string?',
+  'data.timeEntries[].title: string',
+  'data.timeEntries[].category: object?',
+  'data.timeEntries[].category.name: string',
+  'data.timeEntries[].startAt: number',
+  'data.timeEntries[].endAt: number|null',
+  'data.timeEntries[].createdAt: number?',
+  'data.timeEntries[].updatedAt: number?',
+];
+
+/** All that format 8 adds to 7: how a task is planned, time blocks, habits, goals and monthly reviews. */
+const stamps = (at: string): string[] => [`${at}.createdAt: number?`, `${at}.updatedAt: number?`];
+const category = (at: string): string[] => [`${at}.category: object?`, `${at}.category.name: string`];
+const V8_ADDS = [
+  'data.tasks[].startMinute: number?',
+  'data.tasks[].minutes: number?',
+  'data.tasks[].repeatEvery: number?',
+  'data.tasks[].repeatUnit: enum(day|week|month|year)?',
+  'data.tasks[].repeatDays: number?',
+  'data.tasks[].parent: string?',
+  'data.tasks[].remindMinutes: number?',
+  'data.tasks[].starred: boolean?',
+  'data.blockRules: array=default',
+  'data.blockRules[]: object',
+  'data.blockRules[].ref: string',
+  'data.blockRules[].title: string',
+  ...category('data.blockRules[]'),
+  'data.blockRules[].color: string',
+  'data.blockRules[].days: number',
+  'data.blockRules[].startMinute: number',
+  'data.blockRules[].endMinute: number',
+  'data.blockRules[].fromDay: string',
+  'data.blockRules[].untilDay: string?',
+  ...stamps('data.blockRules[]'),
+  'data.blocks: array=default',
+  'data.blocks[]: object',
+  'data.blocks[].rule: string?',
+  'data.blocks[].title: string',
+  ...category('data.blocks[]'),
+  'data.blocks[].color: string',
+  'data.blocks[].day: string',
+  'data.blocks[].startAt: number',
+  'data.blocks[].endAt: number',
+  'data.blocks[].skipped: boolean',
+  ...stamps('data.blocks[]'),
+  'data.habits: array=default',
+  'data.habits[]: object',
+  'data.habits[].ref: string',
+  'data.habits[].title: string',
+  'data.habits[].question: string',
+  'data.habits[].note: string',
+  'data.habits[].kind: enum(yesNo|number)',
+  'data.habits[].unit: string',
+  'data.habits[].target: number',
+  'data.habits[].targetKind: enum(atLeast|atMost)',
+  'data.habits[].times: number',
+  'data.habits[].perDays: number',
+  ...category('data.habits[]'),
+  'data.habits[].icon: string?',
+  'data.habits[].color: string',
+  'data.habits[].reminderMinute: number?',
+  'data.habits[].reminderDays: number',
+  'data.habits[].timerBy: enum(none|title|category)',
+  'data.habits[].timerTitle: string',
+  'data.habits[].timerMinutes: number',
+  'data.habits[].takesMinutes: number',
+  'data.habits[].archivedAt: number?',
+  'data.habits[].sortOrder: number',
+  ...stamps('data.habits[]'),
+  'data.habitEntries: array=default',
+  'data.habitEntries[]: object',
+  'data.habitEntries[].habit: string',
+  'data.habitEntries[].day: string',
+  'data.habitEntries[].state: enum(done|missed|skipped)',
+  'data.habitEntries[].value: number',
+  'data.habitEntries[].source: enum(hand|timer|import)',
+  'data.habitEntries[].note: string',
+  ...stamps('data.habitEntries[]'),
+  'data.timeGoals: array=default',
+  'data.timeGoals[]: object',
+  'data.timeGoals[].title: string',
+  ...category('data.timeGoals[]'),
+  'data.timeGoals[].kind: enum(atLeast|atMost)',
+  'data.timeGoals[].minutes: number',
+  ...stamps('data.timeGoals[]'),
+  'data.monthGoals: array=default',
+  'data.monthGoals[]: object',
+  'data.monthGoals[].month: string',
+  'data.monthGoals[].kind: enum(money|count|time|habit|words)',
+  'data.monthGoals[].direction: enum(atLeast|atMost)',
+  'data.monthGoals[].title: string',
+  ...category('data.monthGoals[]'),
+  'data.monthGoals[].habit: string?',
+  'data.monthGoals[].target: number',
+  'data.monthGoals[].baseline: number',
+  'data.monthGoals[].doneAt: number?',
+  'data.monthGoals[].sortOrder: number',
+  ...stamps('data.monthGoals[]'),
+  'data.monthReviews: array=default',
+  'data.monthReviews[]: object',
+  'data.monthReviews[].month: string',
+  'data.monthReviews[].wentWell: string',
+  'data.monthReviews[].toChange: string',
+  'data.monthReviews[].finishedAt: number?',
+  ...stamps('data.monthReviews[]'),
+];
+const ADDED = [...V7_ADDS, ...V8_ADDS];
+
+/** The lists no v6 file has. */
+const LATER_LISTS = {
+  tasks: [],
+  timeEntries: [],
+  blockRules: [],
+  blocks: [],
+  habits: [],
+  habitEntries: [],
+  timeGoals: [],
+  monthGoals: [],
+  monthReviews: [],
+};
+
+/** A v6 file as today's reader hands it on: the same, with none of what came later. */
+const asReadToday = (file: unknown): unknown => {
+  // Cast: a parsed backup file is a plain object with its lists under `data`.
+  const envelope = file as {data: Record<string, unknown>};
+  return {...envelope, data: {...envelope.data, ...LATER_LISTS}};
+};
+
 /** What 3.0.0's restore screen shows for a picked, parsed file, in its own order (useExistingUser.ts). */
 const restoreOn300 = (
   file: unknown,
@@ -143,15 +292,18 @@ describe('the v6 envelope’s fields are closed', () => {
     expect(FROZEN_FIELDS).toEqual(readJson('fields.json'));
   });
 
-  it('today’s reader knows exactly those fields, each of the same type', () => {
-    expect(TODAY_FIELDS).toEqual(readJson('fields.json'));
+  it('today’s reader knows every one of those fields, each of the same type, and besides them only what v7 and v8 add', () => {
+    expect(TODAY_FIELDS.filter(line => !ADDED.includes(line))).toEqual(readJson('fields.json'));
+    expect(sorted(TODAY_FIELDS.filter(line => !FROZEN_FIELDS.includes(line)))).toEqual(sorted(ADDED));
   });
 
-  it('today’s app still writes and accepts version 6, and nothing higher', () => {
-    expect(CURRENT_EXPORT_VERSION).toBe(6);
+  it('today’s app writes version 8 and accepts 6 to 8, and nothing higher', () => {
+    expect(CURRENT_EXPORT_VERSION).toBe(8);
     expect(VERSION_300).toBe(6);
     expect(isEnvelopeTooNew(6)).toBe(false);
-    expect(isEnvelopeTooNew(7)).toBe(true);
+    expect(isEnvelopeTooNew(7)).toBe(false);
+    expect(isEnvelopeTooNew(8)).toBe(false);
+    expect(isEnvelopeTooNew(9)).toBe(true);
   });
 
   it('the values the frozen reader pins are today’s: a bound changed in src/domain is a format change too', () => {
@@ -199,7 +351,7 @@ describe('a file carrying every v6 field (frozen/v3.0.0/full-v6-file.json)', () 
   it('comes through today’s reader whole: a field a later change dropped or renamed would be missing here', () => {
     const result = validateExportEnvelope(file);
     expect(result.error).toBeUndefined();
-    expect(result.data).toEqual(file);
+    expect(result.data).toEqual(asReadToday(file));
   });
 
   it('a field v6 does not have is dropped by both readers without a word: why a new field must be version 7', () => {
@@ -210,18 +362,15 @@ describe('a file carrying every v6 field (frozen/v3.0.0/full-v6-file.json)', () 
       throw new Error('the file has no expense');
     }
     expense['tags'] = 'work,travel';
-    for (const validate of [validate300, validateExportEnvelope]) {
-      const result = validate(withMore);
-      expect(result.success).toBe(true);
-      expect(result.data).toEqual(file);
-    }
+    expect(validate300(withMore)).toEqual({success: true, data: file});
+    expect(validateExportEnvelope(withMore)).toEqual({success: true, data: asReadToday(file)});
   });
 
-  it('marked version 7, 3.0.0 refuses it with its "newer version" message and restores none of it; so does today’s app', () => {
+  it('marked a version too new, each app refuses it with its "newer version" message and restores none of it', () => {
     // Cast: a parsed backup file is a plain object.
-    const newer = {...(file as Record<string, unknown>), version: 7};
-    expect(restoreOn300(newer)).toBe('existingUser.newerVersion');
-    const today = validateExportEnvelope(newer);
+    const marked = (version: number) => ({...(file as Record<string, unknown>), version});
+    expect(restoreOn300(marked(7))).toBe('existingUser.newerVersion');
+    const today = validateExportEnvelope(marked(9));
     expect(today.success).toBe(true);
     expect(isValidExportKey(today.data?.key)).toBe(true);
     expect(isEnvelopeTooNew(today.data?.version)).toBe(true);
@@ -380,22 +529,24 @@ describe('a file today’s export writes from a database that uses every v6 fiel
     file = JSON.parse(JSON.stringify({key: generateUniqueKey(), version: CURRENT_EXPORT_VERSION, data}));
   });
 
-  it('uses every field the format has, so nothing below is true only because a field was absent', () => {
-    expect(sorted(pathsIn(file))).toEqual(EVERY_PATH);
+  it('uses every field v6 has, so nothing below is true only because a field was absent', () => {
+    expect(EVERY_PATH.filter(at => !pathsIn(file).includes(at))).toEqual([]);
   });
 
-  it('holds no path the format does not have: today’s writer adds no field to v6', () => {
-    expect(sorted(pathsIn(file)).filter(at => !EVERY_PATH.includes(at))).toEqual([]);
+  it('holds besides them only what v7 and v8 add: here, empty lists', () => {
+    expect(sorted(pathsIn(file)).filter(at => !EVERY_PATH.includes(at))).toEqual(
+      sorted(Object.keys(LATER_LISTS).map(list => `data.${list}`)),
+    );
   });
 
-  it('comes through 3.0.0’s reader whole, and 3.0.0 restores it', () => {
+  it('is refused by 3.0.0 as newer, which reads its v6 part whole: nothing there was changed', () => {
     const result = validate300(file);
     expect(result.error).toBeUndefined();
-    expect(result.data).toEqual(file);
-    expect(restoreOn300(file)).toBe('restores');
+    expect(asReadToday(result.data)).toEqual(file);
+    expect(restoreOn300(file)).toBe('existingUser.newerVersion');
   });
 
-  it('reads the same through today’s reader as through 3.0.0’s', () => {
-    expect(validateExportEnvelope(file)).toEqual(validate300(file));
+  it('comes through today’s reader whole', () => {
+    expect(validateExportEnvelope(file)).toEqual({success: true, data: file});
   });
 });

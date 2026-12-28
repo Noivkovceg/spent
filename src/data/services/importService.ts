@@ -13,6 +13,9 @@ import {Refund} from '../database/models/Refund';
 import {Income} from '../database/models/Income';
 import {Transfer} from '../database/models/Transfer';
 import {RecurringRule} from '../database/models/RecurringRule';
+import {Task} from '../database/models/Task';
+import {TimeEntry} from '../database/models/TimeEntry';
+import {preparePlanRows} from './planRowsImport';
 import {nextRunOf} from '../../domain/recurrence';
 import {Checkpoint} from '../database/models/Checkpoint';
 import {MODEL_CLASSES} from '../database/models/modelClasses';
@@ -54,6 +57,7 @@ type ImportPhase =
   | 'currencies'
   | 'accounts'
   | 'recurring'
+  | 'time'
   | 'expenses'
   | 'incomes'
   | 'debts'
@@ -233,6 +237,53 @@ export const importAllData = async (
     });
     const ruleIdFor = (ref: string | null): string | null => (ref === null ? null : (ruleIdByRef.get(ref) ?? null));
 
+    // v7: tasks, then their time, then the expenses paid during it.
+    await yieldToUi();
+    onProgress?.('time');
+    const timeCategoryId = (name: string | null): string | null =>
+      name === null ? null : idFor(categoryIdByKey, categoryKey('expense', name), 'category');
+    const taskIdByRef = new Map(plan.tasks.map(planned => [planned.ref, nanoid(24)]));
+    const newTasks = plan.tasks.map(planned => {
+      const id = taskIdByRef.get(planned.ref) ?? nanoid(24);
+      return database.get<Task>('tasks').prepareCreate(task => {
+        task._raw.id = id;
+        task.userId = userId;
+        task.title = planned.title;
+        task.note = planned.note;
+        task.categoryId = timeCategoryId(planned.categoryName);
+        task.plannedDay = planned.plannedDay;
+        task.doneAt = planned.doneAt;
+        task.sortOrder = planned.sortOrder;
+        task.startMinute = planned.startMinute ?? null;
+        task.minutes = planned.minutes ?? null;
+        task.repeatEvery = planned.repeatEvery ?? null;
+        task.repeatUnit = planned.repeatUnit ?? null;
+        task.repeatDays = planned.repeatDays ?? null;
+        task.parentId = planned.parentRef === null ? null : (taskIdByRef.get(planned.parentRef) ?? null);
+        task.remindMinutes = planned.remindMinutes ?? null;
+        task.starred = planned.starred ?? null;
+        keepTimestamps(task, planned);
+      });
+    });
+    const entryIdByRef = new Map<string, string>();
+    const newTimeEntries = plan.timeEntries.map(planned => {
+      const id = nanoid(24);
+      entryIdByRef.set(planned.ref, id);
+      return database.get<TimeEntry>('time_entries').prepareCreate(entry => {
+        entry._raw.id = id;
+        entry.userId = userId;
+        entry.taskId = planned.taskRef === null ? null : (taskIdByRef.get(planned.taskRef) ?? null);
+        entry.title = planned.title;
+        entry.categoryId = timeCategoryId(planned.categoryName);
+        entry.startAt = planned.startAt;
+        entry.endAt = planned.endAt;
+        keepTimestamps(entry, planned);
+      });
+    });
+
+    // v8: blocks, habits, goals and reviews.
+    const newPlanRows = preparePlanRows(plan.rows, {userId, categoryId: timeCategoryId, keepTimestamps});
+
     // Refunds are prepared with their expenses: each needs its expense's new id.
     const newExpenses = plan.expenses.map(planned =>
       database.get<Expense>('expenses').prepareCreate(expense => {
@@ -244,6 +295,7 @@ export const importAllData = async (
         expense.date = planned.date;
         expense.accountId = idFor(accountIdByName, planned.accountName, 'account');
         expense.recurringId = ruleIdFor(planned.recurringRef);
+        expense.timeEntryId = planned.timeEntryRef === null ? null : (entryIdByRef.get(planned.timeEntryRef) ?? null);
         keepTimestamps(expense, planned);
       }),
     );
@@ -376,6 +428,9 @@ export const importAllData = async (
       ...newCheckpoints,
       ...newRules,
       ...newBudgets,
+      ...newTasks,
+      ...newTimeEntries,
+      ...newPlanRows,
     ]);
   });
   try {

@@ -1,0 +1,239 @@
+package com.anotherwhy.zero.timer
+
+import android.graphics.Color
+import com.anotherwhy.zero.timer.TimerFixtures.HOUR
+import com.anotherwhy.zero.timer.TimerFixtures.MINUTE
+import com.anotherwhy.zero.timer.TimerFixtures.quick
+import com.anotherwhy.zero.timer.TimerFixtures.running
+import com.anotherwhy.zero.timer.TimerFixtures.snapshot
+import java.util.Calendar
+import java.util.TimeZone
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/**
+ * What the timer widget shows, worked out from the app's last snapshot and the presses made on the
+ * widget since: the timer that runs, and the day's total. Fixed moments in one time zone, so no
+ * result depends on when or where the test runs.
+ */
+@RunWith(RobolectricTestRunner::class)
+class TimerStateTest {
+  private val startZone: TimeZone = TimeZone.getDefault()
+
+  @Before
+  fun fixZone() {
+    TimeZone.setDefault(TimeZone.getTimeZone("Asia/Kolkata"))
+  }
+
+  @After
+  fun restoreZone() {
+    TimeZone.setDefault(startZone)
+  }
+
+  /** A moment on [day] December 2026. */
+  private fun at(day: Int, hour: Int, minute: Int = 0): Long =
+      Calendar.getInstance().run {
+        clear()
+        set(2026, Calendar.DECEMBER, day, hour, minute, 0)
+        timeInMillis
+      }
+
+  private fun state(dayMs: Long = 0, running: JSONObject? = null, quick: List<JSONObject> = emptyList()): TimerState =
+      checkNotNull(
+          TimerState.parse(snapshot(day = "2026-12-28", dayMs = dayMs, running = running, quick = quick).toString()))
+
+  private fun press(type: String, id: String, at: Long, title: String = ""): JSONObject =
+      JSONObject()
+          .put("id", id)
+          .put("type", type)
+          .put("at", at)
+          .put("title", title)
+          .put("taskId", "")
+          .put("categoryId", "")
+
+  private fun presses(vararg list: JSONObject) = JSONArray().also { all -> list.forEach { all.put(it) } }
+
+  // Reading a snapshot
+
+  @Test
+  fun `a snapshot is read whole`() {
+    val offered = listOf(quick("Walk", "task_1", "cat_1"), quick("Letters"))
+    val s = state(2 * HOUR, running("e1", "Reading", at(28, 9)), offered)
+    assertTrue(s.ready)
+    assertEquals("2026-12-28", s.day)
+    assertEquals(2 * HOUR, s.dayMs)
+    assertEquals(TimerState.Running("e1", "Reading", at(28, 9)), s.running)
+    assertEquals(listOf(TimerState.Quick("Walk", "task_1", "cat_1"), TimerState.Quick("Letters", "", "")), s.quick)
+    assertEquals(
+        TimerState.Face(Color.parseColor("#1F6F5B"), Color.parseColor("#2C8069"), Color.parseColor("#CDE7DF")), s.light)
+    assertEquals(
+        TimerState.Face(Color.parseColor("#164F41"), Color.parseColor("#205F50"), Color.parseColor("#A9CFC4")), s.dark)
+    assertEquals("Start timer", s.word("start"))
+    assertEquals("", s.word("a word the app never sent"))
+  }
+
+  @Test
+  fun `with nothing running, nothing runs`() {
+    assertNull(state().running)
+  }
+
+  @Test
+  fun `before onboarding, the snapshot is read and says the app is not ready`() {
+    val s = checkNotNull(TimerState.parse(snapshot(ready = false).toString()))
+    assertFalse(s.ready)
+    assertEquals("Open Spent to begin", s.word("openToStart"))
+  }
+
+  @Test
+  fun `no snapshot, an empty one and one cut short are nothing, not a crash`() {
+    val whole = snapshot().toString()
+    for (text in listOf(null, "", " ", "null", "[]", "{}", "{", "timer", whole.dropLast(1), whole.take(whole.length / 2))) {
+      assertNull("read: $text", TimerState.parse(text))
+    }
+  }
+
+  @Test
+  fun `a snapshot with a part missing or of another kind is nothing, not a crash`() {
+    for (key in listOf("day", "dayMs", "quick", "light", "dark", "words")) {
+      assertNull("without $key", TimerState.parse(snapshot().apply { remove(key) }.toString()))
+    }
+    for (key in listOf("dayMs", "quick", "light", "dark", "words")) {
+      assertNull("$key is a word", TimerState.parse(snapshot().put(key, "a word").toString()))
+    }
+    assertNull("a timer with no start", TimerState.parse(snapshot(running = JSONObject().put("id", "e1")).toString()))
+    assertNull("a quick start with no title", TimerState.parse(snapshot(quick = listOf(JSONObject())).toString()))
+  }
+
+  @Test
+  fun `a colour that is not one, or is empty, makes the snapshot nothing, not a crash`() {
+    for (colour in listOf("", "#", "#12", "#GGGGGG", "green-ish")) {
+      for (mode in listOf("light", "dark")) {
+        val json = snapshot().apply { getJSONObject(mode).put("card", colour) }.toString()
+        assertNull("$mode card is '$colour'", TimerState.parse(json))
+      }
+    }
+    assertNotNull(TimerState.parse(snapshot().toString()))
+  }
+
+  // Presses the app has not saved yet
+
+  @Test
+  fun `a start shows at once, from the moment of the press, under the id of the press`() {
+    val s = state(HOUR).after(presses(press("start", "a1", at(28, 10), "Walk")))
+    assertEquals(TimerState.Running("a1", "Walk", at(28, 10)), s.running)
+    assertEquals(HOUR + 25 * MINUTE, s.totalAt(at(28, 10, 25)))
+  }
+
+  @Test
+  fun `a stop adds the timer's time to the day`() {
+    val s = state(HOUR, running("e1", "Reading", at(28, 9))).after(presses(press("stop", "b1", at(28, 9, 40))))
+    assertNull(s.running)
+    assertEquals(HOUR + 40 * MINUTE, s.dayMs)
+    // It has stopped: the total no longer grows.
+    assertEquals(HOUR + 40 * MINUTE, s.totalAt(at(28, 15)))
+  }
+
+  @Test
+  fun `starting another thing stops the first at that moment, and counts both`() {
+    val s =
+        state(0, running("e1", "Reading", at(28, 9)))
+            .after(presses(press("start", "a1", at(28, 9, 30), "Walk"), press("stop", "b1", at(28, 9, 50))))
+    assertNull(s.running)
+    assertEquals(50 * MINUTE, s.dayMs)
+  }
+
+  @Test
+  fun `presses are applied in order`() {
+    val s =
+        state()
+            .after(
+                presses(
+                    press("start", "a1", at(28, 8), "Walk"),
+                    press("stop", "b1", at(28, 8, 20)),
+                    press("start", "a2", at(28, 9), "Letters")))
+    assertEquals("Letters", s.running?.title)
+    assertEquals(20 * MINUTE, s.dayMs)
+    assertEquals(30 * MINUTE, s.totalAt(at(28, 9, 10)))
+  }
+
+  /** The app has saved the start, but the press has not left the queue: it is the same timer, not a second one. */
+  @Test
+  fun `a start the snapshot already holds is not applied again`() {
+    val saved = running("a1", "Walk, renamed in the app", at(28, 10))
+    val s = state(HOUR, saved).after(presses(press("start", "a1", at(28, 10), "Walk")))
+    assertEquals("Walk, renamed in the app", s.running?.title)
+    assertEquals(HOUR, s.dayMs)
+
+    val stopped =
+        state(HOUR, saved)
+            .after(presses(press("start", "a1", at(28, 10), "Walk"), press("stop", "b1", at(28, 10, 30))))
+    assertNull(stopped.running)
+    assertEquals(HOUR + 30 * MINUTE, stopped.dayMs)
+  }
+
+  @Test
+  fun `a stop with nothing running changes nothing`() {
+    assertEquals(state(HOUR), state(HOUR).after(presses(press("stop", "b1", at(28, 12)))))
+  }
+
+  @Test
+  fun `no presses change nothing, and an entry that is not a press is passed over`() {
+    assertEquals(state(HOUR), state(HOUR).after(JSONArray()))
+    val odd = JSONArray().put("a word").put(7).put(press("start", "a1", at(28, 10), "Walk"))
+    assertEquals("Walk", state(HOUR).after(odd).running?.title)
+  }
+
+  @Test
+  fun `the phone's time set back never takes time off the day`() {
+    val s = state(HOUR, running("e1", "Reading", at(28, 11)))
+    assertEquals(HOUR, s.totalAt(at(28, 10)))
+    assertEquals(HOUR, s.after(presses(press("stop", "b1", at(28, 10)))).dayMs)
+  }
+
+  // The day's total
+
+  @Test
+  fun `the running timer is in the total, though not in the finished time the app sends`() {
+    assertEquals(2 * HOUR + 15 * MINUTE, state(2 * HOUR, running("e1", "Reading", at(28, 9))).totalAt(at(28, 9, 15)))
+  }
+
+  @Test
+  fun `a new day starts from nothing`() {
+    val s = state(5 * HOUR)
+    assertEquals(5 * HOUR, s.totalAt(at(28, 23, 59)))
+    assertEquals(0L, s.totalAt(at(29, 0)))
+    assertEquals("2026-12-29", s.asOf(at(29, 0)).day)
+  }
+
+  @Test
+  fun `a timer that runs past midnight counts in the new day from midnight only`() {
+    val s = state(5 * HOUR, running("e1", "Reading", at(28, 23)))
+    assertEquals(6 * HOUR - MINUTE, s.totalAt(at(28, 23, 59)))
+    assertEquals(20 * MINUTE, s.totalAt(at(29, 0, 20)))
+    val stopped = s.after(presses(press("stop", "b1", at(29, 0, 30))))
+    assertEquals("2026-12-29", stopped.day)
+    assertEquals(30 * MINUTE, stopped.dayMs)
+  }
+
+  @Test
+  fun `a length reads in the app's words, to the nearest minute as the app rounds it`() {
+    val s = state()
+    assertEquals("0 min", s.length(0))
+    assertEquals("0 min", s.length(29_999))
+    assertEquals("1 min", s.length(30_000))
+    assertEquals("59 min", s.length(59 * MINUTE))
+    assertEquals("1 h", s.length(HOUR))
+    assertEquals("3 h 20 min", s.length(3 * HOUR + 20 * MINUTE))
+    assertEquals("26 h 5 min", s.length(26 * HOUR + 5 * MINUTE))
+  }
+}

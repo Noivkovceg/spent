@@ -3,6 +3,7 @@ import type {Clause} from '@nozbe/watermelondb/QueryDescription';
 import {database} from '../database/database';
 import {prepareReopenPaid} from './recurringService';
 import {Expense} from '../database/models/Expense';
+import {TimeEntry} from '../database/models/TimeEntry';
 import {EXPENSE_YEARS_SQL, parseExpenseYears, type ExpenseYearRow} from './expenseYearsQuery';
 import {assertUserId} from './assertUserId';
 import {TITLE_HISTORY_SQL} from './titleHistory';
@@ -15,7 +16,7 @@ import {findSettlementOf} from './settlementPair';
 import {isUsersCategoryOfKind} from './categoryKind';
 import {categoryRefsOf} from './categoryRefs';
 import {toMoneyUnits} from '../../domain/money';
-import {isLocalIsoDate, toDayKey, todayIsoDay} from '../../domain/dates';
+import {isLocalIsoDate, parseDate, toDayKey, todayIsoDay} from '../../domain/dates';
 import type {CategoryRef, ExpenseWithCategory} from '../../domain/types';
 
 const mapExpenseWithCategory = (e: Expense, categoryMap: ReadonlyMap<string, CategoryRef>): ExpenseWithCategory => ({
@@ -29,6 +30,7 @@ const mapExpenseWithCategory = (e: Expense, categoryMap: ReadonlyMap<string, Cat
   category: categoryMap.get(e.categoryId),
   recurringId: e.recurringId,
   accountId: e.accountId,
+  timeEntryId: e.timeEntryId || null,
 });
 
 /**
@@ -47,6 +49,8 @@ interface RawExpenseRow {
   category_id: string;
   user_id: string;
   date: string;
+  /** v7. */
+  time_entry_id?: string | null;
 }
 
 // unsafeFetchRaw is typed any[]; the rows are schema.ts's expenses table, and
@@ -97,6 +101,7 @@ const mapRawExpense = (row: RawExpenseRow, categoryMap: ReadonlyMap<string, Cate
   category: categoryMap.get(row.category_id),
   recurringId: row.recurring_id ?? null,
   accountId: row.account_id ?? null,
+  timeEntryId: row.time_entry_id || null,
 });
 
 /** One expense with its category, or null when the id no longer exists (M19). */
@@ -154,6 +159,38 @@ const assertExpenseCategory = async (userId: string, categoryId: string): Promis
 };
 
 /**
+ * The time entry an expense belongs to: the one given, or, when the caller says nothing, the one
+ * that was going on at the expense's own time if it is dated today (a widget's entry is saved later
+ * than it was made). An id that is not the user's own entry is no entry.
+ */
+const resolveTimeEntry = async (
+  userId: string,
+  given: string | null | undefined,
+  date: string,
+): Promise<string | null> => {
+  if (given === null || (given === undefined && toDayKey(date) !== todayIsoDay())) {
+    return null;
+  }
+  const entries = database.get<TimeEntry>('time_entries');
+  if (given !== undefined) {
+    const [chosen] = await entries.query(Q.where('user_id', userId), Q.where('id', given)).fetch();
+    return chosen?.id ?? null;
+  }
+  const paidAt = parseDate(date).valueOf();
+  const [going] = await entries
+    .query(
+      Q.where('user_id', userId),
+      // The time is kept to the second: a timer started in the same second was already going.
+      Q.where('start_at', Q.lt(paidAt + 1000)),
+      Q.or(Q.where('end_at', null), Q.where('end_at', Q.gt(paidAt))),
+      Q.sortBy('start_at', Q.desc),
+      Q.take(1),
+    )
+    .fetch();
+  return going?.id ?? null;
+};
+
+/**
  * Creates a new expense. Refuses an amount that is not above zero, a date
  * that is malformed or after today, and a category that is not one of the
  * user's expense categories (ExpenseRuleError).
@@ -174,6 +211,11 @@ export const createExpense = async (
     id?: string;
     /** The account it was paid from (3.0, Pro's account row); without one, the user's default. Must be active. */
     accountId?: string;
+    /**
+     * What the user was doing when they paid (schema v7). Omitted: the timer going on at its time,
+     * when the expense is dated today. Null: nothing, the user took it off.
+     */
+    timeEntryId?: string | null;
   } = {},
 ): Promise<string> => {
   assertUserId(userId, 'expense');
@@ -194,6 +236,7 @@ export const createExpense = async (
       options.accountId === undefined
         ? await resolveDefaultAccount(userId)
         : {accountId: options.accountId, prepared: []};
+    const timeEntryId = await resolveTimeEntry(userId, options.timeEntryId, date);
     // Uses WatermelonDB auto-generated ID (library default). This is intentional;
     // other services use nanoid(24) for historical reasons. Both are valid.
     const expense = database.get<Expense>('expenses').prepareCreate(exp => {
@@ -204,6 +247,7 @@ export const createExpense = async (
       exp.userId = userId;
       exp.date = date;
       exp.accountId = accountId;
+      exp.timeEntryId = timeEntryId;
       if (options.id) {
         exp._raw.id = options.id;
       }
@@ -227,6 +271,8 @@ export const updateExpenseById = async (
   newDate?: string,
   /** 3.0: moves it to another of the user's active accounts. Omitted, the account is untouched (L6). */
   newAccountId?: string,
+  /** v7: ties it to another time entry; null takes it off. Omitted, it stays as it is. */
+  newTimeEntryId?: string | null,
 ): Promise<void> => {
   await database.write(async () => {
     const expense = await database.get<Expense>('expenses').find(expenseId);
@@ -285,6 +331,9 @@ export const updateExpenseById = async (
       }
       if (newAccountId !== undefined) {
         exp.accountId = newAccountId;
+      }
+      if (newTimeEntryId !== undefined) {
+        exp.timeEntryId = newTimeEntryId;
       }
     });
     await database.batch(updated, ...pairedUpdate);

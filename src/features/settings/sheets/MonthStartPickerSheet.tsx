@@ -49,7 +49,7 @@ export const MonthStartPickerSheet: React.FC<SheetProps<'month-start-picker-shee
         {/* The result first: what the choice makes of this month, before the choice itself. */}
         <View
           accessibilityLiveRegion="polite"
-          style={[gs.px14, gs.py12, gs.rounded12, gs.mb15, {backgroundColor: colors.primaryBackground}]}>
+          style={[gs.px14, gs.py12, gs.rounded14, gs.mb15, {backgroundColor: colors.primaryBackground}]}>
           <PrimaryText token="body" weight="semibold">
             {t('settings.monthStartPreview', {month: preview})}
           </PrimaryText>
@@ -74,14 +74,14 @@ export const MonthStartPickerSheet: React.FC<SheetProps<'month-start-picker-shee
                       gs.flex1,
                       gs.minTouch,
                       gs.center,
-                      gs.rounded8,
+                      gs.roundedFull,
                       // Lighter than the sheet, so each day reads as a tile to tap (they had no visible edge).
-                      {backgroundColor: picked ? colors.primaryText : colors.primaryBackground},
+                      {backgroundColor: picked ? colors.accent : colors.primaryBackground},
                     ]}>
                     <PrimaryText
                       token="body"
                       weight={picked ? 'semibold' : 'regular'}
-                      color={picked ? colors.onInk : colors.primaryText}
+                      color={picked ? colors.onAccent : colors.primaryText}
                       variant="number">
                       {day}
                     </PrimaryText>

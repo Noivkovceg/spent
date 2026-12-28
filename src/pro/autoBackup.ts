@@ -13,7 +13,7 @@ import {
   autoBackupOnPreference,
   autoBackupStatusPreference,
 } from '../platform/backupPreferences';
-import {isPro} from './entitlement';
+import {hasExtras} from './entitlement';
 import {getEntitlement} from './entitlementStore';
 import {registerProducer} from './reconcile';
 import type {Entitlement} from './schema';
@@ -57,6 +57,15 @@ export const BACKED_UP_TABLES: readonly WatchedTable[] = [
   'transfers',
   'checkpoints',
   'recurring_rules',
+  'tasks',
+  'time_entries',
+  'block_rules',
+  'blocks',
+  'habits',
+  'habit_entries',
+  'time_goals',
+  'month_goals',
+  'month_reviews',
 ];
 
 const DAY_MS = 86_400_000;
@@ -129,7 +138,7 @@ export const backUpNow = async (fresh = false): Promise<BackupRunResult> => {
 
 /** Whether zero may write a backup by itself at this moment. */
 const allowed = (entitlement: Entitlement = getEntitlement()): boolean =>
-  autoBackupOnPreference.get() && isPro(entitlement.state);
+  autoBackupOnPreference.get() && hasExtras(entitlement.state);
 
 /** On leaving: back up if anything changed. @internal Exported for tests. */
 export const onLeave = (): Promise<BackupRunResult> =>

@@ -19,7 +19,7 @@ it('is one button named by its label and value, at least 56 tall, on the field f
   expect(StyleSheet.flatten(button.props['style'])).toMatchObject({
     minHeight: 56,
     borderWidth: 1.5,
-    borderRadius: 12,
+    borderRadius: 14,
     borderColor: colors.inputBorder,
   });
   await fireEvent.press(button);

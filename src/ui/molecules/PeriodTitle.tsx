@@ -96,7 +96,7 @@ const PeriodTitleView: React.FC<PeriodTitleProps> = ({
     );
   }
   return (
-    <View testID={testID} style={styles.row}>
+    <View testID={testID} style={[styles.row, styles.onGutter]}>
       <IconButton icon="chevron-left" accessibilityLabel={t('home.previousMonth')} onPress={() => onShift(-1)} />
       {title}
       <IconButton
@@ -117,6 +117,8 @@ export const PeriodTitle = React.memo(PeriodTitleView);
 
 const styles = StyleSheet.create({
   row: {flexDirection: 'row', alignItems: 'center', flexShrink: 1},
+  // The first arrow's glyph, not its 48 box, stands on the page's edge.
+  onGutter: {marginLeft: -12},
   title: {flexDirection: 'row', alignItems: 'center', gap: SPACE.xs, flexShrink: 1},
   target: {minHeight: 48},
   shrink: {flexShrink: 1},

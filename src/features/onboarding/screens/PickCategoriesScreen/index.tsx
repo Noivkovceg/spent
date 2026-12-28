@@ -62,24 +62,24 @@ export const PickCategoriesScreen = () => {
                   gs.px14,
                   gs.mr8,
                   gs.mt10,
-                  gs.rounded12,
+                  gs.roundedFull,
                   gs.rowCenter,
                   gs.gap6,
                   {
-                    backgroundColor: isSelected ? colors.primaryText : colors.secondaryAccent,
+                    backgroundColor: isSelected ? colors.accent : colors.secondaryAccent,
                   },
                 ]}>
                 {category.icon !== undefined && (
                   <Icon
                     dynamicName={category.icon}
                     size={16}
-                    color={isSelected ? colors.onInk : (category.color ?? colors.secondaryText)}
+                    color={isSelected ? colors.onAccent : (category.color ?? colors.secondaryText)}
                   />
                 )}
                 <PrimaryText
                   token="meta"
                   weight={isSelected ? 'semibold' : 'regular'}
-                  color={isSelected ? colors.onInk : colors.primaryText}>
+                  color={isSelected ? colors.onAccent : colors.primaryText}>
                   {displayCategoryName(category.name, t)}
                 </PrimaryText>
               </View>

@@ -72,8 +72,8 @@ found before the JSON is parsed.
 
 ## Files in the folder
 
-- A backup is named `zero-backup-YYYY-MM-DD-TAG.zbak`, after the phone's local
-  day and this install's tag, e.g. `zero-backup-2026-12-08-a1b2.zbak`. The tag is
+- A backup is named `spent-backup-YYYY-MM-DD-TAG.zbak`, after the phone's local
+  day and this install's tag, e.g. `spent-backup-2026-12-08-a1b2.zbak`. The tag is
   four lowercase hex characters, made at random on the first backup and kept by
   the app (Android: its `zero_backup` preferences; iOS: a file in Application
   Support), also when the folder or the passphrase is forgotten. The tag never
@@ -86,15 +86,22 @@ found before the JSON is parsed.
   never replaced because it could not be read.
 - A later backup on the same day replaces that day's file of the same tag. The
   folder keeps the newest N days of this install's files (7, 14 or 30, default
-  14), and zero deletes its older ones.
-- zero never deletes or overwrites a file without its own tag: another install's
-  backups in the same folder, the untagged `zero-backup-YYYY-MM-DD.zbak` files
-  written before the tag (owner ruling A5, 2026-12-08), and anything whose name
-  does not match the pattern. Untagged files do not count against the N days.
-- Restore lists every `.zbak` file, tagged or not, whoever wrote it, and the
-  folder's backup count on the Automatic backup screen counts them all too.
+  14), and Spent deletes its older ones.
+- Spent never deletes or overwrites a file without its own name and tag: another
+  install's backups in the same folder, untagged files (owner ruling A5,
+  2026-12-08), and anything whose name does not match the pattern. Those do not
+  count against the N days.
+- That includes every `zero-backup-…` file, whatever its tag: Spent is built from
+  the zero app, whose backups have that name and may be in the same folder. Only
+  zero may delete them.
+- These names are Android's, the only platform Spent is made for. The iOS code in this
+  repository (`ios/ZeroBackup`) is still zero's and writes `zero-backup-…`.
+- Restore opens every `.zbak` file, tagged or not, whoever wrote it, zero's
+  included: a file is recognised by its first bytes, not its name. The folder's
+  backup count on the Automatic backup screen counts both names,
+  `spent-backup-…` and `zero-backup-…`.
 - The replacement never leaves a half-written file under the final name.
-  - Android writes and syncs `zero-backup-YYYY-MM-DD-TAG.partial`, renames the day's
+  - Android writes and syncs `spent-backup-YYYY-MM-DD-TAG.partial`, renames the day's
     old file to `….replaced`, renames the partial to the final name, and only
     then deletes the old file. If the swap fails, the old file gets its name
     back. A write that finds a `.replaced` with no day file renames it back first.

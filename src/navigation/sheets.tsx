@@ -10,6 +10,7 @@ import {CurrencyPickerSheet} from '../features/settings/sheets/CurrencyPickerShe
 import {ChangeNameSheet} from '../ui/sheets/ChangeNameSheet';
 import {MonthYearPickerSheet} from '../ui/sheets/MonthYearPickerSheet';
 import {ThemePickerSheet} from '../features/settings/sheets/ThemePickerSheet';
+import {AccentPickerSheet} from '../features/settings/sheets/AccentPickerSheet';
 import {WeekStartPickerSheet} from '../features/settings/sheets/WeekStartPickerSheet';
 import {MonthStartPickerSheet} from '../features/settings/sheets/MonthStartPickerSheet';
 import {LanguagePickerSheet} from '../features/settings/sheets/LanguagePickerSheet';
@@ -21,6 +22,8 @@ import {ListSortSheet} from '../features/spending/sheets/ListSortSheet';
 import {UpgradeSheet} from '../features/pro/sheets/UpgradeSheet';
 import {ProEndedSheet} from '../features/pro/sheets/ProEndedSheet';
 import {AccountPickerSheet} from '../ui/sheets/AccountPickerSheet';
+import {DuringPickerSheet} from '../ui/sheets/DuringPickerSheet';
+import type {TimeEntryData} from '../domain/time';
 import {EditHeadingsSheet} from '../features/money/sheets/EditHeadingsSheet';
 import type {EditableHeading} from '../features/money/hooks/useEditHeadings';
 import type {HeadingRows} from '../data/services/headingService';
@@ -58,6 +61,7 @@ registerSheet('month-year-picker-sheet', (props: SheetProps<'month-year-picker-s
   <MonthYearPickerSheet {...props} />
 ));
 registerSheet('theme-picker-sheet', (props: SheetProps<'theme-picker-sheet'>) => <ThemePickerSheet {...props} />);
+registerSheet('accent-picker-sheet', (props: SheetProps<'accent-picker-sheet'>) => <AccentPickerSheet {...props} />);
 registerSheet('week-start-picker-sheet', (props: SheetProps<'week-start-picker-sheet'>) => (
   <WeekStartPickerSheet {...props} />
 ));
@@ -74,6 +78,7 @@ registerSheet('list-sort-sheet', (props: SheetProps<'list-sort-sheet'>) => <List
 registerSheet('upgrade-sheet', (props: SheetProps<'upgrade-sheet'>) => <UpgradeSheet {...props} />);
 registerSheet('pro-ended-sheet', (props: SheetProps<'pro-ended-sheet'>) => <ProEndedSheet {...props} />);
 registerSheet('account-picker-sheet', (props: SheetProps<'account-picker-sheet'>) => <AccountPickerSheet {...props} />);
+registerSheet('during-picker-sheet', (props: SheetProps<'during-picker-sheet'>) => <DuringPickerSheet {...props} />);
 registerSheet('edit-headings-sheet', (props: SheetProps<'edit-headings-sheet'>) => <EditHeadingsSheet {...props} />);
 registerSheet('pdf-share-sheet', (props: SheetProps<'pdf-share-sheet'>) => <PdfShareSheet {...props} />);
 
@@ -93,6 +98,14 @@ declare module 'react-native-actions-sheet' {
         groups?: readonly PickerGroup[];
         /** CU3: today's balance by account id, shown at each row's end. */
         balances?: ReadonlyMap<string, number>;
+      };
+    }>;
+    'during-picker-sheet': SheetDefinition<{
+      payload: {
+        entries: readonly TimeEntryData[];
+        /** Null: nothing is picked. */
+        selectedId: string | null;
+        onSelect: (entryId: string | null) => void;
       };
     }>;
     'icon-picker-sheet': SheetDefinition<{
@@ -140,6 +153,7 @@ declare module 'react-native-actions-sheet' {
         onCustomRange?: () => void;
       };
     }>;
+    'accent-picker-sheet': SheetDefinition;
     'theme-picker-sheet': SheetDefinition<{
       payload: {
         currentTheme?: ThemeMode;

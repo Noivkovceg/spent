@@ -43,7 +43,7 @@ export const WhatLeavesScreen = () => {
           </PrimaryText>
         </View>
         <SectionHeader title={t('settings.whatLeavesOutside')} />
-        <View style={[gs.rounded12, gs.overflowHidden, {backgroundColor: colors.containerColor}]}>
+        <View style={[gs.roundedCard, gs.overflowHidden, {backgroundColor: colors.containerColor}]}>
           {OUTSIDE.map(item => (
             <Row key={item.text} icon={item.icon} title={t(item.text)} />
           ))}

@@ -43,10 +43,10 @@ it('a disabled danger button draws the disabled fill and says it is disabled', a
   expect(screen.getByRole('button', {name: 'Delete'})).toBeDisabled();
 });
 
-it('a primary button is an ink fill with an onInk label', async () => {
+it('a primary button is an accent fill with an onAccent label', async () => {
   await renderWithTheme(<PrimaryButton colors={colors} buttonTitle="Save" onPress={jest.fn()} />);
-  expect(fillOf('Save')).toBe(colors.primaryText);
-  expect(screen.getByText('Save')).toHaveStyle({color: colors.onInk});
+  expect(fillOf('Save')).toBe(colors.accent);
+  expect(screen.getByText('Save')).toHaveStyle({color: colors.onAccent});
 });
 
 it('a disabled primary button draws disabledFill and onDisabled, and does not fire', async () => {

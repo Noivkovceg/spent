@@ -14,7 +14,16 @@ export type WatchedTable =
   | 'accounts'
   | 'transfers'
   | 'checkpoints'
-  | 'recurring_rules';
+  | 'recurring_rules'
+  | 'tasks'
+  | 'time_entries'
+  | 'block_rules'
+  | 'blocks'
+  | 'habits'
+  | 'habit_entries'
+  | 'time_goals'
+  | 'month_goals'
+  | 'month_reviews';
 
 /**
  * Emits once at once, then after every write batch to any of `tables`

@@ -87,7 +87,7 @@ const DebtEntryComponent: React.FC<DebtEntryProps> = ({debtor, editing}) => {
                   accessibilityRole="button"
                   accessibilityState={{selected: isSelected}}
                   accessibilityLabel={label}
-                  style={[gs.py8, gs.minTouch, gs.px14, gs.rounded12, gs.center, {backgroundColor: bgColor}]}>
+                  style={[gs.py8, gs.minTouch, gs.px14, gs.roundedFull, gs.center, {backgroundColor: bgColor}]}>
                   <PrimaryText
                     token="meta"
                     weight={isSelected ? 'semibold' : 'regular'}

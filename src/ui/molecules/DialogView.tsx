@@ -126,9 +126,9 @@ export const DialogView: React.FC<DialogViewProps> = ({visible, dialog: display,
           <View
             testID="dialog-card"
             style={[
-              gs.rounded16,
+              gs.roundedHero,
               styles.card,
-              {maxHeight: height * CARD_MAX_SHARE, backgroundColor: colors.secondaryAccent},
+              {maxHeight: height * CARD_MAX_SHARE, backgroundColor: colors.containerColor},
             ]}>
             <ScrollView
               testID="dialog-scroll"
@@ -153,7 +153,7 @@ export const DialogView: React.FC<DialogViewProps> = ({visible, dialog: display,
                 <View style={[gs.wFull, gs.mt15, gs.gap12]}>
                   {display.bullets.map(bullet => (
                     <View key={bullet.text} style={[gs.row, gs.itemsStart, gs.gap10]}>
-                      <View style={[gs.size24, gs.rounded8, gs.center, {backgroundColor: colors.containerColor}]}>
+                      <View style={[gs.size24, gs.rounded8, gs.center, {backgroundColor: colors.controlFill}]}>
                         <Icon name={bullet.icon} size={13} color={colors.primaryText} />
                       </View>
                       <PrimaryText token="meta" color={colors.secondaryText} style={[gs.flex1, gs.textLeft]}>

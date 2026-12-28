@@ -21,8 +21,8 @@ const RadioMark: React.FC<{on: boolean}> = ({on}) => {
       testID={on ? 'radio-on' : 'radio-off'}
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
-      style={[styles.ring, {borderColor: on ? colors.primaryText : colors.secondaryText}]}>
-      {on ? <View style={[styles.dot, {backgroundColor: colors.primaryText}]} /> : null}
+      style={[styles.ring, {borderColor: on ? colors.accent : colors.secondaryText}]}>
+      {on ? <View style={[styles.dot, {backgroundColor: colors.accent}]} /> : null}
     </View>
   );
 };

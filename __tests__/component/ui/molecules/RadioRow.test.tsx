@@ -24,14 +24,14 @@ it('is a radio with its checked state, and a press anywhere on the row picks it'
   expect(onSelect).toHaveBeenCalledTimes(1);
 });
 
-it('fills the chosen ring in ink and keeps the mark out of the reading order', async () => {
+it('fills the chosen ring in the accent and keeps the mark out of the reading order', async () => {
   const colors = await themeColors();
   await renderWithTheme(<RadioRow title="System" selected onSelect={jest.fn()} />);
   expect(screen.getByRole('radio', {name: 'System'}).props['accessibilityState']).toEqual(
     expect.objectContaining({checked: true}),
   );
   const ring = screen.getByTestId('radio-on', {includeHiddenElements: true});
-  expect(flat(ring.props['style']).borderColor).toBe(colors.primaryText);
+  expect(flat(ring.props['style']).borderColor).toBe(colors.accent);
   expect(screen.queryByTestId('radio-on')).toBeNull();
 });
 

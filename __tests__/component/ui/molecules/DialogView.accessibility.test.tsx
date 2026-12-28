@@ -120,8 +120,8 @@ it('Cancel is drawn on controlFill, a visible fill on the card', async () => {
       ? undefined
       : StyleSheet.flatten(inner.props['style']).backgroundColor;
   expect(fill).toBe(colors.controlFill);
-  expect(colors.controlFill).not.toBe(colors.secondaryAccent);
-  expect(backgrounds(all)).toContain(colors.secondaryAccent);
+  expect(colors.controlFill).not.toBe(colors.containerColor);
+  expect(backgrounds(all)).toContain(colors.containerColor);
 });
 
 it('the message is left-aligned', async () => {
@@ -161,7 +161,7 @@ it('a two-choice dialog draws both buttons as neutral peers (X1: neither choice 
   expect(backgrounds(all)).not.toContain(colors.primaryText);
   // Both buttons share the one control fill on the card: no button filled differently.
   expect(backgrounds(all).filter(fill => fill === colors.controlFill)).toHaveLength(2);
-  expect(backgrounds(all).filter(fill => fill === colors.secondaryAccent)).toHaveLength(1);
+  expect(backgrounds(all).filter(fill => fill === colors.containerColor)).toHaveLength(1);
 });
 
 // I-401 (BAK-019, F78): at the largest text "Turn off automatic backup?" ran off both ends of an 874 pt

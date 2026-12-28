@@ -1,6 +1,6 @@
 /**
  * PeriodTitle (design audit 2026-12, D-E, P4-H7; B5 build spec §5): one
- * period title for Home (in its bar, at 24), Reports and Trends (at 17) and
+ * period title for Home (in its bar, at 32), Reports and Trends (at 18) and
  * the category list (static). the old month navigator's internals moved here; its
  * cases are carried over: the forward chevron swallows its tap when there is
  * no next month (a disabled touchable lets the tap fall through and open the
@@ -82,8 +82,8 @@ describe('the words', () => {
 
 describe('the sizes', () => {
   it.each([
-    ['screen', 24],
-    ['bar', 17],
+    ['screen', 32],
+    ['bar', 18],
   ] as const)('%s is %p, one line, stopping at the title cap', async (size, fontSize) => {
     await show({size});
     const text = screen.getByText('October');

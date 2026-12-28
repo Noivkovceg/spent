@@ -66,7 +66,7 @@ const fakeDateOnly = (now: Date) =>
 const settle = () => act(() => new Promise<void>(resolve => setTimeout(resolve, 0)));
 const show = async () => {
   // As HomeStack mounts it: Trends is handed over by ProStack (L8) and shown only with Pro.
-  await renderInApp(<ReportsScreen trendsBody={TrendsBody} />);
+  await renderInApp(<ReportsScreen trendsBody={TrendsBody} timeBody={() => null} />);
   await settle();
 };
 /** Opens the month picker and returns what Reports handed it. */
@@ -102,7 +102,7 @@ it('with Pro: share is in the bar, Trends is a tab whose body shows here, and a 
   expect(screen.getByTestId('trends-body')).toBeTruthy();
   // One bar, one share action: it shares whichever body is showing.
   expect(within(screen.getByTestId('app-bar')).getByLabelText('reports.sharePdf')).toBeTruthy();
-  await fireEvent.press(screen.getByText('reports.tabMonth'));
+  await fireEvent.press(screen.getByText('reports.tabMoney'));
   expect(screen.queryByTestId('trends-body')).toBeNull();
   const payload = await pickerPayload();
   payload.onCustomRange?.();
@@ -307,24 +307,20 @@ it('Month and Trends start their content the same gap under the tab row', async 
   expect(topOf('trends-body')).toBe(TABS_GAP);
 });
 
-// Owner walk 2026-12-12 (Reports ask 1): the run from the figure to the meter and its today line is
-// Home's: the meter is the summary's slot, right under the figure. The budget's own row, which opens
-// it, follows the meter inside the same block, so no gap opens between the figure and the bar.
-it('the budget meter sits right under the figure as on Home, and the budget row follows it', async () => {
+it('the budget is the card under the month’s figure: its meter, then the row that edits it', async () => {
   const seed = await seedAccounts();
   await upsertBudget(seed.userId, 40000, {kind: 'month', yearMonth: todayIsoDay().slice(0, 7)});
   await show();
-  const summary = screen.getByTestId('reports-summary');
-  const meter = within(summary).getByTestId('budget-meter');
-  const edit = within(summary).getByTestId('reports-edit-budget');
-  // The meter is the summary's first slot: the figure block, then the meter.
-  expect(summary.children[1]).toBe(meter);
-  expect(summary.children[2]).toBe(edit);
+  const card = screen.getByTestId('reports-budget');
+  const meter = within(card).getByTestId('budget-meter');
+  const edit = within(card).getByTestId('reports-edit-budget');
+  expect(card.children[0]).toBe(meter);
+  expect(card.children[1]).toBe(edit);
   expect(Number(StyleSheet.flatten(edit.props['style']).minHeight ?? 0)).toBeGreaterThanOrEqual(48);
 });
 
-it('without a budget, "Set a monthly budget" sits in the same slot under the figure', async () => {
+it('without a budget, "Set a monthly budget" sits in the same card', async () => {
   await show();
-  const summary = screen.getByTestId('reports-summary');
-  expect(within(summary).getByRole('button', {name: 'reports.setBudget'})).toBeTruthy();
+  const card = screen.getByTestId('reports-budget');
+  expect(within(card).getByRole('button', {name: 'reports.setBudget'})).toBeTruthy();
 });

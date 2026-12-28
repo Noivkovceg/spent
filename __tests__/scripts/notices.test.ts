@@ -51,7 +51,7 @@ describe('the notices file in this tree', () => {
     expect(first?.text).toContain(notices.source);
     const text = (name: string) => notices.entries.find(entry => entry.name === name)?.text ?? '';
     expect(text('GNU General Public License, version 3')).toContain('TERMS AND CONDITIONS');
-    expect(text('Google Sans Code (font)')).toContain('SIL OPEN FONT LICENSE Version 1.1');
+    expect(text('Inter (font)')).toContain('SIL OPEN FONT LICENSE Version 1.1');
   });
 });
 
@@ -73,7 +73,7 @@ describe('the script on a small tree', () => {
     );
     write('NOTICE', 'zero notice');
     write('LICENSE', 'GPL TERMS AND CONDITIONS');
-    write('LICENSES/third-party/GoogleSansCode-OFL.txt', 'SIL OPEN FONT LICENSE Version 1.1');
+    write('LICENSES/third-party/Inter-OFL.txt', 'SIL OPEN FONT LICENSE Version 1.1');
     // The native half (nativeNotices.test.ts) needs its inputs; here a build with no native library.
     write(
       'LICENSES/native-manifest.json',
@@ -98,13 +98,7 @@ describe('the script on a small tree', () => {
     try {
       expect(run([], root).code).toBe(0);
       const names = readNotices(path.join(root, 'src/constants/notices.json')).entries.map(entry => entry.name);
-      expect(names).toEqual([
-        'zero',
-        '@scope/right',
-        'left',
-        'Google Sans Code (font)',
-        'GNU General Public License, version 3',
-      ]);
+      expect(names).toEqual(['zero', '@scope/right', 'left', 'Inter (font)', 'GNU General Public License, version 3']);
       expect(run(['--check'], root).code).toBe(0);
 
       const pkgFile = path.join(root, 'package.json');

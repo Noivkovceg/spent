@@ -63,10 +63,10 @@ it('stops growing where its longest word fits the width it was laid out in', asy
   await renderWithTheme(<PrimaryText token="body">Personalisation</PrimaryText>);
   // Unmeasured, it takes the user's size.
   expect(screen.getByText('Personalisation').props['maxFontSizeMultiplier']).toBeUndefined();
-  // 15 characters at 15 × 3.1 is 418 wide; the line is 370.
+  // 15 characters at 16 × 3.1 is 446 wide; the line is 370.
   await layout('Personalisation', 370);
-  // 370 / (15 × 0.6 × 15) = 2.74.
-  expect(screen.getByText('Personalisation').props['maxFontSizeMultiplier']).toBe(2.74);
+  // 370 / (15 × 0.6 × 16) = 2.56.
+  expect(screen.getByText('Personalisation').props['maxFontSizeMultiplier']).toBe(2.56);
 });
 
 it('a row title beside a tile and a chevron fits its own narrower line', async () => {
@@ -76,19 +76,19 @@ it('a row title beside a tile and a chevron fits its own narrower line', async (
       Restore purchases
     </PrimaryText>,
   );
-  await layout('Restore purchases', 260);
-  // 260 / (9 × 0.6 × 15) = 3.20 is past 3.1: "purchases" fits at the user's size; nothing changes.
+  await layout('Restore purchases', 280);
+  // 280 / (9 × 0.6 × 16) = 3.24 is past 3.1: "purchases" fits at the user's size; nothing changes.
   expect(screen.getByText('Restore purchases').props['maxFontSizeMultiplier']).toBeUndefined();
   await layout('Restore purchases', 230);
-  // 230 / 81 = 2.83.
-  expect(screen.getByText('Restore purchases').props['maxFontSizeMultiplier']).toBe(2.83);
+  // 230 / 86.4 = 2.66.
+  expect(screen.getByText('Restore purchases').props['maxFontSizeMultiplier']).toBe(2.66);
 });
 
 it('keeps a lower cap of its own (a title stops at 1.3)', async () => {
   mockWindow.fontScale = 3.1;
   await renderWithTheme(<PrimaryText token="barTitle">Subscriptions</PrimaryText>);
   await layout('Subscriptions', 200);
-  // 13 × 0.6 × 17 × 1.3 = 172 fits 200: the title cap stands.
+  // 13 × 0.6 × 18 × 1.3 = 182 fits 200: the title cap stands.
   expect(screen.getByText('Subscriptions').props['maxFontSizeMultiplier']).toBe(1.3);
 });
 
@@ -108,7 +108,7 @@ it('measures again from the full size when the text size changes', async () => {
   mockWindow.fontScale = 3.1;
   const view = await renderWithTheme(<PrimaryText token="body">Transportation</PrimaryText>);
   await layout('Transportation', 300);
-  expect(screen.getByText('Transportation').props['maxFontSizeMultiplier']).toBe(2.38);
+  expect(screen.getByText('Transportation').props['maxFontSizeMultiplier']).toBe(2.23);
   mockWindow.fontScale = 2;
   // The mocked window does not announce the change, as the real one does: a new prop renders it again.
   await view.rerender(
@@ -125,12 +125,12 @@ describe('where the words broke', () => {
     const {SectionHeader} = require('../../../../src/ui/molecules/SectionHeader');
     mockWindow.fontScale = 3.1;
     await renderWithTheme(<SectionHeader title="Personalisation" />);
-    await layout('Personalisation', 370);
-    // 370 / (15 × 0.6 × 13) = 3.16 is past 3.1: the meta heading fits at the user's size.
+    await layout('Personalisation', 400);
+    // 400 / (15 × 0.6 × 14) = 3.17 is past 3.1: the meta heading fits at the user's size.
     expect(screen.getByText('Personalisation').props['maxFontSizeMultiplier']).toBeUndefined();
     await layout('Personalisation', 330);
-    // 330 / 117 = 2.82.
-    expect(screen.getByText('Personalisation').props['maxFontSizeMultiplier']).toBe(2.82);
+    // 330 / 126 = 2.619, rounded down.
+    expect(screen.getByText('Personalisation').props['maxFontSizeMultiplier']).toBe(2.61);
   });
 
   it('a category name in the Reports list ("Transportat|ion")', async () => {
@@ -142,7 +142,7 @@ describe('where the words broke', () => {
       <PieChartLabels colors={colors} slices={[{key: 'c1', label: 'Transportation', value: 40, color: '#336699'}]} />,
     );
     await layout('Transportation', 300);
-    // 300 / (14 × 0.6 × 13) = 2.74.
-    expect(screen.getByText('Transportation').props['maxFontSizeMultiplier']).toBe(2.74);
+    // 300 / (14 × 0.6 × 14) = 2.55.
+    expect(screen.getByText('Transportation').props['maxFontSizeMultiplier']).toBe(2.55);
   });
 });

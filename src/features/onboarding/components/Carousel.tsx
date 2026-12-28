@@ -84,7 +84,7 @@ const CarouselComponent = () => {
                 gs.roundedFull,
                 isActive ? styles.activeDot : styles.dot,
                 // NEW-13: an inactive dot is a non-text indicator, 3:1 on the page (contrast-check pins the pair).
-                {backgroundColor: isActive ? colors.primaryText : colors.inputBorder},
+                {backgroundColor: isActive ? colors.accent : colors.inputBorder},
               ]}
             />
           );

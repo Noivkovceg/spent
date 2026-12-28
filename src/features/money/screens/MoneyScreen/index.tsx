@@ -20,7 +20,7 @@ import {useAccountRowActions} from '../../../../ui/hooks/useAccountRowActions';
 import {formatBalance, headingOf, pricedSentence, toneOf} from '../../../../ui/accountWords';
 import {displayAccountName} from '../../../../i18n/displayNames';
 import {formatDisplayDate} from '../../../../platform/dateFormat';
-import {navigate} from '../../../../platform/navigationUtils';
+import {goBack, navigate} from '../../../../platform/navigationUtils';
 import {logRejection} from '../../../../platform/errorLog';
 import {accountKindKey, isListed, isPricedType, sideOfType} from '../../../../domain/accounts';
 import {fromMoneyUnits, toMoneyUnits} from '../../../../domain/money';
@@ -175,7 +175,7 @@ export const MoneyScreen = () => {
   return (
     <PrimaryView colors={colors} useBottomPadding={false} useSidePadding={false}>
       <View style={gs.px16}>
-        <AppBar variant="tab" title={t('money.title')} />
+        <AppBar variant="pushed" title={t('accounts.listTitle')} onBack={() => goBack()} />
         <DataErrorBanner domains={MONEY_DOMAINS} failed={failed} />
       </View>
       <ScrollView
@@ -203,7 +203,7 @@ export const MoneyScreen = () => {
                     ? t('accounts.owedToYouNet')
                     : t('accounts.youOweNet'),
                 sides.owed,
-                () => navigate('TabStack', {screen: 'DebtsScreen'}),
+                () => navigate('DebtsScreen'),
                 Math.abs(sides.owed),
               )}
             />

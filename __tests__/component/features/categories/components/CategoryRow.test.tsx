@@ -45,7 +45,7 @@ it('C7 is a 52 row (owner walk 2026-12-12: was 56), and C3 its tile is the Rowâ€
   expect(StyleSheet.flatten(screen.getByTestId('row-body').props['style']).minHeight).toBe(52);
   expect(StyleSheet.flatten(screen.getByTestId('row-tile').props['style'])).toMatchObject({
     width: 36,
-    borderRadius: 10,
+    borderRadius: 18,
     backgroundColor: 'rgba(61, 153, 96, 0.12)',
   });
 });

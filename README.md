@@ -2,14 +2,23 @@
 
 An offline Android app that will show where your money and your time went: budget, time and habit tracking in one place.
 
-**Status: early work in progress.** Right now the code is zero 3.0.0 with a new name and a placeholder icon. Time tracking, the calendar and habits are not built yet.
+**Status: early work in progress.** The first stage is here: everything zero does with money, plus tasks, a timer, time reports and a home-screen timer. The calendar and habits are not built yet.
+
+## What it does
+
+- **Today:** start and stop a timer, name it when you finish, correct its times later, tick off tasks, and see where the day's time and money went
+- **Money:** expenses, income, debts, budgets, accounts and recurring payments. A category is remembered from the title you typed before
+- **Together:** an expense paid while a timer runs belongs to that timer, and money and time share one list of categories
+- **Stats:** money, time and trends, by week and month
+- **Yours:** no account and no internet permission. Export and import everything, including a backup made by zero 3.0.0
+- Light and dark, with eight accent colours
 
 ## Planned
 
-1. Budget, tasks with timers, time reports, widget, export and import
+1. ~~Budget, tasks with timers, time reports, widget, export and import~~
 2. Calendar with time blocks, tasks inside them, and expenses on the timeline
 3. Habits with a strength score, reminders and Loop Habit Tracker import
-4. To-do list, planned against actual time, and a monthly review
+4. Planned against actual time, and a monthly review
 
 ## Test builds
 

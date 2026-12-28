@@ -36,15 +36,13 @@ export const PlanOption: React.FC<PlanOptionProps> = ({title, price, note, selec
       style={[
         gs.row,
         gs.gap12,
-        gs.rounded12,
+        gs.roundedCard,
         styles.row,
         selected ? styles.chosen : styles.unchosen,
         {borderColor: edge, backgroundColor: colors.primaryBackground},
       ]}>
-      <View style={[gs.center, styles.mark, {borderColor: selected ? colors.primaryText : colors.secondaryText}]}>
-        {selected ? (
-          <View testID="plan-option-dot" style={[styles.dot, {backgroundColor: colors.primaryText}]} />
-        ) : null}
+      <View style={[gs.center, styles.mark, {borderColor: selected ? colors.accent : colors.secondaryText}]}>
+        {selected ? <View testID="plan-option-dot" style={[styles.dot, {backgroundColor: colors.accent}]} /> : null}
       </View>
       <View style={gs.flex1}>
         <PrimaryText token="meta" weight="semibold" color={colors.secondaryText}>
@@ -55,7 +53,7 @@ export const PlanOption: React.FC<PlanOptionProps> = ({title, price, note, selec
           {price}
         </PrimaryText>
         {note ? (
-          <PrimaryText token="meta" color={colors.positive} style={styles.note}>
+          <PrimaryText token="meta" color={colors.accent} style={styles.note}>
             {note}
           </PrimaryText>
         ) : null}

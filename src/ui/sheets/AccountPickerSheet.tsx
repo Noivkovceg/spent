@@ -114,7 +114,7 @@ export const AccountPickerSheet: React.FC<SheetProps<'account-picker-sheet'>> = 
                         {figure}
                       </Amount>
                     ) : null}
-                    {checked ? <Icon name="check" size={18} color={colors.positive} /> : null}
+                    {checked ? <Icon name="check" size={18} color={colors.accent} /> : null}
                   </View>
                 </TouchableOpacity>
               );

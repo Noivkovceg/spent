@@ -25,6 +25,7 @@ import {startSession} from '../../../src/store/startSession';
 import {getMonthStartDay, setStoredMonthStartDay} from '../../../src/pro/monthStart';
 import {periodKeyOf} from '../../../src/domain/period';
 import {setEntitlement} from '../../harness/mocks/entitlement';
+import {NO_PLAN_ROWS} from '../../harness/noPlanRows';
 
 jest.mock('../../../src/pro/entitlementStore', () => require('../../harness/mocks/entitlement').entitlementStoreMock());
 
@@ -50,6 +51,9 @@ const backup = (): ExportData => ({
   transfers: [],
   checkpoints: [],
   recurring: [],
+  tasks: [],
+  timeEntries: [],
+  ...NO_PLAN_ROWS,
 });
 
 const titles = (rows: ReadonlyArray<{title: string}>): string[] => rows.map(r => r.title).sort();

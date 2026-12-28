@@ -81,7 +81,7 @@ it('says what zero says before anything is typed; a count below it is kept as Un
   await show(seed.bank);
   expect(screen.getByText('Check balance')).toBeTruthy();
   expect(screen.getByText('Never checked')).toBeTruthy();
-  expect(screen.getByText('zero says, from your entries')).toBeTruthy();
+  expect(screen.getByText('The app says, from your entries')).toBeTruthy();
   expect(screen.getByText('₹5,000')).toBeTruthy();
   expect(screen.getByRole('button', {name: 'Save'})).toBeDisabled();
   await count('4862');
@@ -94,7 +94,7 @@ it('says what zero says before anything is typed; a count below it is kept as Un
   expect(within(gap).getByText(/^Kept as a check gap of −\u2060₹138, /)).toBeTruthy();
   expect(
     within(gap).getByLabelText(
-      /zero keeps it as a check gap of −\u2060₹138, dated .*\. It is not added to Spent, and your balance becomes ₹4,862\.$/,
+      /The app keeps it as a check gap of −\u2060₹138, dated .*\. It is not added to Spent, and your balance becomes ₹4,862\.$/,
     ),
   ).toBeTruthy();
   // B5 §6: the hint sits under the box and teaches for the first three views.
@@ -119,14 +119,14 @@ it('a priced account is Update value, and its gap is value change, not Money in'
   await show(seed.fund);
   expect(screen.getByText('Update value')).toBeTruthy();
   expect(screen.getByText('Priced · never checked')).toBeTruthy();
-  expect(screen.getByText('zero says, from your last value and entries since')).toBeTruthy();
+  expect(screen.getByText('The app says, from your last value and entries since')).toBeTruthy();
   expect(screen.getByText('What it is worth now')).toBeTruthy();
   await count('9095');
   const gap = screen.getByTestId('count-gap');
   expect(within(gap).getByText('₹95 more than the record')).toBeTruthy();
   expect(
     within(gap).getByText(
-      /^zero keeps it as value change \+\u2060₹95, dated .*\. It is not Money in\. Net worth rises by ₹95\.$/,
+      /^The app keeps it as value change \+\u2060₹95, dated .*\. It is not Money in\. Net worth rises by ₹95\.$/,
     ),
   ).toBeTruthy();
   expect(screen.getByText(/^Bought or sold units\?/)).toBeTruthy();
@@ -158,7 +158,7 @@ it('on a card, describes owing more than the record as more, with the same gap s
   // The full sentence a screen reader hears says it in owed terms too: no held balance below zero.
   const said = screen.getByLabelText(/^₹300 more than the record /).props['accessibilityLabel'] as string;
   expect(said).toBe(
-    '₹300 more than the record zero keeps it as a check gap of +\u2060₹300, dated ' +
+    '₹300 more than the record The app keeps it as a check gap of +\u2060₹300, dated ' +
       said.split('dated ')[1]?.split('.')[0] +
       '. It is not added to Spent, and you owe ₹1,800.',
   );

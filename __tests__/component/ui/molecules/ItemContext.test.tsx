@@ -17,10 +17,10 @@ it('reads as one element: the name, then the status', async () => {
   expect(element.props['accessibilityRole']).toBeUndefined(); // not pressable: a heading of the form, not a button
 });
 
-it('draws the name at body 15 and the status at meta 13, beside a 36 tile', async () => {
+it('draws the name at body 16 and the status at meta 14, beside a 36 tile', async () => {
   await renderWithTheme(<ItemContext icon="wallet" title="SBI" status="Checked 13 Nov" />);
-  expect(StyleSheet.flatten(screen.getByText('SBI').props['style'])).toMatchObject({fontSize: 15});
-  expect(StyleSheet.flatten(screen.getByText('Checked 13 Nov').props['style'])).toMatchObject({fontSize: 13});
+  expect(StyleSheet.flatten(screen.getByText('SBI').props['style'])).toMatchObject({fontSize: 16});
+  expect(StyleSheet.flatten(screen.getByText('Checked 13 Nov').props['style'])).toMatchObject({fontSize: 14});
   expect(StyleSheet.flatten(screen.getByTestId('row-tile').props['style'])).toMatchObject({width: 36, height: 36});
 });
 

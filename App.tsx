@@ -27,6 +27,7 @@ import './src/navigation/sheets';
 import './src/platform/globalErrorHandler';
 import {getReportMeta} from './src/platform/reportMeta';
 import {startWidgetPublisher} from './src/features/widgets/publish';
+import {startTimerWidget} from './src/features/widgets/timerPublish';
 import {startEntitlementSync} from './src/pro/entitlementSync';
 import {startRecurringProducers} from './src/pro/producers';
 import {startAutoBackup} from './src/pro/autoBackup';
@@ -145,8 +146,7 @@ if (!__DEV__) {
 type InitState = 'pending' | 'upgrading' | 'ready' | 'db-failed';
 
 /** The undo strip clears the tab bar where one is shown (R2, R5: one host, over whichever screen is shown). */
-const undoBarAt = (insetBottom: number, tabBarShown: boolean): number =>
-  undoBarBottom(insetBottom, Platform.OS === 'ios' ? 'ios' : 'android', tabBarShown);
+const undoBarAt = (insetBottom: number, tabBarShown: boolean): number => undoBarBottom(insetBottom, tabBarShown);
 
 /**
  * Tells the undo host where the user is: the focused screen's key, however deep the navigators
@@ -224,6 +224,8 @@ const App = () => {
 
   // The home-screen widget follows the data from the moment the database is open.
   useEffect(() => (initState === 'ready' ? startWidgetPublisher() : undefined), [initState]);
+  // So does the home-screen timer; what was pressed on it while the app was closed is saved first.
+  useEffect(() => (initState === 'ready' ? startTimerWidget() : undefined), [initState]);
   // Who is paying follows the store from the same moment (3.0): at start, on every return to
   // the foreground, and when the store reports a change. Without a store it changes nothing.
   // Recurring entries and reminders (3.0) follow it too: registered before the first sync tells them.

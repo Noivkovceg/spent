@@ -2,8 +2,8 @@
  * AppBar (design audit 2026-12, D-A, D-E; B5 build spec §1; P4-H4, P4-H5,
  * P4-H6, P4-H12, P4-H13, P4-H14, M2, X25): one bar, four variants, where
  * there were a tab header, a pushed header, a Settings header and a sheet
- * header at five title sizes. 56 high, 8 below; the title one line at 24
- * (tab) or 17 (the rest), a header, stopping at the 1.3 title cap; every
+ * header at five title sizes. 56 high, 8 below; the title one line at 32
+ * (tab) or 18 (the rest), a header, stopping at the 1.3 title cap; every
  * icon a 48 IconButton in ink; no subtitle.
  */
 import React from 'react';
@@ -44,10 +44,10 @@ describe('every variant', () => {
   });
 
   it.each([
-    ['tab', <AppBar variant="tab" title="Money" />, 24],
-    ['pushed', <AppBar variant="pushed" title="Money" onBack={jest.fn()} />, 17],
-    ['form', <AppBar variant="form" title="Money" leading="back" onLeading={jest.fn()} />, 17],
-    ['sheet', <AppBar variant="sheet" title="Money" />, 17],
+    ['tab', <AppBar variant="tab" title="Money" />, 32],
+    ['pushed', <AppBar variant="pushed" title="Money" onBack={jest.fn()} />, 18],
+    ['form', <AppBar variant="form" title="Money" leading="back" onLeading={jest.fn()} />, 18],
+    ['sheet', <AppBar variant="sheet" title="Money" />, 18],
   ])('%s: the title is a header, one line, at its size, stopping at the title cap', async (_variant, bar, size) => {
     await renderWithTheme(bar);
     const title = screen.getByRole('header', {name: 'Money'});
@@ -196,7 +196,7 @@ describe('sheet', () => {
     await renderWithTheme(<AppBar variant="sheet" title="Theme" description="Follows the phone by default" />);
     expect(screen.queryByRole('button')).toBeNull();
     expect(StyleSheet.flatten(screen.getByText('Follows the phone by default').props['style'])).toMatchObject({
-      fontSize: 13,
+      fontSize: 14,
     });
   });
 });

@@ -8,12 +8,10 @@ import {DialogProvider} from '../../src/ui/context/DialogContext';
 import {DialogView} from '../../src/ui/molecules/DialogView';
 import {UndoProvider} from '../../src/ui/context/UndoContext';
 import {UndoBar} from '../../src/ui/molecules/UndoBar';
-import {Platform} from 'react-native';
 import {undoBarBottom} from '../../src/navigation/tabBarLayout';
 
 /** The undo strip's place in the app: above the tab bar where one is shown, as App places it. */
-const UNDO_BAR_BOTTOM = (insetBottom: number, tabBarShown: boolean) =>
-  undoBarBottom(insetBottom, Platform.OS === 'ios' ? 'ios' : 'android', tabBarShown);
+const UNDO_BAR_BOTTOM = (insetBottom: number, tabBarShown: boolean) => undoBarBottom(insetBottom, tabBarShown);
 
 /**
  * Render inside the app's real providers, so a component reads the real

@@ -11,7 +11,7 @@ import {EmptyState} from '../../../../ui/atoms/EmptyState';
 import {useThemeColors} from '../../../../ui/hooks/useThemeColors';
 import {useDialog} from '../../../../ui/context/DialogContext';
 import {
-  buildErrorMailto,
+  buildErrorIssueUrl,
   clearErrorLog,
   formatErrorReport,
   getErrorLog,
@@ -64,9 +64,9 @@ export const DiagnosticsScreen = () => {
   const openMail = useCallback(
     async (forEntries: ErrorLogEntry[]) => {
       try {
-        await Linking.openURL(buildErrorMailto(forEntries, meta));
+        await Linking.openURL(buildErrorIssueUrl(forEntries, meta));
       } catch {
-        await showAlert({type: 'error', message: t('diagnostics.noMailApp')});
+        await showAlert({type: 'error', message: t('diagnostics.noBrowser')});
       }
     },
     [meta, showAlert, t],
@@ -106,7 +106,7 @@ export const DiagnosticsScreen = () => {
         <View
           accessible
           accessibilityLabel={[t('diagnostics.store'), ...storeLines].join('. ')}
-          style={[gs.rounded12, gs.px14, gs.py12, gs.mb10, {backgroundColor: colors.containerColor}]}>
+          style={[gs.roundedCard, gs.px14, gs.py12, gs.mb10, {backgroundColor: colors.containerColor}]}>
           <PrimaryText token="meta" weight="semibold" color={colors.secondaryText} style={gs.mb5}>
             {t('diagnostics.store')}
           </PrimaryText>
@@ -121,7 +121,7 @@ export const DiagnosticsScreen = () => {
           <View
             accessible
             accessibilityLabel={[t('diagnostics.positions'), ...positionLines].join('. ')}
-            style={[gs.rounded12, gs.px14, gs.py12, gs.mb10, {backgroundColor: colors.containerColor}]}>
+            style={[gs.roundedCard, gs.px14, gs.py12, gs.mb10, {backgroundColor: colors.containerColor}]}>
             <PrimaryText token="meta" weight="semibold" color={colors.secondaryText} style={gs.mb5}>
               {t('diagnostics.positions')}
             </PrimaryText>
@@ -148,7 +148,7 @@ export const DiagnosticsScreen = () => {
                   gs.gap6,
                   gs.px14,
                   gs.minTouch,
-                  gs.rounded8,
+                  gs.roundedFull,
                   {backgroundColor: colors.containerColor},
                 ]}>
                 <Icon name="share-2" size={14} color={colors.primaryText} />
@@ -159,18 +159,18 @@ export const DiagnosticsScreen = () => {
               <TouchableOpacity
                 onPress={handleEmailAll}
                 accessibilityRole="button"
-                accessibilityLabel={t('diagnostics.email')}
+                accessibilityLabel={t('diagnostics.report')}
                 style={[
                   gs.rowCenter,
                   gs.gap6,
                   gs.px14,
                   gs.minTouch,
-                  gs.rounded8,
+                  gs.roundedFull,
                   {backgroundColor: colors.containerColor},
                 ]}>
                 <Icon name="at-sign" size={14} color={colors.primaryText} />
                 <PrimaryText token="meta" weight="medium">
-                  {t('diagnostics.email')}
+                  {t('diagnostics.report')}
                 </PrimaryText>
               </TouchableOpacity>
               <TouchableOpacity
@@ -182,7 +182,7 @@ export const DiagnosticsScreen = () => {
                   gs.gap6,
                   gs.px14,
                   gs.minTouch,
-                  gs.rounded8,
+                  gs.roundedFull,
                   {backgroundColor: colors.containerColor},
                 ]}>
                 <Icon name="trash-2" size={14} color={colors.danger} />
@@ -201,7 +201,7 @@ export const DiagnosticsScreen = () => {
                     // Timestamp alone can repeat (two fatals in one second); the
                     // position in the reversed list is what makes the key unique.
                     key={`${index}-${entry.timestamp}`}
-                    style={[gs.rounded12, gs.px14, gs.py12, gs.mb8, {backgroundColor: colors.containerColor}]}>
+                    style={[gs.roundedCard, gs.px14, gs.py12, gs.mb8, {backgroundColor: colors.containerColor}]}>
                     <View style={[gs.rowBetweenCenter, gs.mb5]}>
                       <PrimaryText
                         token="meta"
@@ -219,7 +219,7 @@ export const DiagnosticsScreen = () => {
                           onPress={() => {
                             void openMail([entry]);
                           }}
-                          accessibilityLabel={t('diagnostics.emailEntry')}
+                          accessibilityLabel={t('diagnostics.reportEntry')}
                           color={colors.secondaryText}
                         />
                       </View>

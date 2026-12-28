@@ -19,6 +19,9 @@ import {proAwareGetStateFromPath} from './proLinks';
  *                     an expense title is cut to 25 by the sheet) get through: any app can
  *                     send a link, and the sheet still waits for Save. accountId (an id only) saves
  *                     the copy on the repeated entry's account, else on the default (F34)
+ *   zero://time?entryId=…[&finish=1]
+ *                     a stretch of time to change; finish=1 asks "What was it?" (the timer widget, after
+ *                     it stopped a timer with no name). An id only: it can open an entry, never change one
  * Anything else opens the app where it was. So does a link to a Pro screen when Pro is not on:
  * the screen is not mounted then (law L8), and `proAwareGetStateFromPath` drops the link.
  */
@@ -39,8 +42,8 @@ const parseQuickTitle = (value: string): string | undefined => {
   return title.length > 0 ? title : undefined;
 };
 
-/** An account id as zero makes them (letters, digits, _ and -), else nothing. */
-const parseAccountId = (value: string): string | undefined => (/^[A-Za-z0-9_-]{1,64}$/.test(value) ? value : undefined);
+/** An id as the app makes them (letters, digits, _ and -), else nothing. */
+const parseId = (value: string): string | undefined => (/^[A-Za-z0-9_-]{1,64}$/.test(value) ? value : undefined);
 
 export const deepLinking: LinkingOptions<HomeStackParamList> = {
   prefixes: ['zero://'],
@@ -55,7 +58,11 @@ export const deepLinking: LinkingOptions<HomeStackParamList> = {
       },
       QuickAddScreen: {
         path: 'quick',
-        parse: {amount: parseQuickAmount, title: parseQuickTitle, accountId: parseAccountId},
+        parse: {amount: parseQuickAmount, title: parseQuickTitle, accountId: parseId},
+      },
+      TimeEntryScreen: {
+        path: 'time',
+        parse: {entryId: parseId, finish: (value: string) => value === '1'},
       },
     },
   },

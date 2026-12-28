@@ -75,9 +75,9 @@ class BackupReadBackTest {
   @Test
   fun aPartialLeftByAKilledRunIsNeverABackupAndIsTidied() {
     val left = BackupFiles.partialName("2026-12-12", "a1b2")
-    assertEquals("zero-backup-2026-12-12-a1b2.partial", left)
+    assertEquals("spent-backup-2026-12-12-a1b2.partial", left)
     assertTrue(!BackupFiles.isBackup(left))
-    assertEquals(listOf(left), BackupFiles.toDelete(listOf(left, "zero-backup-2026-12-11-a1b2.zbak"), 7, "a1b2"))
+    assertEquals(listOf(left), BackupFiles.toDelete(listOf(left, "spent-backup-2026-12-11-a1b2.zbak"), 7, "a1b2"))
     assertEquals(emptyList<String>(), BackupFiles.toDelete(listOf(left), 7, "c3d4"))
   }
 }

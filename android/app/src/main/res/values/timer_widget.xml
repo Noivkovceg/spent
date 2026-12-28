@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The home-screen timer: its name in the widget picker, and the quick starts' looks. -->
+<resources>
+    <string name="timer_widget_name">Timer</string>
+    <string name="timer_widget_description">Start and stop a timer from the home screen, and see how long it has run.</string>
+    <string name="timer_widget_preview_clock" translatable="false">24:10</string>
+    <string name="timer_widget_open">Open Spent to begin</string>
+
+    <style name="SpentTimer" />
+    <style name="SpentTimer.Quick">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+    <!-- 36 dp drawn inside the 48 dp to touch. -->
+    <style name="SpentTimer.QuickFace">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">36dp</item>
+        <item name="android:layout_gravity">center_vertical</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:scaleType">fitXY</item>
+        <item name="android:src">@drawable/timer_pill</item>
+    </style>
+    <style name="SpentTimer.QuickText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingStart">10dp</item>
+        <item name="android:paddingEnd">10dp</item>
+        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+</resources>

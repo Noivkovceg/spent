@@ -2,13 +2,11 @@ import type {NavigatorScreenParams} from '@react-navigation/native';
 import type {IsoDay} from '../domain/types';
 import type {AccountClass, AccountSide} from '../domain/accounts';
 
+/** The tabs: today's time and tasks, the month's money, and what both add up to. */
 export type TabParamList = {
+  TodayScreen: undefined;
   HomeScreen: undefined;
   ReportsScreen: undefined;
-  CategoryScreen: undefined;
-  MoneyScreen: undefined;
-  /** What is owed: people for everyone; cards and loans with Pro (approved model A2). */
-  DebtsScreen: undefined;
 };
 
 /**
@@ -19,6 +17,16 @@ export type TabParamList = {
 export type HomeStackParamList = {
   TabStack: NavigatorScreenParams<TabParamList>;
   SettingsScreen: undefined;
+  // Reached from Money's shortcuts.
+  DebtsScreen: undefined;
+  CategoryScreen: undefined;
+  /**
+   * A stretch of time: one to correct (`entryId`), the timer just stopped (`finish`: "What was it?"),
+   * or a new one typed in on `day`.
+   */
+  TimeEntryScreen: {entryId?: string; finish?: boolean; day?: IsoDay} | undefined;
+  /** Something to do: one to change, or a new one. */
+  TaskScreen: {taskId?: string} | undefined;
   DiagnosticsScreen: undefined;
   /** What leaves this device (P5-B1): a pushed page from Settings, once a dialog. */
   WhatLeavesScreen: undefined;
@@ -53,6 +61,8 @@ export type HomeStackParamList = {
   SettleScreen: {debtorId: string};
   // Pro (3.0, plan P8). Mounted only while Pro is applied (ProStack.tsx, L8); names also in proLinks.ts.
   /** One account, or one person (a `debtors` row) read as an account (boards a-account, a-person). */
+  /** What the user holds, account by account. */
+  MoneyScreen: undefined;
   AccountScreen: {accountId: string} | {debtorId: string};
   /** No accountId: a new account. `side`: Held (from Money) or Owed (from Debts) chosen at the start. */
   /** `accountClass` (older callers): read as its side. */

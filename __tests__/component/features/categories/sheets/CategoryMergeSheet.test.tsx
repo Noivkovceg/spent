@@ -93,5 +93,5 @@ it('C3 draws each category on the Row’s one tile', async () => {
     </GestureHandlerRootView>,
   );
   const tile = StyleSheet.flatten(screen.getByTestId('row-tile').props['style']);
-  expect(tile).toMatchObject({width: 36, height: 36, borderRadius: 10, backgroundColor: 'rgba(61, 153, 96, 0.12)'});
+  expect(tile).toMatchObject({width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(61, 153, 96, 0.12)'});
 });

@@ -33,7 +33,7 @@ interface PillProps {
 export const Pill: React.FC<PillProps> = ({label, onPress, icon, tone, testID}) => {
   const colors = useThemeColors();
   const primary = tone === 'primary';
-  const ink = primary ? colors.onInk : colors.primaryText;
+  const ink = primary ? colors.onAccent : colors.primaryText;
   return (
     <Pressable
       onPress={onPress}
@@ -43,7 +43,7 @@ export const Pill: React.FC<PillProps> = ({label, onPress, icon, tone, testID}) 
       testID={testID}
       style={({pressed}) => [
         styles.pill,
-        {backgroundColor: primary ? colors.primaryText : colors.controlFill},
+        {backgroundColor: primary ? colors.accent : colors.controlFill},
         pressed ? styles.pressed : undefined,
       ]}>
       {icon ? <Icon name={icon} size={14} color={ink} /> : null}
@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
     minHeight: MIN_HEIGHT,
     paddingHorizontal: SPACE.md,
     paddingVertical: SPACE.sm,
-    borderRadius: RADIUS.md,
+    borderRadius: RADIUS.full,
   },
   pressed: {opacity: 0.7},
 });

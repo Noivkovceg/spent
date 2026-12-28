@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- F9 (design audit 2026-12): the date dialog's surface, the app's dialog card (secondaryAccent, light). -->
+<!-- F9 (design audit 2026-12): the date dialog's surface, the app's dialog card (containerColor, light). -->
 <resources>
-    <color name="date_dialog_surface">#EEEFE9</color>
+    <color name="date_dialog_surface">#FFFFFF</color>
+    <!-- The clock and calendar dialogs' header, hand and chosen day. -->
+    <color name="picker_dialog_ink">#1D2622</color>
 </resources>

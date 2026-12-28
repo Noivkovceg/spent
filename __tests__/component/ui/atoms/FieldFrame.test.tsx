@@ -21,24 +21,24 @@ const field = (props: Partial<React.ComponentProps<typeof FieldFrame>> = {}) => 
   </FieldFrame>
 );
 
-it('is a 48 box, radius 12, with a 1.5 resting border in inputBorder', async () => {
+it('is a 48 box, radius 14, with a 1.5 resting border in inputBorder', async () => {
   const colors = await themeColors();
   await renderWithTheme(field());
   expect(boxStyle()).toMatchObject({
     minHeight: 48,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1.5,
     paddingHorizontal: 14,
     gap: 8,
     borderColor: colors.inputBorder,
-    backgroundColor: colors.secondaryAccent,
+    backgroundColor: colors.containerColor,
   });
 });
 
-it('turns the border to ink when focused, without changing its width', async () => {
+it('turns the border to the accent when focused, without changing its width', async () => {
   const colors = await themeColors();
   await renderWithTheme(field({focused: true}));
-  expect(boxStyle()).toMatchObject({borderWidth: 1.5, borderColor: colors.primaryText});
+  expect(boxStyle()).toMatchObject({borderWidth: 1.5, borderColor: colors.accent});
 });
 
 it('shows an error in the error colour, below the box, and announces it', async () => {

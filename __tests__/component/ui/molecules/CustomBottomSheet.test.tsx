@@ -37,14 +37,14 @@ jest.mock('react-native-actions-sheet', () => {
   return {__esModule: true, default: MockSheet, SheetManager: {hide: jest.fn(() => Promise.resolve())}};
 });
 
-it('draws its title as the sheet bar: a header at 17, 56 high', async () => {
+it('draws its title as the sheet bar: a header at 18, 56 high', async () => {
   await renderWithTheme(
     <CustomBottomSheet sheetId="theme-sheet" header={{title: 'Theme', showCloseButton: true}}>
       <Text>Dark</Text>
     </CustomBottomSheet>,
   );
   const title = screen.getByRole('header', {name: 'Theme'});
-  expect(StyleSheet.flatten(title.props['style'])).toMatchObject({fontSize: 17});
+  expect(StyleSheet.flatten(title.props['style'])).toMatchObject({fontSize: 18});
   expect(StyleSheet.flatten(screen.getByTestId('app-bar').props['style'])).toMatchObject({height: 56});
   expect(screen.getByText('Dark')).toBeOnTheScreen();
 });

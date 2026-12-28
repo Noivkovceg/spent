@@ -52,6 +52,11 @@ const SPECS: Record<string, {android: string | string[] | null; ios: string | nu
     android: 'android/app/src/main/java/com/anotherwhy/zero/bridge/ReportPdfModule.kt',
     ios: 'ios/zero/Reports/ZeroReportPdf.mm',
   },
+  // Spent: the timer on the home screen. Android only, like the app.
+  NativeTimerWidget: {
+    android: 'android/app/src/main/java/com/anotherwhy/zero/bridge/TimerWidgetModule.kt',
+    ios: null,
+  },
 };
 
 /** The method names a spec's `interface Spec` declares. */

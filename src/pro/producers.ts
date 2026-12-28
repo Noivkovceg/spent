@@ -1,7 +1,7 @@
 import {getAllUsers} from '../data/services/userService';
 import {getUpcoming, materialiseDue} from '../data/services/recurringService';
 import {todayIsoDay} from '../domain/dates';
-import {isPro} from './entitlement';
+import {hasExtras} from './entitlement';
 import {getEntitlement} from './entitlementStore';
 import {reconcile, registerProducer} from './reconcile';
 import type {Entitlement} from './schema';
@@ -66,7 +66,7 @@ export const startRecurringProducers = (text: ReminderText): void => {
     key: 'recurringMaterialiser',
     sync: async entitlement => {
       const userId = await userIdNow();
-      if (!isPro(entitlement.state) || userId === null) {
+      if (!hasExtras(entitlement.state) || userId === null) {
         setRecurringState({behind: [], asks: []});
         return;
       }
@@ -81,7 +81,7 @@ export const startRecurringProducers = (text: ReminderText): void => {
     key: 'reminders',
     sync: async entitlement => {
       const userId = await userIdNow();
-      if (!isPro(entitlement.state) || userId === null) {
+      if (!hasExtras(entitlement.state) || userId === null) {
         await scheduleReminders([]);
         return;
       }

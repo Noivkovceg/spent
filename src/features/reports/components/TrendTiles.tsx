@@ -37,7 +37,7 @@ export const TrendTiles: React.FC<TrendTilesProps> = ({tiles}) => {
           accessibilityLabel={tile.spoken}
           style={[
             gs.p12,
-            gs.rounded12,
+            gs.roundedCard,
             largeText ? styles.tileWhole : styles.tile,
             {backgroundColor: colors.containerColor},
           ]}>

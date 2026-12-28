@@ -12,6 +12,7 @@ import {bootstrapSession} from '../../../store/bootstrapSession';
 import {selectUserId} from '../../../store/slices/userIdSlice';
 import {ThemeProvider} from '../../../ui/context/ThemeContext';
 import {ErrorBoundary} from '../../../ui/atoms/ErrorBoundary';
+import {applyTimerActions} from '../../../data/services/timerActions';
 import {initBackend} from '../../../data/startup';
 import {appendErrorLog} from '../../../platform/errorLog';
 import {isOnboardedPreference} from '../../../platform/onboarding';
@@ -71,6 +72,8 @@ export const QuickAddRoot: React.FC<QuickAddRootProps> = ({kind, categoryId, amo
         if (isOnboardedPreference.get() && !selectUserId(store.getState())) {
           void store.dispatch(bootstrapSession());
         }
+        // A timer started on the home screen is saved first: what is paid now belongs to it.
+        void applyTimerActions();
         setState('ready');
       })
       .catch((error: unknown) => {

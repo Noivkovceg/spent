@@ -89,7 +89,7 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = React.memo(
           break;
         case 'primary':
         default:
-          backgroundColor = isDisabled ? colors.disabledFill : colors.primaryText;
+          backgroundColor = isDisabled ? colors.disabledFill : colors.accent;
           break;
       }
 
@@ -119,7 +119,7 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = React.memo(
           return isDisabled ? colors.onDisabled : colors.onDanger;
         case 'primary':
         default:
-          return isDisabled ? colors.onDisabled : colors.onInk;
+          return isDisabled ? colors.onDisabled : colors.onAccent;
       }
     }, [variant, colors, isDisabled]);
 
@@ -152,7 +152,7 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = React.memo(
         accessibilityLabel={buttonTitle}
         accessibilityRole="button"
         accessibilityState={{disabled: isDisabled}}>
-        <View style={[gs.rounded10, gs.center, buttonStyles]}>{renderContent()}</View>
+        <View style={[gs.roundedFull, gs.center, buttonStyles]}>{renderContent()}</View>
       </TouchableOpacity>
     );
   },

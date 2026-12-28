@@ -215,7 +215,7 @@ export const TransferScreen = () => {
         {after ? (
           <View
             accessibilityLiveRegion="polite"
-            style={[gs.rounded12, gs.px14, gs.py12, gs.mt10, {backgroundColor: colors.containerColor}]}>
+            style={[gs.roundedCard, gs.px14, gs.py12, gs.mt10, {backgroundColor: colors.containerColor}]}>
             <PrimaryText token="meta">{after}</PrimaryText>
           </View>
         ) : null}

@@ -5,6 +5,7 @@ import {selectCurrencyCode} from '../../../store/slices/currencyDataSlice';
 import {selectActiveCategories, selectCategoryData} from '../../../store/slices/categoryDataSlice';
 import {createExpense, getExpenseAccountId, updateExpenseById} from '../../../data/services/expenseService';
 import {useEntryAccount} from '../../../ui/hooks/useEntryAccount';
+import {useDuringEntry} from '../../../ui/hooks/useDuringEntry';
 import type {CategoryData, ExpenseWithCategory} from '../../../domain/types';
 import {ensureYearInCache} from '../../../data/services/availableYearsCache';
 import {findCategoryIdForTitle, getExpenseRowsSince} from '../../../data/services/expenseService';
@@ -108,6 +109,8 @@ export const useExpenseForm = (
     };
   }, [editingId]);
   const account = useEntryAccount(currentAccountId, draft?.accountId);
+  // What the user was doing when they paid: the running timer, unless they pick something else.
+  const during = useDuringEntry(editing, createdAt);
   // Repeat (Pro, adding only): the rule starts on the entry's day (board a-add-repeat).
   const repeat = useRepeat(toDayKey(createdAt) as IsoDay); // toDayKey gives YYYY-MM-DD
   const repeating = !editing && repeat.repeats;
@@ -267,6 +270,7 @@ export const useExpenseForm = (
           expenseDescription,
           createdAt,
           account.chosen,
+          during.chosen,
         );
       } else if (repeating && repeat.cadence !== null && ruleAccountId !== undefined) {
         await saveRepeating(
@@ -283,6 +287,7 @@ export const useExpenseForm = (
       } else {
         await createExpense(userId, title, Number(expenseAmount), expenseDescription, category.id, createdAt, {
           accountId: account.chosen,
+          timeEntryId: during.chosen,
         });
       }
     } catch (error) {
@@ -306,6 +311,7 @@ export const useExpenseForm = (
     expenseDescription,
     createdAt,
     account.chosen,
+    during.chosen,
     repeating,
     repeat.cadence,
     repeat.endDate,
@@ -358,6 +364,7 @@ export const useExpenseForm = (
 
   return {
     account,
+    during,
     repeat,
     categories,
     /** The categories most used first, for the chips (D-G). */

@@ -24,7 +24,7 @@ export const LicencesScreen = () => {
   const {t} = useTranslation();
   const colors = useThemeColors();
   const renderItem = ({item}: {item: Notice}) => (
-    <View style={[gs.rounded12, gs.mb10, gs.p16, {backgroundColor: colors.containerColor}]}>
+    <View style={[gs.roundedCard, gs.mb10, gs.p16, {backgroundColor: colors.containerColor}]}>
       <PrimaryText token="body" weight="semibold">
         {item.version === null ? item.name : `${item.name} ${item.version}`}
       </PrimaryText>

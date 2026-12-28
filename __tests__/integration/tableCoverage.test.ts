@@ -39,6 +39,16 @@ import {createFakeBilling, fakeRecord} from '../harness/fakeBilling';
 import {createTransfer} from '../../src/data/services/transferService';
 import {createCheckpoint} from '../../src/data/services/checkpointService';
 import {createRule, materialiseDue} from '../../src/data/services/recurringService';
+import {createTask, setTaskDone} from '../../src/data/services/taskService';
+import {createTimeEntry, startTimer} from '../../src/data/services/timeService';
+import {correctBlock, createBlock, createBlockRule, updateBlockRule} from '../../src/data/services/blockService';
+import {createHabit, setHabitArchived, setHabitEntry} from '../../src/data/services/habitService';
+import {
+  createMonthGoal,
+  createTimeGoal,
+  setMonthGoalDone,
+  updateMonthReview,
+} from '../../src/data/services/goalService';
 
 const TABLES = MODEL_CLASSES.map(model => model.table).sort();
 
@@ -61,6 +71,15 @@ const ROWS_IN_BACKUP: Record<string, (data: ExportData) => unknown[] | undefined
   transfers: data => data.transfers,
   checkpoints: data => data.checkpoints,
   recurring_rules: data => data.recurring,
+  tasks: data => data.tasks,
+  time_entries: data => data.timeEntries,
+  block_rules: data => data.blockRules,
+  blocks: data => data.blocks,
+  habits: data => data.habits,
+  habit_entries: data => data.habitEntries,
+  time_goals: data => data.timeGoals,
+  month_goals: data => data.monthGoals,
+  month_reviews: data => data.monthReviews,
 };
 
 type Raw = Record<string, unknown>;
@@ -75,6 +94,11 @@ const REFERENCES: Record<string, string | readonly string[]> = {
   expense_id: 'expenses',
   debtor_id: 'debtors',
   recurring_id: 'recurring_rules',
+  task_id: 'tasks',
+  time_entry_id: 'time_entries',
+  parent_id: 'tasks',
+  rule_id: 'block_rules',
+  habit_id: 'habits',
   // D-M: a let-go settlement's expense or money in.
   flow_id: ['expenses', 'incomes'],
 };
@@ -296,6 +320,93 @@ describe('every table is in every data path', () => {
       '2026-11-02',
     );
     expect((await materialiseDue(userId, '2026-11-02')).written).toBe(3);
+    // v7 (Spent): a task ticked off, the time on it, an expense paid during that time, and a timer still going.
+    const at = (clock: string): number => new Date(`2026-11-05T${clock}`).getTime();
+    const task = await createTask(userId, {
+      title: 'Tax papers',
+      note: 'the blue folder',
+      categoryId: food,
+      plannedDay: '2026-11-05',
+    });
+    await setTaskDone(task, true, at('11:00:00'));
+    const spell = await createTimeEntry(
+      userId,
+      {taskId: task, startAt: at('09:30:00'), endAt: at('11:00:00')},
+      at('12:00:00'),
+    );
+    await createExpense(userId, 'Copies', 3, '', food, '2026-11-05T10:15:00', {timeEntryId: spell});
+    await startTimer(userId, {title: 'Reading'}, {startAt: at('12:00:00'), now: at('12:00:00')});
+    // v8 (Spent): a repeating task with a time and a step; ticked off, it has a next round with the step open again.
+    const water = await createTask(userId, {
+      title: 'Water the plants',
+      categoryId: food,
+      plannedDay: '2026-11-04',
+      startMinute: 480,
+      minutes: 15,
+      repeatEvery: 1,
+      repeatUnit: 'week',
+      repeatDays: 20,
+      remindMinutes: 30,
+      starred: true,
+    });
+    await createTask(userId, {title: 'The balcony', parentId: water});
+    await setTaskDone(water, true, at('08:20:00'));
+    // A line of the schedule changed later on (so one has ended), one day corrected, one day's own block.
+    const line = {title: 'Work', categoryId: food, color: '#335577', days: 62, startMinute: 540, endMinute: 1080};
+    const work = await updateBlockRule(
+      await createBlockRule(userId, line, '2026-10-01'),
+      {startMinute: 600},
+      '2026-11-02',
+    );
+    await correctBlock(work, '2026-11-05', {startAt: at('10:30:00'), endAt: at('17:00:00'), skipped: true});
+    await createBlock(userId, {
+      title: 'Dentist',
+      categoryId: food,
+      color: '#775533',
+      day: '2026-11-05',
+      startAt: at('17:00:00'),
+      endAt: at('18:00:00'),
+    });
+    // A habit with everything said about it, put away, and a day of it.
+    const pages = await createHabit(userId, {
+      title: 'Read',
+      question: 'Did you read today?',
+      note: 'before sleep',
+      kind: 'number',
+      unit: 'pages',
+      target: 20,
+      targetKind: 'atLeast',
+      times: 3,
+      perDays: 7,
+      categoryId: food,
+      icon: 'book-open',
+      color: '#557733',
+      reminderMinute: 1260,
+      reminderDays: 62,
+      timerBy: 'title',
+      timerTitle: 'Reading',
+      timerMinutes: 20,
+      takesMinutes: 30,
+    });
+    await setHabitEntry(pages, '2026-11-04', {state: 'done', value: 24, source: 'timer', note: 'a good chapter'});
+    await setHabitArchived(pages, true, at('19:00:00'));
+    // Budgets for time, a change to make in a month, and the month's words.
+    await createTimeGoal(userId, {title: 'Reading', categoryId: food, kind: 'atLeast', minutes: 600});
+    const goal = await createMonthGoal(userId, '2026-11', {
+      kind: 'habit',
+      direction: 'atLeast',
+      title: 'Read',
+      categoryId: food,
+      habitId: pages,
+      target: 80,
+      baseline: 45,
+    });
+    await setMonthGoalDone(goal, true, at('20:00:00'));
+    await updateMonthReview(userId, '2026-11', {
+      wentWell: 'the bus',
+      toChange: 'fewer taxis',
+      finishedAt: at('21:00:00'),
+    });
   });
 
   it('the schema, the model registry and the backup map name the same tables', () => {

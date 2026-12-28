@@ -42,11 +42,11 @@ it('takes a spoken label of its own when the caller has a better one', async () 
   expect(screen.getByLabelText('Spent in December, ₹900')).toBeTruthy();
 });
 
-it('draws the label at meta 13 and the figure at hero 32, bold, capped like every amount', async () => {
+it('draws the label at meta 14 and the figure at hero 44, bold, capped like every amount', async () => {
   await renderWithTheme(<SummaryFigure label="Held today" figure="₹1,200" />);
-  expect(fontSizeOf('Held today')).toBe(13);
+  expect(fontSizeOf('Held today')).toBe(14);
   const figure = screen.getByText('₹1,200');
-  expect(StyleSheet.flatten(figure.props['style'])).toMatchObject({fontSize: 32, fontFamily: 'GoogleSansCode-Bold'});
+  expect(StyleSheet.flatten(figure.props['style'])).toMatchObject({fontSize: 44, fontFamily: 'Inter-Bold'});
   expect(figure.props['maxFontSizeMultiplier']).toBe(AMOUNT_FONT_CAP);
   // H1 / P4-H14: the label is not capped; it wraps instead of sharing a row with the figure.
   expect(screen.getByText('Held today').props['maxFontSizeMultiplier']).toBeUndefined();
@@ -56,7 +56,7 @@ it('draws the label at meta 13 and the figure at hero 32, bold, capped like ever
 it('draws the companion as a sentence (PrimaryText at meta), never as a shrink-to-fit Amount', async () => {
   await renderWithTheme(<SummaryFigure label="Spent" figure="₹900" companion="₹30 a day" />);
   const companion = screen.getByText('₹30 a day');
-  expect(fontSizeOf('₹30 a day')).toBe(13);
+  expect(fontSizeOf('₹30 a day')).toBe(14);
   expect(companion.props['adjustsFontSizeToFit']).toBeUndefined();
   expect(companion.props['numberOfLines']).toBeUndefined();
 });

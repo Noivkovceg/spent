@@ -15,7 +15,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
-import {fromRoot} from '../harness/paths';
+import {fromRoot, relativeTo} from '../harness/paths';
 
 const TOUCHABLES = new Set(['TouchableOpacity', 'TouchableHighlight', 'TouchableWithoutFeedback', 'Pressable']);
 /** Elements a screen reader can read text from. */
@@ -76,7 +76,7 @@ const findingsIn = (file: string): Finding[] => {
   const visit = (node: ts.Node): void => {
     const opening = ts.isJsxElement(node) ? node.openingElement : ts.isJsxSelfClosingElement(node) ? node : undefined;
     if (opening && TOUCHABLES.has(opening.tagName.getText())) {
-      const where = `${path.relative(fromRoot(), file)}:${source.getLineAndCharacterOfPosition(opening.getStart()).line + 1}`;
+      const where = `${relativeTo(file)}:${source.getLineAndCharacterOfPosition(opening.getStart()).line + 1}`;
       const spreads = opening.attributes.properties.some(ts.isJsxSpreadAttribute);
       const touchOnly = attribute(opening, 'accessible')?.initializer?.getText().includes('false') ?? false;
       if (!spreads && !touchOnly) {

@@ -41,8 +41,8 @@ export const AddFab: React.FC<AddFabProps> = ({onPress, label, colors, hidden, s
       hitSlop={hitSlop}
       accessibilityLabel={label}
       accessibilityRole="button"
-      style={({pressed}) => [gs.center, styles.fab, {backgroundColor: colors.primaryText, opacity: pressed ? 0.7 : 1}]}>
-      <Icon name="plus" size={26} color={colors.onInk} strokeWidth={2.25} />
+      style={({pressed}) => [gs.center, styles.fab, {backgroundColor: colors.accent, opacity: pressed ? 0.7 : 1}]}>
+      <Icon name="plus" size={26} color={colors.onAccent} strokeWidth={2.25} />
     </Pressable>
   );
   return (
@@ -53,5 +53,5 @@ export const AddFab: React.FC<AddFabProps> = ({onPress, label, colors, hidden, s
 };
 
 const styles = StyleSheet.create({
-  fab: {width: 56, height: 56, borderRadius: RADIUS.md},
+  fab: {width: 56, height: 56, borderRadius: RADIUS.full},
 });

@@ -385,11 +385,13 @@ Automatic encrypted backup (P10), each release, on the low-end Android device an
 - [ ] Without Pro, Settings → Data shows no "Automatic backup" row; with Pro it shows "Off"
 - [ ] Setup: Choose folder opens the system picker (Android: in Documents; a Google Drive or other cloud folder is
       refused with "not on this phone"; iOS: On My iPhone and iCloud Drive both work); a passphrase shorter than 8
-      or typed differently twice is refused; Turn on writes `zero-backup-<today>.zbak` into the folder at once
+      or typed differently twice is refused; Turn on writes `spent-backup-<today>-<tag>.zbak` into the folder
+      at once
 - [ ] Add an entry and leave zero: today's file is replaced within a few seconds. Leave again without a change:
       the file is not touched
-- [ ] Keep 7 days with more than 7 older `zero-backup-…zbak` files in the folder: only the newest 7 stay; any other
-      file in the folder is untouched
+- [ ] Keep 7 days with more than 7 older `spent-backup-…zbak` files of this install in the folder: only the newest 7
+      stay; any other file in the folder is untouched, `zero-backup-…zbak` files (the zero app's) included
+- [ ] A `zero-backup-…zbak` file made by the zero app opens in Spent with its passphrase
 - [ ] Delete the folder in Files, then Back up now: "zero can't reach the backup folder"; Change folder fixes it and
       writes at once. (iOS: also take access back in Settings → Privacy → Files and Folders)
 - [ ] Restore on another phone, or after Delete all data: "I have a backup" → the `.zbak` → a wrong passphrase is

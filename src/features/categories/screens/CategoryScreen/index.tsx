@@ -5,7 +5,7 @@ import {HintDisclosure} from '../../../../ui/molecules/HintDisclosure';
 import React, {useCallback, useMemo, useRef, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {displayCategoryName} from '../../../../i18n/displayNames';
-import {navigate} from '../../../../platform/navigationUtils';
+import {goBack, navigate} from '../../../../platform/navigationUtils';
 import {AppBar} from '../../../../ui/molecules/AppBar';
 import {useCategory} from './useCategory';
 import {useProFeature} from '../../../../ui/hooks/useProFeature';
@@ -146,7 +146,7 @@ export const CategoryScreen = () => {
                 accessibilityLabel={name}
                 accessibilityHint={t('categories.unarchiveHint')}
                 style={[
-                  gs.rounded12,
+                  gs.roundedCard,
                   gs.rowCenter,
                   gs.minTouch, // F77: a 48 row, not 12 + one line + 12
                   gs.px14,
@@ -157,7 +157,7 @@ export const CategoryScreen = () => {
                 <PrimaryText token="body" color={colors.secondaryText} numberOfLines={1} style={gs.flex1}>
                   {name}
                 </PrimaryText>
-                <PrimaryText token="meta" color={colors.positive}>
+                <PrimaryText token="meta" color={colors.accent}>
                   {t('categories.unarchiveOk')}
                 </PrimaryText>
               </TouchableOpacity>
@@ -200,7 +200,7 @@ export const CategoryScreen = () => {
     <>
       <PrimaryView colors={colors} useSidePadding={false} useBottomPadding={false}>
         <View style={gs.px16}>
-          <AppBar variant="tab" title={t('categories.title')} />
+          <AppBar variant="pushed" title={t('categories.title')} onBack={() => goBack()} />
           <DataErrorBanner domains={['category']} />
           {/* The Reorder row sits right under the tabs (canvas a-categories); without it, a gap. */}
           <View style={canReorder || reordering ? undefined : styles.underTabs}>

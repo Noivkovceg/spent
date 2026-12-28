@@ -19,7 +19,7 @@ export const WelcomeScreen = () => {
       title={
         <>
           {t('welcome.title')}{' '}
-          <PrimaryText token="screenTitle" weight="bold" color={colors.positive}>
+          <PrimaryText token="screenTitle" weight="bold" color={colors.accent}>
             zero
           </PrimaryText>
         </>

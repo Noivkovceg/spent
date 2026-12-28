@@ -233,7 +233,7 @@ export const ReconcileScreen = () => {
         <View
           accessibilityLiveRegion="polite"
           testID="count-gap"
-          style={[gs.rounded12, gs.px14, gs.py12, gs.mt10, {backgroundColor: colors.containerColor}]}>
+          style={[gs.roundedCard, gs.px14, gs.py12, gs.mt10, {backgroundColor: colors.containerColor}]}>
           <FigureLine label={zeroSays} figure={derived} />
           {words ? (
             <>

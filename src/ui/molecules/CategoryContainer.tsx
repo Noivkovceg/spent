@@ -57,16 +57,16 @@ export const CategoryContainer: React.FC<CategoryContainerProps> = React.memo(
                   gs.px14,
                   gs.mr8,
                   gs.mb8,
-                  gs.rounded12,
+                  gs.roundedFull,
                   gs.rowCenter,
                   gs.gap6,
-                  {backgroundColor: isSelected ? colors.primaryText : colors.secondaryAccent},
+                  {backgroundColor: isSelected ? colors.accent : colors.secondaryAccent},
                 ]}>
                 {!!category.icon && (
                   <Icon
                     dynamicName={category.icon}
                     size={16}
-                    color={isSelected ? colors.onInk : category.color || colors.secondaryText}
+                    color={isSelected ? colors.onAccent : category.color || colors.secondaryText}
                   />
                 )}
                 {/* Names can now be 40 characters: cap the chip so one long
@@ -78,7 +78,7 @@ export const CategoryContainer: React.FC<CategoryContainerProps> = React.memo(
                   weight={isSelected ? 'semibold' : 'regular'}
                   numberOfLines={largeText && !nowrap ? undefined : 1}
                   style={largeText && !nowrap ? gs.flexShrink : gs.maxW220}
-                  color={isSelected ? colors.onInk : colors.primaryText}>
+                  color={isSelected ? colors.onAccent : colors.primaryText}>
                   {words?.text ?? name}
                 </PrimaryText>
               </View>

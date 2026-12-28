@@ -1,13 +1,8 @@
 import React from 'react';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {HomeScreen} from '../features/spending/screens/HomeScreen';
-import {createBottomTabNavigator, type BottomTabBarButtonProps} from '@react-navigation/bottom-tabs';
-import {Platform, Pressable, View} from 'react-native';
+import {createBottomTabNavigator, type BottomTabBarProps} from '@react-navigation/bottom-tabs';
 import type {HomeStackParamList, TabParamList} from './types';
-import {useTranslation} from 'react-i18next';
-import {Icon} from '../ui/atoms/Icons';
-import {PrimaryText} from '../ui/atoms/PrimaryText';
-import {useThemeColors} from '../ui/hooks/useThemeColors';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {ReportsScreen} from '../features/reports/screens/ReportsScreen';
 import {DebtsScreen} from '../features/money/screens/DebtsScreen';
@@ -22,7 +17,7 @@ import {setProScreenOpen} from '../pro/proGate';
 import {useAppliedPro, useProFeature} from '../ui/hooks/useProFeature';
 import {ProAnnouncements} from './ProAnnouncements';
 import {isProRoute} from './proLinks';
-import {PRO_MONEY_TAB, PRO_SCREENS, PRO_TRENDS_BODY} from './ProStack';
+import {PRO_SCREENS, PRO_TRENDS_BODY} from './ProStack';
 import {AddIncomeScreen, AddTransactionsScreen} from './AddEntryScreen';
 import {QuickAddScreen} from '../features/widgets/screens/QuickAddScreen';
 import {UpdateTransactionScreen} from '../features/spending/screens/UpdateTransactionScreen';
@@ -38,8 +33,13 @@ import {EverydayTransactionScreen} from '../features/spending/screens/EverydayTr
 import {CategoryTransactionScreen} from '../features/spending/screens/CategoryTransactionScreen';
 import {UpdateDebtorScreen} from '../features/money/screens/UpdateDebtorScreen';
 import {SettleScreen} from '../features/money/screens/SettleScreen';
-import {gs} from '../ui/globalStyles';
-import {tabBarLayout} from './tabBarLayout';
+import {TimeReportBody} from '../features/time/screens/TimeReportBody';
+import {TodayScreen} from '../features/time/screens/TodayScreen';
+import {TimeEntryScreen} from '../features/time/screens/TimeEntryScreen';
+import {TaskScreen} from '../features/time/screens/TaskScreen';
+import {BottomBarContext} from '../ui/context/BottomBarContext';
+import {TabBar} from './TabBar';
+import {tabBarSpace} from './tabBarLayout';
 
 const screenOptions = {
   headerShown: false,
@@ -52,157 +52,37 @@ const quickAddOptions = {
   contentStyle: {backgroundColor: 'transparent'},
 } as const;
 
-const ICON_SIZE = 24;
-
-// Tab labels sit in a fixed-height bar: at the largest system font "Reports"
-// broke mid-word. One line, grown at most 1.5×, shrunk to fit if needed (M30).
-// The label is the `micro` step (11), up from a raw 10 (design audit NEW-6).
-const TAB_LABEL_TEXT = {numberOfLines: 1, maxFontSizeMultiplier: 1.5, adjustsFontSizeToFit: true} as const;
-
-const HomeIcon = ({color}: {color: string}) => {
-  const {t} = useTranslation();
-  return (
-    <View style={[gs.center, gs.minW70]}>
-      <View style={[gs.h26, gs.center]}>
-        <Icon name="home" size={ICON_SIZE} color={color} />
-      </View>
-      <PrimaryText {...TAB_LABEL_TEXT} token="micro" color={color} style={[gs.textCenter, gs.mt2]}>
-        {t('tabs.home')}
-      </PrimaryText>
-    </View>
-  );
-};
-
-const ReportsIcon = ({color}: {color: string}) => {
-  const {t} = useTranslation();
-  return (
-    <View style={[gs.center, gs.minW70]}>
-      <View style={[gs.h26, gs.center]}>
-        <Icon name="bar-chart-3" size={ICON_SIZE} color={color} />
-      </View>
-      <PrimaryText {...TAB_LABEL_TEXT} token="micro" color={color} style={[gs.textCenter, gs.mt2]}>
-        {t('tabs.reports')}
-      </PrimaryText>
-    </View>
-  );
-};
-
-const MoneyIcon = ({color}: {color: string}) => {
-  const {t} = useTranslation();
-  return (
-    <View style={[gs.center, gs.minW70]}>
-      <View style={[gs.h26, gs.center]}>
-        <Icon name="wallet" size={ICON_SIZE} color={color} />
-      </View>
-      <PrimaryText {...TAB_LABEL_TEXT} token="micro" color={color} style={[gs.textCenter, gs.mt2]}>
-        {t('tabs.money')}
-      </PrimaryText>
-    </View>
-  );
-};
-
-const DebtsIcon = ({color}: {color: string}) => {
-  const {t} = useTranslation();
-  return (
-    <View style={[gs.center, gs.minW70]}>
-      <View style={[gs.h26, gs.center]}>
-        <Icon name="users-2" size={ICON_SIZE} color={color} />
-      </View>
-      <PrimaryText {...TAB_LABEL_TEXT} token="micro" color={color} style={[gs.textCenter, gs.mt2]}>
-        {t('tabs.debts')}
-      </PrimaryText>
-    </View>
-  );
-};
-
-const CategoriesIcon = ({color}: {color: string}) => {
-  const {t} = useTranslation();
-  return (
-    <View style={[gs.center, gs.minW70]}>
-      <View style={[gs.h26, gs.center]}>
-        <Icon name="shapes" size={ICON_SIZE} color={color} />
-      </View>
-      <PrimaryText {...TAB_LABEL_TEXT} token="micro" color={color} style={[gs.textCenter, gs.mt2]}>
-        {t('tabs.categories')}
-      </PrimaryText>
-    </View>
-  );
-};
-
 const Stack = createNativeStackNavigator<HomeStackParamList>();
 const Tab = createBottomTabNavigator<TabParamList>();
-
-// `ref` is dropped: @react-navigation types it more loosely than Pressable
-// accepts under React 19, and a custom tab button has no use for it.
-const TabBarButton = ({ref: _ref, ...props}: BottomTabBarButtonProps) => (
-  <Pressable {...props} android_ripple={{color: 'transparent'}} />
-);
 
 /** Reports, with Trends as its second body for Pro (RP7); a free user's Reports never holds it (L8). */
 const ReportsTab = () => {
   const trends = useProFeature('trends');
-  return <ReportsScreen trendsBody={trends ? PRO_TRENDS_BODY : undefined} />;
+  return <ReportsScreen trendsBody={trends ? PRO_TRENDS_BODY : undefined} timeBody={TimeReportBody} />;
 };
 
+const renderTabBar = ({state, navigation}: BottomTabBarProps) => <TabBar state={state} navigation={navigation} />;
+
+/** The tab bar floats over the page: each tab is told how much of its end the bar covers. */
 const TabStack = () => {
-  const {t} = useTranslation();
-  // Money lists what you hold, and only Pro has accounts (round three, the thesis): free has
-  // four tabs. Money in is a flow, entered and listed on Home for everyone.
-  const holdings = useProFeature('accounts');
-  const colors = useThemeColors();
   const insets = useSafeAreaInsets();
 
-  const tabBarStyle = {
-    backgroundColor: colors.containerColor,
-    ...tabBarLayout(insets.bottom, Platform.OS === 'ios' ? 'ios' : 'android'),
-    borderTopWidth: 0,
-  };
-
   return (
-    <Tab.Navigator
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.positive,
-        tabBarInactiveTintColor: colors.primaryText,
-        tabBarShowLabel: false,
-        tabBarStyle: tabBarStyle,
-        tabBarButton: TabBarButton,
-        // A tab out of sight keeps its state but does not render (react-native-screens):
-        // a month change or refetch on Home re-rendered Reports, Categories and Money too,
-        // heatmap and donut included (audit 2026-11-08 §8.3). It catches up when shown.
-        freezeOnBlur: true,
-      }}>
-      <Tab.Screen
-        name="HomeScreen"
-        component={HomeScreen}
-        options={{headerShown: false, tabBarIcon: HomeIcon, tabBarAccessibilityLabel: t('tabs.home')}}
-      />
-      <Tab.Screen
-        name="ReportsScreen"
-        component={ReportsTab}
-        // The label is drawn inside the icon, so VoiceOver needs it named here
-        // (it read the route name: "ReportsScreen, tab, 2 of 4").
-        options={{headerShown: false, tabBarIcon: ReportsIcon, tabBarAccessibilityLabel: t('tabs.reports')}}
-      />
-      {/* Held and owed (A2): Money is what is held, Debts is what is owed. 2.8 had both under Money. */}
-      {holdings ? (
-        <Tab.Screen
-          name="MoneyScreen"
-          component={PRO_MONEY_TAB}
-          options={{headerShown: false, tabBarIcon: MoneyIcon, tabBarAccessibilityLabel: t('tabs.money')}}
-        />
-      ) : null}
-      <Tab.Screen
-        name="DebtsScreen"
-        component={DebtsScreen}
-        options={{headerShown: false, tabBarIcon: DebtsIcon, tabBarAccessibilityLabel: t('tabs.debts')}}
-      />
-      <Tab.Screen
-        name="CategoryScreen"
-        component={CategoryScreen}
-        options={{headerShown: false, tabBarIcon: CategoriesIcon, tabBarAccessibilityLabel: t('tabs.categories')}}
-      />
-    </Tab.Navigator>
+    <BottomBarContext.Provider value={tabBarSpace(insets.bottom)}>
+      <Tab.Navigator
+        tabBar={renderTabBar}
+        screenOptions={{
+          headerShown: false,
+          // A tab out of sight keeps its state but does not render (react-native-screens):
+          // a month change or refetch on Money re-rendered Stats too, heatmap and donut
+          // included (audit 2026-11-08 §8.3). It catches up when shown.
+          freezeOnBlur: true,
+        }}>
+        <Tab.Screen name="TodayScreen" component={TodayScreen} />
+        <Tab.Screen name="HomeScreen" component={HomeScreen} />
+        <Tab.Screen name="ReportsScreen" component={ReportsTab} />
+      </Tab.Navigator>
+    </BottomBarContext.Provider>
   );
 };
 
@@ -236,6 +116,10 @@ export const HomeStack = () => {
       <Stack.Navigator screenOptions={screenOptions} screenListeners={proScreenListeners}>
         <Stack.Screen name="TabStack" component={TabStack} />
         <Stack.Screen name="SettingsScreen" component={SettingsScreen} />
+        <Stack.Screen name="DebtsScreen" component={DebtsScreen} />
+        <Stack.Screen name="CategoryScreen" component={CategoryScreen} />
+        <Stack.Screen name="TimeEntryScreen" component={TimeEntryScreen} />
+        <Stack.Screen name="TaskScreen" component={TaskScreen} />
         <Stack.Screen name="AddTransactionsScreen" component={AddTransactionsScreen} />
         <Stack.Screen name="QuickAddScreen" component={QuickAddScreen} options={quickAddOptions} />
         <Stack.Screen name="UpdateTransactionScreen" component={UpdateTransactionScreen} />

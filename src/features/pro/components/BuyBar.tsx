@@ -36,18 +36,18 @@ export const BuyBar: React.FC<BuyBarProps> = ({plan, terms, action, onPress, bus
         accessibilityLabel={`${action}, ${plan}`}
         accessibilityState={{disabled: off, busy}}
         style={[
-          gs.rounded12,
+          gs.roundedFull,
           gs.center,
           styles.button,
           {backgroundColor: disabled && !busy ? colors.disabledFill : colors.primaryText},
         ]}>
         {busy ? (
-          <ActivityIndicator color={colors.onInk} />
+          <ActivityIndicator color={colors.onAccent} />
         ) : (
           <PrimaryText
             token="body"
             weight="semibold"
-            color={disabled ? colors.onDisabled : colors.onInk}
+            color={disabled ? colors.onDisabled : colors.onAccent}
             style={gs.textCenter}>
             {action}
           </PrimaryText>

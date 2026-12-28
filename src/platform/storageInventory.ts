@@ -38,6 +38,7 @@ export const KEPT_KEYS: ReadonlySet<string> = new Set([
   'crash_report_prompted_message',
   // preferences
   'themePreference',
+  'accentPreference',
   'user_locale_override',
   'weekStartDay',
   'amountCalculator',

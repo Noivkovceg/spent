@@ -59,14 +59,14 @@ export const HeadingPicker: React.FC<{
                 gs.minH45,
                 gs.py8,
                 gs.px14,
-                gs.rounded12,
+                gs.roundedFull,
                 gs.center,
-                {backgroundColor: selected ? colors.primaryText : colors.containerColor},
+                {backgroundColor: selected ? colors.accent : colors.containerColor},
               ]}>
               <PrimaryText
                 token="meta"
                 weight={selected ? 'semibold' : 'regular'}
-                color={selected ? colors.onInk : colors.primaryText}>
+                color={selected ? colors.onAccent : colors.primaryText}>
                 {choice.label}
               </PrimaryText>
             </TouchableOpacity>
@@ -87,19 +87,19 @@ export const HeadingPicker: React.FC<{
             gs.minH45,
             gs.py8,
             gs.px14,
-            gs.rounded12,
+            gs.roundedFull,
             gs.rowCenter,
             gs.gap6,
             gs.border1,
             // A16: picked, it is a solid ink chip like a chosen heading; until then a dashed outline.
             typing ? styles.solid : styles.dashed,
             {
-              borderColor: typing ? colors.primaryText : colors.inputBorder,
-              backgroundColor: typing ? colors.primaryText : colors.primaryBackground,
+              borderColor: typing ? colors.accent : colors.inputBorder,
+              backgroundColor: typing ? colors.accent : colors.primaryBackground,
             },
           ]}>
-          <Icon name="plus" size={14} color={typing ? colors.onInk : colors.primaryText} />
-          <PrimaryText token="meta" color={typing ? colors.onInk : colors.primaryText}>
+          <Icon name="plus" size={14} color={typing ? colors.onAccent : colors.primaryText} />
+          <PrimaryText token="meta" color={typing ? colors.onAccent : colors.primaryText}>
             {t('accounts.headingNew')}
           </PrimaryText>
         </TouchableOpacity>

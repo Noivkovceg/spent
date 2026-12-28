@@ -6,19 +6,25 @@ import {sortOrderAt} from '../../../domain/categoryOrder';
 /**
  * A file's data before upgrading: files older than v4 have no budgets, older
  * than v5 no accounts or incomes, older than v6 no transfers or checkpoints
- * (validation defaults all five to []).
+ * (validation defaults every later list to []).
  */
-type RawExportData = Omit<
-  ExportData,
-  'budgets' | 'accounts' | 'incomes' | 'transfers' | 'checkpoints' | 'recurring'
-> & {
-  budgets?: ExportData['budgets'];
-  accounts?: ExportData['accounts'];
-  incomes?: ExportData['incomes'];
-  transfers?: ExportData['transfers'];
-  checkpoints?: ExportData['checkpoints'];
-  recurring?: ExportData['recurring'];
-};
+type LaterList =
+  | 'budgets'
+  | 'accounts'
+  | 'incomes'
+  | 'transfers'
+  | 'checkpoints'
+  | 'recurring'
+  | 'tasks'
+  | 'timeEntries'
+  | 'blockRules'
+  | 'blocks'
+  | 'habits'
+  | 'habitEntries'
+  | 'timeGoals'
+  | 'monthGoals'
+  | 'monthReviews';
+type RawExportData = Omit<ExportData, LaterList> & Partial<Pick<ExportData, LaterList>>;
 
 interface RawExport {
   key: string;
@@ -69,6 +75,18 @@ export const upgradeExportData = (raw: RawExport): ExportData => {
     version = 6;
   }
 
+  // v6 → v7 (Spent) added tasks and time entries (defaulted to none below) and the entry an expense
+  // was paid during, which an older expense lacks because there was none. No row changes.
+  if (version < 7) {
+    version = 7;
+  }
+
+  // v7 → v8 (Spent) added blocks, habits, goals and reviews (defaulted to none below), and what a task
+  // needs to be planned, which an older task lacks because nobody had said it. No row changes.
+  if (version < 8) {
+    version = 8;
+  }
+
   const upgraded: ExportData = {
     ...data,
     budgets: data.budgets ?? [],
@@ -78,6 +96,15 @@ export const upgradeExportData = (raw: RawExport): ExportData => {
     checkpoints: data.checkpoints ?? [],
     // v6 (P9): rules; older files have none.
     recurring: data.recurring ?? [],
+    tasks: data.tasks ?? [],
+    timeEntries: data.timeEntries ?? [],
+    blockRules: data.blockRules ?? [],
+    blocks: data.blocks ?? [],
+    habits: data.habits ?? [],
+    habitEntries: data.habitEntries ?? [],
+    timeGoals: data.timeGoals ?? [],
+    monthGoals: data.monthGoals ?? [],
+    monthReviews: data.monthReviews ?? [],
   };
 
   if (__DEV__ && version < CURRENT_EXPORT_VERSION) {

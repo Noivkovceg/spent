@@ -42,10 +42,10 @@ export const RepeatPicker: React.FC<{repeat: RepeatState}> = ({repeat}) => {
     );
   }
   return (
-    <View style={[gs.mt6, gs.rounded12, styles.card, {backgroundColor: colors.containerColor}]}>
+    <View style={[gs.mt6, gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
       <View style={[gs.rowBetweenCenter, gs.mb10]}>
         <View style={[gs.rowCenter, gs.gap8]}>
-          <Icon name="repeat" size={16} color={colors.positive} />
+          <Icon name="repeat" size={16} color={colors.accent} />
           <PrimaryText token="body" weight="medium">
             {t('transaction.repeatLabel')}
           </PrimaryText>

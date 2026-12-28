@@ -52,8 +52,8 @@ export const FieldFrame: React.FC<FieldFrameProps> = memo(
     labelId,
   }) => {
     const colors = useThemeColors();
-    const borderColor = error ? colors.error : focused ? colors.primaryText : colors.inputBorder;
-    const box = [styles.box, tall ? styles.tall : undefined, {borderColor, backgroundColor: colors.secondaryAccent}];
+    const borderColor = error ? colors.error : focused ? colors.accent : colors.inputBorder;
+    const box = [styles.box, tall ? styles.tall : undefined, {borderColor, backgroundColor: colors.containerColor}];
     const content = (
       <>
         {leading}

@@ -185,7 +185,7 @@ const ReorderRow: React.FC<ReorderRowProps> = memo(({item, count, rowHeight, lin
         {name: 'moveDown', label: t('categories.moveDown')},
       ]}
       onAccessibilityAction={onAction}>
-      <View style={[gs.flex1, gs.rounded12, gs.rowCenter, styles.body, {backgroundColor: colors.containerColor}]}>
+      <View style={[gs.flex1, gs.roundedCard, gs.rowCenter, styles.body, {backgroundColor: colors.containerColor}]}>
         {/* C3: the Row's one tile (B1 §E), as on every category row. */}
         <RowTile dynamicIcon={item.icon || 'shapes'} tint={item.color || colors.primaryText} />
         <PrimaryText weight="medium" token="body" style={[gs.ml12, gs.flex1]} numberOfLines={lines}>

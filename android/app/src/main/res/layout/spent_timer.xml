@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The home-screen timer. The pictures behind the words are white shapes tinted by TimerRenderer. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    style="@style/ZeroWidget.Root"
+    android:background="@drawable/timer_card">
+
+    <ImageView
+        android:id="@+id/timer_card"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/timer_card" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingStart="18dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="8dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/timer_label"
+                    style="@style/ZeroWidget.Caption"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
+                    android:textColor="#CCFFFFFF" />
+
+                <Chronometer
+                    android:id="@+id/timer_clock"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:textColor="#FFFFFF"
+                    android:textSize="26sp"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/timer_total"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:textColor="#FFFFFF"
+                    android:textSize="26sp" />
+
+                <TextView
+                    android:id="@+id/timer_title"
+                    style="@style/ZeroWidget.Label"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
+                    android:textColor="#FFFFFF" />
+            </LinearLayout>
+
+            <FrameLayout
+                android:id="@+id/timer_action"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:layout_marginStart="8dp"
+                android:clickable="true"
+                android:focusable="true">
+
+                <ImageView
+                    android:layout_width="50dp"
+                    android:layout_height="50dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/timer_round" />
+
+                <ImageView
+                    android:id="@+id/timer_action_icon"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_timer_play" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/timer_quick"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/widget_touch"
+            android:orientation="horizontal"
+            android:paddingEnd="6dp"
+            android:visibility="gone">
+
+            <FrameLayout
+                android:id="@+id/timer_quick_1"
+                style="@style/SpentTimer.Quick">
+                <ImageView android:id="@+id/timer_quick_face_1" style="@style/SpentTimer.QuickFace" />
+                <TextView android:id="@+id/timer_quick_text_1" style="@style/SpentTimer.QuickText" />
+            </FrameLayout>
+
+            <FrameLayout
+                android:id="@+id/timer_quick_2"
+                style="@style/SpentTimer.Quick"
+                android:layout_marginStart="6dp">
+                <ImageView android:id="@+id/timer_quick_face_2" style="@style/SpentTimer.QuickFace" />
+                <TextView android:id="@+id/timer_quick_text_2" style="@style/SpentTimer.QuickText" />
+            </FrameLayout>
+
+            <FrameLayout
+                android:id="@+id/timer_quick_3"
+                style="@style/SpentTimer.Quick"
+                android:layout_marginStart="6dp">
+                <ImageView android:id="@+id/timer_quick_face_3" style="@style/SpentTimer.QuickFace" />
+                <TextView android:id="@+id/timer_quick_text_3" style="@style/SpentTimer.QuickText" />
+            </FrameLayout>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

@@ -16,6 +16,7 @@ import * as expenseSlice from '../../../../src/store/slices/expenseDataSlice';
 import * as services from '../../../harness/services';
 import * as errorLog from '../../../../src/platform/errorLog';
 import * as expenseService from '../../../../src/data/services/expenseService';
+import {NO_PLAN_ROWS} from '../../../harness/noPlanRows';
 
 const backup = (): ExportData => ({
   users: [{username: 'Ada', email: ''}],
@@ -36,6 +37,9 @@ const backup = (): ExportData => ({
   transfers: [],
   checkpoints: [],
   recurring: [],
+  tasks: [],
+  timeEntries: [],
+  ...NO_PLAN_ROWS,
 });
 
 const titles = (rows: ReadonlyArray<{title: string}>): string[] => rows.map(r => r.title).sort();

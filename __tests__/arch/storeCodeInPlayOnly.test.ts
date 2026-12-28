@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {REPO_ROOT} from '../harness/paths';
+import {REPO_ROOT, relativeTo} from '../harness/paths';
 
 /** Google Play's client libraries: billing, Play services, the Play Core family, the store's own package. */
 const STORE_CODE = /\bcom\.android\.billingclient\b|\bcom\.google\.android\.(gms|play)\b|\bcom\.android\.vending\b/;
@@ -54,7 +54,7 @@ const findings = (root: string): string[] => {
   for (const sourceSet of sourceSets) {
     for (const file of sourcesUnder(path.join(app, 'src', sourceSet))) {
       if (STORE_CODE.test(fs.readFileSync(file, 'utf8'))) {
-        found.push(`${path.relative(root, file)}: names a Google Play library outside src/play`);
+        found.push(`${relativeTo(file, root)}: names a Google Play library outside src/play`);
       }
     }
   }
@@ -71,7 +71,7 @@ const findings = (root: string): string[] => {
   for (const file of shared) {
     for (const {code, line} of codeLines(file)) {
       if (STORE_DEPENDENCY.test(code)) {
-        found.push(`${path.relative(root, file)}:${line}: a Google Play library in a build file every flavour shares`);
+        found.push(`${relativeTo(file, root)}:${line}: a Google Play library in a build file every flavour shares`);
       }
     }
   }
@@ -83,7 +83,7 @@ const findings = (root: string): string[] => {
   for (const dep of Object.keys(manifest.dependencies ?? {})) {
     for (const file of sourcesUnder(path.join(root, 'node_modules', dep, 'android'))) {
       if (STORE_CODE.test(fs.readFileSync(file, 'utf8'))) {
-        found.push(`${path.relative(root, file)}: an npm package that links a Google Play library into every flavour`);
+        found.push(`${relativeTo(file, root)}: an npm package that links a Google Play library into every flavour`);
       }
     }
   }

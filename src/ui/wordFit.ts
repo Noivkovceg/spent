@@ -2,10 +2,10 @@ import type {ReactNode} from 'react';
 
 /**
  * E-11 (W8 iOS, AX5): a word wider than its line is broken inside itself ("Transport|ation",
- * "Personalisati|on"). zero's face is monospaced, so a word's width is known from its length:
- * every glyph of Google Sans Code is 1200 of 2000 units wide (assets/fonts, hmtx), 0.6 em.
+ * "Personalisati|on"). A word's width is estimated from its length: Inter's letters average
+ * 0.56 em (assets/fonts, hmtx), and 0.6 keeps the estimate on the safe side for wide words.
  */
-const MONO_ADVANCE_EM = 0.6;
+const ADVANCE_EM = 0.6;
 
 /** From this text size a text watches whether its longest word fits (useLargeText's 1.3). */
 export const WORD_FIT_FROM = 1.3;
@@ -17,7 +17,7 @@ export const WORD_FIT_FROM = 1.3;
 const NO_SPACE_SCRIPT = /[฀-໿က-႟ក-៿぀-ヿ㐀-鿿豈-﫿]/;
 
 /**
- * The letters zero's face draws itself (Basic Latin, Latin-1, Latin Extended-A: its cmap). Any
+ * The letters the estimate holds for (Basic Latin, Latin-1, Latin Extended-A). Any
  * other letter (Cyrillic, Greek, Arabic, Hebrew, Devanagari, "₹") comes from a narrower fallback
  * face, so 0.6 em would overstate the word, and a text sized by its own words would shrink step by
  * step to 1× (final review M2). A word with one of them is left to the platform's own breaking.
@@ -60,7 +60,7 @@ export const longestWordLength = (text: string): number => {
 
 /** A word of `length` characters at `fontSize`, scaled by `scale`, in points. */
 export const wordWidth = (length: number, fontSize: number, scale: number): number =>
-  length * MONO_ADVANCE_EM * fontSize * scale;
+  length * ADVANCE_EM * fontSize * scale;
 
 /**
  * The largest text-size multiplier at which a word of `length` characters fits `width`: never

@@ -15,6 +15,8 @@ import {
   RECURRING_ID_COLUMN,
   V6_TABLES,
 } from './v6Tables';
+import {EXPENSES_TIME_ENTRY_COLUMN, V7_TABLES} from './v7Tables';
+import {TASK_PLAN_COLUMNS, V8_TABLES} from './v8Tables';
 
 /**
  * What v6 adds to a v5 table for fresh installs, after the table's own v5 SQL, so a fresh
@@ -45,7 +47,7 @@ const withV6Indexes = (table: TableDefinition): TableDefinition => {
  * table says what it is, so no query can count the wrong kind of money.
  */
 export const schema = appSchema({
-  version: 6,
+  version: 8,
   tables: [
     tableSchema({
       name: 'users',
@@ -85,6 +87,8 @@ export const schema = appSchema({
         ...TIMESTAMP_COLUMNS,
         // v6 (P9), last: an upgraded table gets it appended (addColumns), so a fresh one must match.
         RECURRING_ID_COLUMN,
+        // v7, after it for the same reason.
+        EXPENSES_TIME_ENTRY_COLUMN,
       ],
       // v4: the composite index the month/day range queries need (see indexes.ts); v6: by account.
       unsafeSql: sql =>
@@ -143,5 +147,11 @@ export const schema = appSchema({
     ...V5_TABLES.map(table => tableSchema(withV6Indexes(table))),
     // v6 tables (3.0), likewise shared (v6Tables.ts).
     ...V6_TABLES.map(table => tableSchema(table)),
+    // v7 tables (Spent, stage 1): tasks and time (v7Tables.ts); v8 lets a task be planned.
+    ...V7_TABLES.map(table =>
+      tableSchema(table.name === 'tasks' ? {...table, columns: [...table.columns, ...TASK_PLAN_COLUMNS]} : table),
+    ),
+    // v8 tables (Spent, stages 2 to 4): blocks, habits, goals and reviews (v8Tables.ts).
+    ...V8_TABLES.map(table => tableSchema(table)),
   ],
 });

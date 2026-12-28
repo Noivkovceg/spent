@@ -13,7 +13,13 @@ import {renderWithTheme} from '../../../harness/render';
 jest.mock('react-i18next', () => require('../../../harness/mocks/reactI18next'));
 jest.mock('../../../../src/ui/hooks/useCurrency', () => ({useCurrency: () => ({symbol: '¥', code: 'JPY'})}));
 jest.mock('../../../../src/ui/hooks/useFormatAmount', () => ({useFormatAmount: () => (n: number) => `¥${n}`}));
-jest.mock('../../../../src/ui/hooks/usePreference', () => ({usePreference: () => false}));
+jest.mock('../../../../src/ui/hooks/usePreference', () => ({
+  // Every switch reads as this one; what is not a switch (theme, accent) reads as stored.
+  usePreference: (preference: {get: () => unknown}) => {
+    const stored = preference.get();
+    return typeof stored === 'boolean' ? false : stored;
+  },
+}));
 
 const input = () => screen.getByLabelText('Amount');
 

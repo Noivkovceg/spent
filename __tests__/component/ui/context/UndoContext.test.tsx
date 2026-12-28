@@ -10,7 +10,7 @@
  */
 import React from 'react';
 import {act, fireEvent, render, screen} from '@testing-library/react-native';
-import {AccessibilityInfo, AppState, Platform, StyleSheet, Text, type AppStateStatus} from 'react-native';
+import {AccessibilityInfo, AppState, StyleSheet, Text, type AppStateStatus} from 'react-native';
 import {undoBarBottom} from '../../../../src/navigation/tabBarLayout';
 import {undoOnNavigation, useUndo, type UndoOffer} from '../../../../src/ui/context/UndoContext';
 import {appendErrorLog} from '../../../../src/platform/errorLog';
@@ -270,8 +270,8 @@ it('sits above the tab bar on a tab screen, and on the safe area on a screen wit
   const bottomOf = () => StyleSheet.flatten(screen.getByTestId('undo-card').props['style']).bottom;
   await act(() => undoOnNavigation('refund-screen', false));
   await act(() => api.offer(deleteOf('Refund', {leaving: true}).offer));
-  expect(bottomOf()).toBe(undoBarBottom(0, Platform.OS === 'ios' ? 'ios' : 'android', false));
+  expect(bottomOf()).toBe(undoBarBottom(0, false));
   await act(() => undoOnNavigation('home', true)); // goBack() lands on a tab
-  expect(bottomOf()).toBe(undoBarBottom(0, Platform.OS === 'ios' ? 'ios' : 'android', true));
-  expect(undoBarBottom(0, 'ios', true)).toBeGreaterThan(undoBarBottom(0, 'ios', false));
+  expect(bottomOf()).toBe(undoBarBottom(0, true));
+  expect(undoBarBottom(0, true)).toBeGreaterThan(undoBarBottom(0, false));
 });

@@ -62,7 +62,7 @@ export const AutoBackupScreen = () => {
       ? PROBLEM.folderLost
       : PROBLEM[backup.status]
     : undefined;
-  const card = [gs.p15, gs.rounded12, gs.mb15, {backgroundColor: colors.containerColor}];
+  const card = [gs.p15, gs.roundedCard, gs.mb15, {backgroundColor: colors.containerColor}];
   const busy = backup.busy !== 'none';
   const problemText = problem ? t(problem) : '';
   // The fix sits with the problem: a lost folder is chosen again, a lost key is set again.
@@ -94,7 +94,7 @@ export const AutoBackupScreen = () => {
                   style={[
                     gs.size36,
                     gs.center,
-                    gs.rounded10,
+                    gs.roundedFull,
                     {backgroundColor: problem ? colors.iconContainer : colors.positiveFill},
                   ]}>
                   <Icon
@@ -253,10 +253,10 @@ export const AutoBackupScreen = () => {
                     gs.center,
                     gs.rounded5,
                     gs.border2,
-                    {borderColor: colors.primaryText},
-                    written && {backgroundColor: colors.primaryText},
+                    {borderColor: colors.accent},
+                    written && {backgroundColor: colors.accent},
                   ]}>
-                  {written ? <Icon name="check" size={16} color={colors.onInk} /> : null}
+                  {written ? <Icon name="check" size={16} color={colors.onAccent} /> : null}
                 </View>
                 <PrimaryText token="body" weight="medium">
                   {t('autoBackup.writtenDown')}

@@ -131,7 +131,7 @@ export const ExistingUserScreen = () => {
         // `busy` made TalkBack read the whole button as "busy" after the sync had ended.
         accessibilityRole="button"
         activeOpacity={0.7}
-        style={[gs.py12, gs.px14, gs.rounded12, gs.rowCenter, {backgroundColor: colors.containerColor}]}>
+        style={[gs.py12, gs.px14, gs.roundedCard, gs.rowCenter, {backgroundColor: colors.containerColor}]}>
         <View
           style={[
             gs.size40,

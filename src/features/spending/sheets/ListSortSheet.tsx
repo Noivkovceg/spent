@@ -51,7 +51,7 @@ export const ListSortSheet: React.FC<SheetProps<'list-sort-sheet'>> = React.memo
               <PrimaryText token="body" weight="medium" style={gs.flex1}>
                 {label(sort)}
               </PrimaryText>
-              {current === sort ? <Icon name="check" size={18} color={colors.positive} /> : null}
+              {current === sort ? <Icon name="check" size={18} color={colors.accent} /> : null}
             </TouchableOpacity>
           ))}
         </View>

@@ -15,13 +15,13 @@ jest.mock('react-i18next', () => require('../../../harness/mocks/reactI18next'))
 
 const flat = (style: unknown): TextStyle & ViewStyle => StyleSheet.flatten(style as StyleProp<TextStyle>) ?? {}; // a host style prop
 
-it('is a 13 semibold header in secondaryText, as written, with no transform or spacing', async () => {
+it('is a 14 semibold header in secondaryText, as written, with no transform or spacing', async () => {
   const colors = await themeColors();
   await renderWithTheme(<SectionHeader title="Needs you" />);
   const heading = screen.getByRole('header', {name: 'Needs you'});
   const style = flat(heading.props['style']);
-  expect(style.fontSize).toBe(13);
-  expect(style.fontFamily).toBe('GoogleSansCode-SemiBold');
+  expect(style.fontSize).toBe(14);
+  expect(style.fontFamily).toBe('Inter-SemiBold');
   expect(style.color).toBe(colors.secondaryText);
   expect(style.textTransform).toBeUndefined();
   expect(style.letterSpacing).toBeUndefined();

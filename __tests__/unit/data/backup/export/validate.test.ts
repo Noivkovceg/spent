@@ -9,6 +9,7 @@
  */
 import {validateExportEnvelope} from '../../../../../src/data/backup/export/validate';
 import type {ExportData} from '../../../../../src/data/backup/export/format';
+import {NO_PLAN_ROWS} from '../../../../harness/noPlanRows';
 
 const base: ExportData = {
   users: [{username: 'Ada', email: ''}],
@@ -27,6 +28,9 @@ const base: ExportData = {
   transfers: [],
   checkpoints: [],
   recurring: [],
+  tasks: [],
+  timeEntries: [],
+  ...NO_PLAN_ROWS,
 };
 
 const envelope = (patch: (d: ExportData) => void): unknown => {

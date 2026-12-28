@@ -15,7 +15,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import {fromRoot} from '../harness/paths';
+import {fromRoot, relativeTo} from '../harness/paths';
 
 /**
  * MMKV's encryption surface: the config keys and `recrypt`. Its bare
@@ -35,7 +35,7 @@ const findingsIn = (file: string, text: string): string[] =>
     .split('\n')
     .map((line, index) => ({line, at: index + 1}))
     .filter(({line}) => MMKV_CRYPTO.test(line))
-    .map(({line, at}) => `${path.relative(fromRoot(), file)}:${at} ${line.trim()}`);
+    .map(({line, at}) => `${relativeTo(file)}:${at} ${line.trim()}`);
 
 describe('no MMKV encryption (C-19)', () => {
   it('flags each form of MMKV encryption', () => {

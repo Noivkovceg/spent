@@ -100,7 +100,8 @@ class BackupFormatTest {
 /**
  * Which files the folder keeps after a write (docs/BACKUP_FORMAT.md, "Files in the folder").
  * F15 (owner ruling A5, 2026-12-08): every name carries this install's tag, and a write prunes,
- * replaces and tidies only its own; another install's backups and untagged (pre-tag) files stay.
+ * replaces and tidies only its own; another install's backups, untagged files and the zero app's
+ * (`zero-backup-…`, which Spent opens too) stay.
  */
 class BackupFilesTest {
   private val tag = "a1b2"
@@ -109,22 +110,23 @@ class BackupFilesTest {
   fun `keeps the newest days of this install, removes its partial files, never touches anything else`() {
     val names =
         listOf(
-            "zero-backup-2026-11-09-a1b2.zbak",
-            "zero-backup-2026-11-11-a1b2.zbak",
-            "zero-backup-2026-11-10-a1b2.zbak",
-            "zero-backup-2026-11-08-a1b2.partial",
-            "zero-backup-2026-11-07-a1b2 (1).partial",
-            "zero-backup-2026-11-06-a1b2.replaced",
-            "zero-backup-2026-11-11-a1b2 (1).zbak",
+            "spent-backup-2026-11-09-a1b2.zbak",
+            "spent-backup-2026-11-11-a1b2.zbak",
+            "spent-backup-2026-11-10-a1b2.zbak",
+            "spent-backup-2026-11-08-a1b2.partial",
+            "spent-backup-2026-11-07-a1b2 (1).partial",
+            "spent-backup-2026-11-06-a1b2.replaced",
+            "spent-backup-2026-11-11-a1b2 (1).zbak",
             "holiday.jpg",
+            "spent_v7_20261101.json",
             "zero_v6_20261101.json",
         )
     assertEquals(
         listOf(
-            "zero-backup-2026-11-09-a1b2.zbak",
-            "zero-backup-2026-11-08-a1b2.partial",
-            "zero-backup-2026-11-07-a1b2 (1).partial",
-            "zero-backup-2026-11-06-a1b2.replaced",
+            "spent-backup-2026-11-09-a1b2.zbak",
+            "spent-backup-2026-11-08-a1b2.partial",
+            "spent-backup-2026-11-07-a1b2 (1).partial",
+            "spent-backup-2026-11-06-a1b2.replaced",
         ),
         BackupFiles.toDelete(names, 2, tag))
     assertEquals(3, BackupFiles.toDelete(names, 14, tag).size)
@@ -136,35 +138,67 @@ class BackupFilesTest {
   fun `toDelete never lists a backup written by another install`() {
     val names =
         listOf(
-            "zero-backup-2026-11-01-c3d4.zbak",
-            "zero-backup-2026-11-02-c3d4.zbak",
-            "zero-backup-2026-11-03-c3d4.partial",
-            "zero-backup-2026-11-04-c3d4.replaced",
-            "zero-backup-2026-11-11-a1b2.zbak",
+            "spent-backup-2026-11-01-c3d4.zbak",
+            "spent-backup-2026-11-02-c3d4.zbak",
+            "spent-backup-2026-11-03-c3d4.partial",
+            "spent-backup-2026-11-04-c3d4.replaced",
+            "spent-backup-2026-11-11-a1b2.zbak",
         )
     assertEquals(emptyList<String>(), BackupFiles.toDelete(names, 1, tag))
   }
 
   @Test
-  fun `untagged files from before the tag are never deleted and do not count against the days kept`() {
+  fun `untagged files are never deleted and do not count against the days kept`() {
     val names =
         listOf(
-            "zero-backup-2026-11-01.zbak",
-            "zero-backup-2026-11-02.zbak",
-            "zero-backup-2026-11-03.partial",
-            "zero-backup-2026-11-04.replaced",
-            "zero-backup-2026-11-10-a1b2.zbak",
-            "zero-backup-2026-11-11-a1b2.zbak",
+            "spent-backup-2026-11-01.zbak",
+            "spent-backup-2026-11-02.zbak",
+            "spent-backup-2026-11-03.partial",
+            "spent-backup-2026-11-04.replaced",
+            "spent-backup-2026-11-10-a1b2.zbak",
+            "spent-backup-2026-11-11-a1b2.zbak",
         )
     assertEquals(emptyList<String>(), BackupFiles.toDelete(names, 2, tag))
-    assertEquals(listOf("zero-backup-2026-11-10-a1b2.zbak"), BackupFiles.toDelete(names, 1, tag))
+    assertEquals(listOf("spent-backup-2026-11-10-a1b2.zbak"), BackupFiles.toDelete(names, 1, tag))
+  }
+
+  /** The zero app can keep its backups in the same folder: only it may delete them. */
+  @Test
+  fun `toDelete never lists a zero file, not even one with this install's tag`() {
+    val zeros =
+        listOf(
+            "zero-backup-2026-11-01.zbak",
+            "zero-backup-2026-11-02-a1b2.zbak",
+            "zero-backup-2026-11-03-c3d4.zbak",
+            "zero-backup-2026-11-04-a1b2.partial",
+            "zero-backup-2026-11-05-a1b2 (1).partial",
+            "zero-backup-2026-11-06-a1b2.replaced",
+            "zero-backup-2026-11-12-a1b2.zbak",
+        )
+    val own = listOf("spent-backup-2026-11-10-a1b2.zbak", "spent-backup-2026-11-11-a1b2.zbak")
+    for (keep in 0..14) {
+      assertEquals("keep $keep, zero's files alone", emptyList<String>(), BackupFiles.toDelete(zeros, keep, tag))
+    }
+    // Nor do they count against the days kept: Spent's two are its two newest, whatever zero has.
+    assertEquals(emptyList<String>(), BackupFiles.toDelete(zeros + own, 2, tag))
+    assertEquals(listOf("spent-backup-2026-11-10-a1b2.zbak"), BackupFiles.toDelete(zeros + own, 1, tag))
+  }
+
+  /** BackupFolder.write replaces and tidies a day's files by these three names. */
+  @Test
+  fun `the names a write replaces are never a zero file's`() {
+    val day = "2026-11-11"
+    val names = listOf(BackupFiles.fileName(day, tag), BackupFiles.partialName(day, tag), BackupFiles.replacedName(day, tag))
+    for (name in names) {
+      assertEquals(name, true, name.startsWith("spent-backup-"))
+    }
   }
 
   @Test
   fun `names a day's file and its partial with the install's tag`() {
-    assertEquals("zero-backup-2026-11-11-a1b2.zbak", BackupFiles.fileName("2026-11-11", tag))
-    assertEquals("zero-backup-2026-11-11-a1b2.partial", BackupFiles.partialName("2026-11-11", tag))
-    assertEquals("zero-backup-2026-11-11-a1b2.replaced", BackupFiles.replacedName("2026-11-11", tag))
+    assertEquals("spent-backup-2026-11-11-a1b2.zbak", BackupFiles.fileName("2026-11-11", tag))
+    assertEquals("spent-backup-2026-11-11-a1b2.partial", BackupFiles.partialName("2026-11-11", tag))
+    assertEquals("spent-backup-2026-11-11-a1b2.replaced", BackupFiles.replacedName("2026-11-11", tag))
     for ((day, badTag) in listOf("../../x" to tag, "2026-11-11" to "../x", "2026-11-11" to "")) {
       try {
         BackupFiles.fileName(day, badTag)
@@ -176,11 +210,18 @@ class BackupFilesTest {
   }
 
   @Test
-  fun `counts every zero backup in the folder, whoever wrote it`() {
-    for (name in listOf("zero-backup-2026-11-11.zbak", "zero-backup-2026-11-11-a1b2.zbak", "zero-backup-2026-11-11-c3d4.zbak")) {
-      assertEquals(name, true, BackupFiles.isBackup(name))
+  fun `counts every backup in the folder, Spent's and zero's, whoever wrote it`() {
+    for (app in listOf("spent", "zero")) {
+      for (rest in listOf("2026-11-11.zbak", "2026-11-11-a1b2.zbak", "2026-11-11-c3d4.zbak")) {
+        val name = "$app-backup-$rest"
+        assertEquals(name, true, BackupFiles.isBackup(name))
+      }
+      for (rest in listOf("2026-11-11-a1b2.partial", "2026-11-11-a1b2.replaced", "2026-11-11-a1b2 (1).zbak")) {
+        val name = "$app-backup-$rest"
+        assertEquals(name, false, BackupFiles.isBackup(name))
+      }
     }
-    for (name in listOf("zero-backup-2026-11-11-a1b2.partial", "zero-backup-2026-11-11-a1b2 (1).zbak", "holiday.jpg")) {
+    for (name in listOf("holiday.jpg", "other-backup-2026-11-11-a1b2.zbak", "my spent-backup-2026-11-11-a1b2.zbak")) {
       assertEquals(name, false, BackupFiles.isBackup(name))
     }
   }

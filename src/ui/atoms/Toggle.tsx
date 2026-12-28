@@ -15,7 +15,7 @@ export const Toggle: React.FC<{on: boolean}> = ({on}) => {
       testID={on ? 'toggle-on' : 'toggle-off'}
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
-      style={[styles.track, {backgroundColor: on ? colors.positive : colors.inputBorder}]}>
+      style={[styles.track, {backgroundColor: on ? colors.accent : colors.inputBorder}]}>
       <View style={[styles.knob, on ? styles.knobOn : styles.knobOff, {backgroundColor: colors.sameWhite}]} />
     </View>
   );

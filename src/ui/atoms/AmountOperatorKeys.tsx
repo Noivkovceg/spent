@@ -26,11 +26,11 @@ export const AmountOperatorKeys: React.FC<{
             style={({pressed}) => [
               gs.flex1,
               gs.center,
-              gs.rounded10,
+              gs.rounded14,
               styles.key,
-              {backgroundColor: key === '=' ? colors.primaryText : colors.secondaryAccent, opacity: pressed ? 0.6 : 1},
+              {backgroundColor: key === '=' ? colors.accent : colors.secondaryAccent, opacity: pressed ? 0.6 : 1},
             ]}>
-            <PrimaryText token="barTitle" weight="medium" color={key === '=' ? colors.onInk : colors.primaryText}>
+            <PrimaryText token="barTitle" weight="medium" color={key === '=' ? colors.onAccent : colors.primaryText}>
               {key}
             </PrimaryText>
           </Pressable>

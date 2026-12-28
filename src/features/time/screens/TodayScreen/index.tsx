@@ -1,0 +1,223 @@
+import React, {useCallback, useMemo, useState} from 'react';
+import {ScrollView, StyleSheet, View} from 'react-native';
+import {useTranslation} from 'react-i18next';
+import {AddFab} from '../../../../ui/atoms/AddFab';
+import {AutoBackupBanner} from '../../../../ui/atoms/AutoBackupBanner';
+import {DataErrorBanner} from '../../../../ui/atoms/DataErrorBanner';
+import {Pill} from '../../../../ui/atoms/Pill';
+import {PrimaryText} from '../../../../ui/atoms/PrimaryText';
+import {PrimaryView} from '../../../../ui/atoms/PrimaryView';
+import {AppBar} from '../../../../ui/molecules/AppBar';
+import {ListSection} from '../../../../ui/molecules/ListSection';
+import {Row} from '../../../../ui/molecules/Row';
+import {SectionHeader} from '../../../../ui/molecules/SectionHeader';
+import {useListEndSpace} from '../../../../ui/context/BottomBarContext';
+import {useFabScroll} from '../../../../ui/hooks/useFabScroll';
+import {useFormatAmount} from '../../../../ui/hooks/useFormatAmount';
+import {useToday} from '../../../../ui/hooks/useFreshWhileFocused';
+import {useNow} from '../../../../ui/hooks/useNow';
+import {useThemeColors} from '../../../../ui/hooks/useThemeColors';
+import {SPACE, gs} from '../../../../ui/globalStyles';
+import {shiftIsoDay} from '../../../../domain/dates';
+import {arrangeTasks, type TaskData, type TimeEntryData} from '../../../../domain/time';
+import type {IsoDay} from '../../../../domain/types';
+import {formatDisplayDate} from '../../../../platform/dateFormat';
+import {logRejection} from '../../../../platform/errorLog';
+import {navigate} from '../../../../platform/navigationUtils';
+import {DayTitle} from '../../../../ui/molecules/DayTitle';
+import {EntryRow} from '../../components/EntryRow';
+import {TaskRow} from '../../components/TaskRow';
+import {TimerHero} from '../../components/TimerHero';
+import {useDay} from '../../hooks/useDay';
+import {useTimeCategories} from '../../../../ui/hooks/useTimeCategories';
+import {useTimerActions} from '../../hooks/useTimerActions';
+
+const DOMAINS = ['user', 'currency', 'category'];
+const HALF_MINUTE = 30_000;
+
+const openEntry = (entry: TimeEntryData) => navigate('TimeEntryScreen', {entryId: entry.id});
+const openTask = (task: TaskData) => navigate('TaskScreen', {taskId: task.id});
+const openAutoBackup = () => navigate('AutoBackupScreen');
+
+/**
+ * The first tab (Spent, stage 1): the timer, what there is to do, where the day's time went and what
+ * it cost. The days before are a step back in its title, for correcting them.
+ */
+export const TodayScreen = () => {
+  const {t} = useTranslation();
+  const colors = useThemeColors();
+  const today = useToday();
+  const [past, setPast] = useState<IsoDay | null>(null);
+  const day = past !== null && past < today ? past : today;
+  const isToday = day === today;
+  const data = useDay(day);
+  const {start, stop, tick} = useTimerActions();
+  const categoryOf = useTimeCategories();
+  const formatAmount = useFormatAmount();
+  const fabScroll = useFabScroll();
+  const listEnd = useListEndSpace();
+  const [laterShown, setLaterShown] = useState(false);
+
+  const running = isToday ? data?.entries.find(entry => entry.endAt === null) : undefined;
+  const now = useNow(running ? HALF_MINUTE : null);
+
+  const shift = useCallback((delta: -1 | 1) => setPast(shiftIsoDay(day, delta)), [day]);
+  const startSubject = useCallback((subject?: Parameters<typeof start>[0]) => logRejection(start(subject)), [start]);
+  const startTask = useCallback((task: TaskData) => startSubject({taskId: task.id}), [startSubject]);
+  const stopNow = useCallback(() => logRejection(stop()), [stop]);
+  const tickTask = useCallback((task: TaskData) => logRejection(tick(task)), [tick]);
+
+  const tasks = useMemo(() => arrangeTasks(data?.tasks ?? [], today), [data?.tasks, today]);
+  const again = (data?.recent ?? []).filter(recent => !running || recent.title !== running.title);
+  // Newest first: the one to correct is almost always the last.
+  const entries = [...(data?.entries ?? [])].reverse();
+
+  const title = isToday
+    ? t('time.today')
+    : day === shiftIsoDay(today, -1)
+      ? t('time.yesterday')
+      : formatDisplayDate(day, 'weekdayDayMonth');
+  const heroLabel = isToday ? t('time.timeToday') : t('time.timeThatDay');
+
+  const taskRow = (task: TaskData) => (
+    <TaskRow
+      key={task.id}
+      task={task}
+      category={categoryOf(task.categoryId)}
+      today={today}
+      running={running?.taskId === task.id}
+      onOpen={openTask}
+      onTick={tickTask}
+      onStart={startTask}
+      onStop={stopNow}
+    />
+  );
+
+  return (
+    <>
+      <PrimaryView colors={colors} useBottomPadding={false} useSidePadding={false}>
+        <View style={gs.px16}>
+          <AppBar variant="tab" title={<DayTitle title={title} onShift={shift} canGoForward={!isToday} />} />
+        </View>
+        <ScrollView
+          testID="today-scroll"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[gs.px16, {paddingBottom: listEnd}]}
+          onScroll={fabScroll.onScroll}
+          scrollEventThrottle={fabScroll.scrollEventThrottle}>
+          <PrimaryText token="body" color={colors.secondaryText} style={styles.date}>
+            {formatDisplayDate(day, 'weekdayLong')}
+          </PrimaryText>
+          <DataErrorBanner domains={DOMAINS} />
+          <AutoBackupBanner onPress={openAutoBackup} />
+          <TimerHero
+            day={day}
+            label={heroLabel}
+            entries={data?.entries ?? []}
+            running={running}
+            onStart={isToday ? () => startSubject() : undefined}
+            onStop={stopNow}
+            onChange={openEntry}
+          />
+
+          {isToday && again.length > 0 ? (
+            <>
+              <SectionHeader title={t('time.startAgain')} />
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={styles.again}
+                contentContainerStyle={styles.againRow}>
+                {again.map(recent => (
+                  <Pill
+                    key={recent.title}
+                    tone="quiet"
+                    icon="play"
+                    label={recent.title}
+                    onPress={() =>
+                      startSubject(
+                        recent.taskId ? {taskId: recent.taskId} : {title: recent.title, categoryId: recent.categoryId},
+                      )
+                    }
+                  />
+                ))}
+              </ScrollView>
+            </>
+          ) : null}
+
+          {isToday ? (
+            <ListSection title={t('tasks.title')}>
+              {tasks.now.map(taskRow)}
+              {tasks.done.map(taskRow)}
+              <Row
+                icon="plus"
+                tint={colors.accent}
+                title={t('tasks.add')}
+                onPress={() => navigate('TaskScreen', {})}
+                chevron={false}
+                testID="add-task"
+              />
+            </ListSection>
+          ) : null}
+          {isToday && tasks.later.length > 0 ? (
+            <>
+              <SectionHeader
+                title={t('tasks.later')}
+                trailing={String(tasks.later.length)}
+                expanded={laterShown}
+                onPress={() => setLaterShown(shown => !shown)}
+                testID="later-tasks"
+              />
+              {laterShown ? <ListSection>{tasks.later.map(taskRow)}</ListSection> : null}
+            </>
+          ) : null}
+
+          <ListSection title={t('time.whereItWent')}>
+            {entries.map(entry => (
+              <EntryRow
+                key={entry.id}
+                entry={entry}
+                category={categoryOf(entry.categoryId)}
+                spent={data?.spentDuring.get(entry.id) ?? 0}
+                now={now}
+                onPress={openEntry}
+              />
+            ))}
+            <Row
+              icon="plus"
+              tint={colors.accent}
+              title={t('time.addByHand')}
+              onPress={() => navigate('TimeEntryScreen', {day})}
+              chevron={false}
+              testID="add-time"
+            />
+          </ListSection>
+
+          <ListSection title={t('time.money')}>
+            <Row
+              icon="wallet"
+              title={isToday ? t('time.spentToday') : t('time.spentThatDay')}
+              amount={formatAmount(data?.spent ?? 0)}
+              onPress={() => navigate('EverydayTransactionScreen', {isDate: day})}
+              testID="day-spent"
+            />
+          </ListSection>
+        </ScrollView>
+      </PrimaryView>
+      <AddFab
+        kind="expense"
+        onPress={() => navigate('AddTransactionsScreen')}
+        label={t('home.addTransaction')}
+        colors={colors}
+        scrolledAway={fabScroll.fabAway}
+      />
+    </>
+  );
+};
+
+const styles = StyleSheet.create({
+  date: {marginBottom: SPACE.md},
+  // The chips run to the screen's edges, their first one on the gutter.
+  again: {marginHorizontal: -SPACE.lg},
+  againRow: {paddingHorizontal: SPACE.lg, gap: SPACE.sm, paddingVertical: 6},
+});

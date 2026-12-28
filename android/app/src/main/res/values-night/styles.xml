@@ -6,4 +6,10 @@
         <item name="android:windowBackground">@drawable/date_dialog_surface</item>
     </style>
 
+    <!-- As values/styles.xml, dark. -->
+    <style name="SpentPickerDialog" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/date_dialog_surface</item>
+        <item name="android:colorAccent">@color/picker_dialog_ink</item>
+    </style>
+
 </resources>

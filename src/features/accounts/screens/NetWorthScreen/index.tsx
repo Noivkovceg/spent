@@ -128,7 +128,7 @@ export const NetWorthScreen = () => {
             companion={everythingParts}
           />
           {/* P5-N1: one subtraction, Held − Owed = Net worth (D-B); cards group rows only (P4-C5). */}
-          <View style={[gs.rounded12, gs.px14, gs.py12, {backgroundColor: colors.containerColor}]}>
+          <View style={[gs.roundedCard, gs.px14, gs.py12, {backgroundColor: colors.containerColor}]}>
             <FigureLine
               label={t('accounts.sideHeld')}
               figure={formatBalance(formatAmount, fromMoneyUnits(sides.held))}
@@ -171,7 +171,7 @@ export const NetWorthScreen = () => {
           <>
             <AccountHeadingTitle label={t('accounts.whyChanged', {from, to: formatDisplayDate(today, 'dayMonth')})} />
             <View
-              style={[gs.rounded12, gs.px14, gs.py12, {backgroundColor: colors.containerColor}]}
+              style={[gs.roundedCard, gs.px14, gs.py12, {backgroundColor: colors.containerColor}]}
               testID="why-changed">
               <FigureLine
                 label={t('accounts.onDay', {date: formatDisplayDate(shiftIsoDay(monthStart, -1), 'dayMonth')})}

@@ -36,3 +36,8 @@ jest.mock('./src/data/database/database', () => require('./__tests__/harness/lok
 // insets, which never happens under jest; the library's own mock gives it a
 // frame and zero insets, so whole screens (App) render.
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
+
+// Spent gives every extra to everyone (src/pro/everyone.ts). The suites that prove the gate itself, kept
+// so what is merged from zero later still passes through it, need the gate shut: they run with the switch
+// off, and __tests__/unit/pro/everyone.test.ts proves the app as it ships, with it on.
+jest.mock('./src/pro/everyone', () => ({EXTRAS_FOR_EVERYONE: false}));

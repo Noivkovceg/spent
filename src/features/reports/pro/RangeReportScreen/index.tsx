@@ -109,7 +109,7 @@ export const RangeReportScreen = () => {
     <View
       accessible
       accessibilityLabel={t('common.fieldValue', {field, value})}
-      style={[gs.flex1, gs.px12, gs.py10, gs.rounded8, {backgroundColor: colors.secondaryAccent}]}>
+      style={[gs.flex1, gs.px12, gs.py10, gs.rounded14, {backgroundColor: colors.secondaryAccent}]}>
       <PrimaryText token="meta" color={colors.secondaryText} numberOfLines={1} adjustsFontSizeToFit>
         {field}
       </PrimaryText>

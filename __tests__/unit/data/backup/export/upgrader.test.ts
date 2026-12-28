@@ -3,6 +3,7 @@ globalThis.__DEV__ = true;
 
 import {upgradeExportData} from '../../../../../src/data/backup/export/upgrader';
 import {CURRENT_EXPORT_VERSION, isEnvelopeTooNew, type ExportData} from '../../../../../src/data/backup/export/format';
+import {NO_PLAN_ROWS} from '../../../../harness/noPlanRows';
 
 const makeMinimalData = (overrides: Partial<ExportData> = {}): ExportData => ({
   users: [{username: 'Test', email: 'test@example.com'}],
@@ -17,6 +18,9 @@ const makeMinimalData = (overrides: Partial<ExportData> = {}): ExportData => ({
   transfers: [],
   checkpoints: [],
   recurring: [],
+  tasks: [],
+  timeEntries: [],
+  ...NO_PLAN_ROWS,
   ...overrides,
 });
 
@@ -28,7 +32,18 @@ const withoutBudgets = ({
   debtors,
   debts,
   currencies,
-}: ExportData): Omit<ExportData, 'budgets' | 'accounts' | 'incomes' | 'transfers' | 'checkpoints' | 'recurring'> => ({
+}: ExportData): Omit<
+  ExportData,
+  | 'budgets'
+  | 'accounts'
+  | 'incomes'
+  | 'transfers'
+  | 'checkpoints'
+  | 'recurring'
+  | 'tasks'
+  | 'timeEntries'
+  | keyof typeof NO_PLAN_ROWS
+> => ({
   users,
   categories,
   expenses,
@@ -134,6 +149,25 @@ describe('v5 → v6 (3.0)', () => {
       checkpoints: [{account: 'Card', balance: -1, date: '2026-11-08', gap: 0, kind: 'revaluation', note: ''}],
     });
     expect(upgradeExportData({key: 'k', version: 6, data})).toEqual(data);
+  });
+});
+
+describe('v6 → v7 (Spent)', () => {
+  it('a file from zero gains empty tasks and time, and its expenses name no time', () => {
+    const v6: Partial<ExportData> = makeMinimalData({
+      expenses: [{title: 'Bus', amount: 2, description: '', category: {name: 'Food'}, date: '2026-11-05T10:00:00'}],
+    });
+    delete v6.tasks;
+    delete v6.timeEntries;
+    // The upgrader's input allows exactly these lists to be missing; the rest are set above.
+    const upgraded = upgradeExportData({
+      key: 'k',
+      version: 6,
+      data: v6 as Parameters<typeof upgradeExportData>[0]['data'],
+    });
+    expect(upgraded.tasks).toEqual([]);
+    expect(upgraded.timeEntries).toEqual([]);
+    expect(upgraded.expenses.map(expense => expense.timeEntry)).toEqual([undefined]);
   });
 });
 

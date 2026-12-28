@@ -27,7 +27,7 @@ export const WhatsNewScreen = () => {
   return (
     <PrimaryView colors={colors}>
       <View style={[gs.flex1, gs.justifyCenter, gs.gap12]}>
-        <Icon name="sparkles" size={32} color={colors.positive} />
+        <Icon name="sparkles" size={32} color={colors.accent} />
         <PrimaryText token="screenTitle" weight="semibold" accessibilityRole="header">
           {t('pro.whatsNewTitle')}
         </PrimaryText>

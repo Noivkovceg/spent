@@ -10,78 +10,78 @@
   "palette": {
     "surface": {
       "android": "widget_surface",
-      "light": "#ECEEE7",
-      "dark": "#1F1F1F",
+      "light": "#FFFFFF",
+      "dark": "#161C19",
       "dynamic": {"light": "system_neutral1_50", "dark": "system_neutral1_900"},
       "app": {"light": "containerColor", "dark": "containerColor"}
     },
     "onSurface": {
       "android": "widget_on_surface",
-      "light": "#1A1A1A",
-      "dark": "#FFFFFF",
+      "light": "#0F1A14",
+      "dark": "#EDF3EF",
       "dynamic": {"light": "system_neutral1_900", "dark": "system_neutral1_50"},
       "app": {"light": "primaryText", "dark": "primaryText"}
     },
     "onSurfaceVariant": {
       "android": "widget_on_surface_variant",
-      "light": "#4A4A4A",
-      "dark": "#CCCCCC",
+      "light": "#4B5851",
+      "dark": "#A9B7AF",
       "dynamic": {"light": "system_neutral2_700", "dark": "system_neutral2_200"}
     },
     "primary": {
       "$comment": "Darker than the app's old accentGreen in light mode, so white text on it reaches 4.5:1 at widget sizes.",
       "android": "widget_primary",
-      "light": "#5E7A31",
-      "dark": "#A3C46A",
+      "light": "#1F7A4D",
+      "dark": "#58C98C",
       "dynamic": {"light": "system_accent1_600", "dark": "system_accent1_200"}
     },
     "onPrimary": {
       "android": "widget_on_primary",
       "light": "#FFFFFF",
-      "dark": "#0F2A06",
+      "dark": "#062314",
       "dynamic": {"light": "system_accent1_0", "dark": "system_accent1_800"}
     },
     "tonal": {
       "android": "widget_tonal",
-      "light": "#D5DEC4",
-      "dark": "#2E3A28",
+      "light": "#DDF0E5",
+      "dark": "#183525",
       "dynamic": {"light": "system_accent2_100", "dark": "system_accent2_700"}
     },
     "onTonal": {
       "android": "widget_on_tonal",
-      "light": "#2F3E16",
-      "dark": "#C8F5B4",
+      "light": "#176540",
+      "dark": "#7ADBA6",
       "dynamic": {"light": "system_accent2_900", "dark": "system_accent2_100"}
     },
     "track": {
       "android": "widget_track",
-      "light": "#D3D8C9",
-      "dark": "#3A3A3A",
+      "light": "#E4EAE6",
+      "dark": "#252E29",
       "dynamic": {"light": "system_neutral2_100", "dark": "system_neutral2_700"}
     },
     "warning": {
       "$comment": "Over budget: 4.5:1 or better on the surface for small text. Fixed on Android 12+ too (no tonal palette is a warning).",
       "android": "widget_warning",
       "ios": "warning",
-      "light": "#8F5300",
-      "dark": "#FFB74D"
+      "light": "#7F5700",
+      "dark": "#F2C557"
     },
     "accent": {
       "$comment": "iOS: the system tints or glasses widgets itself on iOS 26+ Home Screens (accented rendering); these apply in full colour.",
       "ios": "accent",
-      "light": "#5F7A2F",
-      "dark": "#A3C46A",
+      "light": "#1F7A4D",
+      "dark": "#58C98C",
       "app": {"light": "positiveFill", "dark": "positiveFill"}
     },
     "onAccent": {
       "ios": "onAccent",
       "light": "#FFFFFF",
-      "dark": "#0F2A06"
+      "dark": "#062314"
     },
     "background": {
       "ios": "surface",
-      "light": "#FAFAF8",
-      "dark": "#1A1A1A",
+      "light": "#EEF2EF",
+      "dark": "#0B0F0D",
       "app": {"light": "primaryBackground"}
     }
   }

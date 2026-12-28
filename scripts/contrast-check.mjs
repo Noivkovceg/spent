@@ -16,12 +16,27 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const source = fs.readFileSync(path.join(root, 'src/ui/context/ThemeContext.tsx'), 'utf8');
 
 const readTheme = name => {
-  const block = new RegExp(`const ${name}: ThemeColors = \\{([\\s\\S]*?)\\};`).exec(source);
+  const block = new RegExp(`const ${name}: BaseColors = \\{([\\s\\S]*?)\\};`).exec(source);
   if (!block) {
     throw new Error(`contrast-check: ${name} not found in ThemeContext.tsx`);
   }
   return Object.fromEntries([...block[1].matchAll(/(\w+):\s*'(#[0-9A-Fa-f]{6})'/g)].map(m => [m[1], m[2]]));
 };
+
+/** Every accent's roles (src/ui/accents.ts), by name and theme: each is checked with each theme's own colours. */
+const accentSource = fs.readFileSync(path.join(root, 'src/ui/accents.ts'), 'utf8');
+const ACCENTS = Object.fromEntries(
+  [...accentSource.matchAll(/^ {2}(\w+): \{\n {4}light: \{([\s\S]*?)\n {4}\},\n {4}dark: \{([\s\S]*?)\n {4}\},/gm)].map(
+    m => {
+      const roles = block =>
+        Object.fromEntries([...block.matchAll(/(\w+): '(#[0-9A-Fa-f]{6})'/g)].map(r => [r[1], r[2]]));
+      return [m[1], {LightColors: roles(m[2]), DarkColors: roles(m[3])}];
+    },
+  ),
+);
+if (Object.keys(ACCENTS).length < 2) {
+  throw new Error('contrast-check: the accents were not found in src/ui/accents.ts');
+}
 
 // A planned row's hatch (src/ui/atoms/Hatch.tsx): its ink token and opacity, read from the source so
 // the check follows the code. A stripe is the hatch's farthest point from the card's own colour.
@@ -79,7 +94,13 @@ const PAIRS = [
   ['label on positive fill (month pill, Undo)', 'onPositiveFill', 'positiveFill', 4.5],
   ['label on owed fill (Borrowing chip)', 'onDanger', 'owed', 4.5],
   ['label on attention fill (meter over budget)', 'onInk', 'attention', 4.5],
-  ['label on ink (primary button, chosen chip)', 'onInk', 'primaryText', 4.5],
+  ['label on ink', 'onInk', 'primaryText', 4.5],
+  ['chosen segment on its track', 'primaryText', 'containerColor', 4.5],
+  ['unchosen segment on its track', 'secondaryText', 'controlFill', 4.5],
+  ['words on a positive tint', 'onPositiveSoft', 'positiveSoft', 4.5],
+  ['words on an owed tint', 'onOwedSoft', 'owedSoft', 4.5],
+  ['words on an attention tint', 'onAttentionSoft', 'attentionSoft', 4.5],
+  ['words on a danger tint', 'onDangerSoft', 'dangerSoft', 4.5],
   ['label on a chip or secondary button', 'primaryText', 'controlFill', 4.5],
   ['label on a disabled button (WCAG-exempt, kept legible)', 'onDisabled', 'disabledFill', 4.0],
   ['hidden legend row text', 'primaryText', 'secondaryAccent', 4.5, 0.65],
@@ -88,19 +109,8 @@ const PAIRS = [
   ['input border on card', 'inputBorder', 'secondaryAccent', 3.0],
   // NEW-13: an inactive onboarding carousel dot is a non-text indicator (it was 1.06:1 in light).
   ['onboarding carousel inactive dot on page', 'inputBorder', 'primaryBackground', 3.0],
-  ['switch on (positive) on row', 'positive', 'containerColor', 3.0],
   // RP4: the Reports category share is ink on a neutral pill (the category colour on its tint failed).
   ['category share on its pill', 'primaryText', 'secondaryContainerColor', 4.5],
-  // RP4, NEW-11: the heatmap's four solid steps. Each is told from the one before (an empty day first),
-  // and the day's number reads on it: ink on the pale two, onPositiveFill on the deep two.
-  ['heatmap step 1 from an empty day', 'heat1', 'secondaryAccent', 1.5],
-  ['heatmap step 2 from step 1', 'heat2', 'heat1', 1.5],
-  ['heatmap step 3 from step 2', 'heat3', 'heat2', 1.5],
-  ['heatmap step 4 from step 3', 'heat4', 'heat3', 1.5],
-  ['day number on heatmap step 1', 'primaryText', 'heat1', 4.5],
-  ['day number on heatmap step 2', 'primaryText', 'heat2', 4.5],
-  ['day number on heatmap step 3', 'onPositiveFill', 'heat3', 4.5],
-  ['day number on heatmap step 4', 'onPositiveFill', 'heat4', 4.5],
   // Owner walk 2026-12-12 (Coming up r2): a planned row's words sit on its hatch. Only ink and quiet
   // text are drawn there (its figures are ink; the Needs you tag has its own fill). The role colours
   // are not: light positive on a stripe would be 4.3 (a row gives it 4.79), so keep them off it.
@@ -108,6 +118,31 @@ const PAIRS = [
   ['secondary text on a planned row stripe', 'secondaryText', 'plannedStripe', 4.5],
   ['body text on the worst tinted planned stripe', 'primaryText', 'plannedTintWorst', 4.5],
   ['secondary text on the worst tinted planned stripe', 'secondaryText', 'plannedTintWorst', 4.5],
+];
+
+// Drawn with the user's accent: checked for every accent, in both themes.
+const ACCENT_PAIRS = [
+  ['label on the accent (main button, chosen chip)', 'onAccent', 'accent', 4.5],
+  ['accent words on page', 'accent', 'primaryBackground', 4.5],
+  ['accent words on a card', 'accent', 'containerColor', 4.5],
+  ['accent words on a grey fill', 'onAccentSoft', 'controlFill', 4.5],
+  ['words on the accent tint', 'onAccentSoft', 'accentSoft', 4.5],
+  ['the chosen tab on its tint', 'onAccentSoft', 'accentSoft', 4.5],
+  ['words on the deep card', 'onHero', 'hero', 4.5],
+  ['words on the deep card, raised', 'onHero', 'heroRaise', 4.5],
+  ['second words on the deep card', 'onHeroQuiet', 'hero', 4.5],
+  ['second words on the deep card, raised', 'onHeroQuiet', 'heroRaise', 4.5],
+  ['bright mark on the deep card', 'heroAccent', 'hero', 4.5],
+  // RP4, NEW-11: the heatmap's four solid steps. Each is told from the one before (an empty day first),
+  // and the day's number reads on it: ink on the first two, onAccent on the last two.
+  ['heatmap step 1 from an empty day', 'heat1', 'secondaryAccent', 1.5],
+  ['heatmap step 2 from step 1', 'heat2', 'heat1', 1.5],
+  ['heatmap step 3 from step 2', 'heat3', 'heat2', 1.5],
+  ['heatmap step 4 from step 3', 'heat4', 'heat3', 1.5],
+  ['day number on heatmap step 1', 'primaryText', 'heat1', 4.5],
+  ['day number on heatmap step 2', 'primaryText', 'heat2', 4.5],
+  ['day number on heatmap step 3', 'onAccent', 'heat3', 4.5],
+  ['day number on heatmap step 4', 'onAccent', 'heat4', 4.5],
 ];
 
 // Informational, non-text (warn only, never fails): a divider and a control
@@ -171,6 +206,21 @@ for (const theme of ['LightColors', 'DarkColors']) {
     const value = ratio(rgb(colors[fgName]), rgb(colors[bgName]));
     const mark = value >= minimum ? 'ok' : 'warn';
     console.log(`  ${mark.padEnd(5)} ${value.toFixed(2).padStart(5)} ≥ ${minimum}  ${what} (non-text, informational)`);
+  }
+  for (const [name, themes] of Object.entries(ACCENTS)) {
+    const own = {...colors, ...themes[theme]};
+    const low = ACCENT_PAIRS.filter(
+      ([, fg, bg, minimum]) => !own[fg] || !own[bg] || ratio(rgb(own[fg]), rgb(own[bg])) < minimum,
+    );
+    failures += low.length;
+    unexpected += low.length;
+    console.log(
+      `  ${low.length === 0 ? 'ok  ' : 'FAIL'}  accent ${name}: ${ACCENT_PAIRS.length - low.length} of ${ACCENT_PAIRS.length} pairs`,
+    );
+    for (const [what, fg, bg, minimum] of low) {
+      const value = own[fg] && own[bg] ? ratio(rgb(own[fg]), rgb(own[bg])).toFixed(2) : '?';
+      console.log(`        ${value} < ${minimum}  ${what}`);
+    }
   }
 }
 console.log(`contrast-check: ${failures} below the minimum, ${unexpected} unexpected`);

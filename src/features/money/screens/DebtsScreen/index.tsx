@@ -7,7 +7,7 @@ import {AppBar} from '../../../../ui/molecules/AppBar';
 import {SummaryFigure} from '../../../../ui/molecules/SummaryFigure';
 import {HintDisclosure} from '../../../../ui/molecules/HintDisclosure';
 import {AccountHeadingList, type AccountHeading} from '../../../../ui/molecules/AccountHeadingList';
-import {navigate} from '../../../../platform/navigationUtils';
+import {goBack, navigate} from '../../../../platform/navigationUtils';
 import {logRejection} from '../../../../platform/errorLog';
 import {formatDisplayDate} from '../../../../platform/dateFormat';
 import {PrimaryView} from '../../../../ui/atoms/PrimaryView';
@@ -189,7 +189,7 @@ export const DebtsScreen = () => {
   return (
     <PrimaryView colors={colors} useBottomPadding={false} useSidePadding={false}>
       <View style={gs.px16}>
-        <AppBar variant="tab" title={t('debts.title')} />
+        <AppBar variant="pushed" title={t('debts.title')} onBack={() => goBack()} />
         <DataErrorBanner domains={DEBTS_DOMAINS} />
       </View>
       <ScrollView

@@ -30,16 +30,21 @@ const ways = [
   {key: 'owed', label: 'Owed'},
 ] as const;
 
-it('is a radio group in a form: the chosen one is checked and drawn in ink', async () => {
+it('is a radio group in a form: the chosen one is checked and stands on the grey track', async () => {
   const colors = await themeColors();
   const onChange = jest.fn();
   await renderWithTheme(<SegmentedControl options={ways} value="held" onChange={onChange} />);
   expect(screen.root?.props['accessibilityRole']).toBe('radiogroup');
-  const held = screen.getByRole('radio', {name: 'Held', checked: true});
-  expect(flat(held.props['style']).backgroundColor).toBe(colors.primaryText);
-  expect(StyleSheet.flatten(screen.getByText('Held').props['style'] as StyleProp<TextStyle>)?.color).toBe(colors.onInk); // a Text's style prop
+  expect(screen.getByRole('radio', {name: 'Held', checked: true})).toBeTruthy();
+  const fillOf = (key: string) => flat(screen.getByTestId(`segment-pill-${key}`).props['style']).backgroundColor;
+  const inkOf = (label: string) =>
+    StyleSheet.flatten(screen.getByText(label).props['style'] as StyleProp<TextStyle>)?.color; // a Text's style prop
+  expect(flat(screen.root?.props['style']).backgroundColor).toBe(colors.controlFill);
+  expect(fillOf('held')).toBe(colors.containerColor);
+  expect(inkOf('Held')).toBe(colors.primaryText);
   const owed = screen.getByRole('radio', {name: 'Owed', checked: false});
-  expect(flat(owed.props['style']).backgroundColor).toBe(colors.controlFill);
+  expect(fillOf('owed')).toBeUndefined();
+  expect(inkOf('Owed')).toBe(colors.secondaryText);
   await fireEvent.press(owed);
   expect(onChange).toHaveBeenCalledWith('owed');
 });
@@ -94,8 +99,8 @@ it('draws each choice as a box at least 48 tall, with no slop', async () => {
 });
 
 // T3 (design audit 2026-12): in a chart card's corner (Trends' 3M / 6M / 1Y) the touch box is
-// the control itself with a 32 pill drawn inside it; F77: the box is 48 × 48, with no slop.
-it('as wide as its labels, each choice is a 48 × 48 box drawing a 32 pill', async () => {
+// the control itself with the pill drawn inside it, the track showing round it; F77: the box is 48 × 48, with no slop.
+it('as wide as its labels, each choice is a 48 × 48 box drawing a 42 pill', async () => {
   const colors = await themeColors();
   await renderWithTheme(<SegmentedControl options={ways} value="held" onChange={jest.fn()} width="content" />);
   const held = screen.getByRole('radio', {name: 'Held'});
@@ -103,7 +108,7 @@ it('as wide as its labels, each choice is a 48 × 48 box drawing a 32 pill', asy
   expect(box).toMatchObject({minHeight: 48, minWidth: 48});
   expect(held.props['hitSlop']).toBeUndefined();
   const pill = screen.getByTestId('segment-pill-held');
-  expect(flat(pill.props['style'])).toMatchObject({minHeight: 32, backgroundColor: colors.primaryText});
+  expect(flat(pill.props['style'])).toMatchObject({minHeight: 42, backgroundColor: colors.containerColor});
   expect(box.backgroundColor).toBeUndefined();
 });
 

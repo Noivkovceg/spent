@@ -18,7 +18,7 @@ const HEADINGS = [
   {key: 'cash', label: 'Cash'},
 ];
 
-it('the New chip is dashed until picked, then solid with an ink border', async () => {
+it('the New chip is dashed until picked, then solid in the accent', async () => {
   const colors = await themeColors();
   await renderWithTheme(<HeadingPicker headings={HEADINGS} heading="Bank" onChange={jest.fn()} />);
   const chip = () => flat(screen.getByTestId('heading-new').props['style']);
@@ -27,8 +27,8 @@ it('the New chip is dashed until picked, then solid with an ink border', async (
   expect(chip()).toEqual(
     expect.objectContaining({
       borderStyle: 'solid',
-      borderColor: colors.primaryText,
-      backgroundColor: colors.primaryText,
+      borderColor: colors.accent,
+      backgroundColor: colors.accent,
     }),
   );
 });

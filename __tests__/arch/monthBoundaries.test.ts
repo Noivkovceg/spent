@@ -11,7 +11,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import {fromRoot} from '../harness/paths';
+import {fromRoot, relativeTo} from '../harness/paths';
 
 /** The modules that may do calendar arithmetic on months, each with why. */
 const ALLOWED: Record<string, string> = {
@@ -37,7 +37,7 @@ const walk = (dir: string): string[] =>
 it('only domain/period.ts works out which days a month covers', () => {
   const found: string[] = [];
   for (const file of walk(fromRoot('src'))) {
-    const rel = path.relative(fromRoot(), file);
+    const rel = relativeTo(file);
     if (rel in ALLOWED) {
       continue;
     }

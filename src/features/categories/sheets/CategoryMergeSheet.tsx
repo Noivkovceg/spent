@@ -60,7 +60,7 @@ export const CategoryMergeSheet: React.FC<SheetProps<'category-merge-sheet'>> = 
           accessibilityHint={t('categories.mergeArchiveNote')}
           testID="merge-archive-instead"
           style={[gs.rowCenter, gs.gap12, gs.mx16, gs.mb8, styles.option]}>
-          <View style={[gs.size36, gs.rounded10, gs.center, {backgroundColor: colors.secondaryAccent}]}>
+          <View style={[gs.size36, gs.roundedFull, gs.center, {backgroundColor: colors.secondaryAccent}]}>
             <Icon name="archive" size={18} color={colors.primaryText} />
           </View>
           <View style={gs.flex1}>

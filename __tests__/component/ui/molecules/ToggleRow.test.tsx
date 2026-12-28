@@ -26,14 +26,14 @@ it('is a switch with its checked state, and a press anywhere on the row flips it
   expect(onValueChange).toHaveBeenCalledWith(true);
 });
 
-it('says checked when on, and draws the on track in positive', async () => {
+it('says checked when on, and draws the on track in the accent', async () => {
   const colors = await themeColors();
   const onValueChange = jest.fn();
   await renderWithTheme(<ToggleRow title="Calculator" value onValueChange={onValueChange} />);
   const row = screen.getByRole('switch', {name: 'Calculator'});
   expect(row.props['accessibilityState']).toEqual(expect.objectContaining({checked: true}));
   const track = screen.getByTestId('toggle-on', {includeHiddenElements: true});
-  expect(flat(track.props['style']).backgroundColor).toBe(colors.positive);
+  expect(flat(track.props['style']).backgroundColor).toBe(colors.accent);
   await fireEvent.press(row);
   expect(onValueChange).toHaveBeenCalledWith(false);
 });

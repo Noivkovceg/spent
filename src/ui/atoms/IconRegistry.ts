@@ -90,6 +90,12 @@ export const ICON_REGISTRY = {
   get check(): LucideIcon {
     return require('lucide-react-native/icons/check').default;
   },
+  get play(): LucideIcon {
+    return require('lucide-react-native/icons/play').default;
+  },
+  get 'list-checks'(): LucideIcon {
+    return require('lucide-react-native/icons/list-checks').default;
+  },
   get 'check-circle'(): LucideIcon {
     return require('lucide-react-native/icons/circle-check-big').default;
   },

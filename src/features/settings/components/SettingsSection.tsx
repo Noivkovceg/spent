@@ -17,7 +17,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({title, children
   return (
     <>
       {title ? <SectionHeader title={title} /> : <View style={styles.untitled} />}
-      <View style={[gs.rounded12, gs.overflowHidden, {backgroundColor: colors.containerColor}]}>
+      <View style={[gs.roundedCard, gs.overflowHidden, {backgroundColor: colors.containerColor}]}>
         {rows.map((row, index) => (
           <React.Fragment key={React.isValidElement(row) && row.key !== null ? row.key : index}>
             {/* Full width, as drawn (canvas a-settings). */}

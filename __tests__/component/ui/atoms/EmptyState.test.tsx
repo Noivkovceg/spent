@@ -26,7 +26,7 @@ it('is a 32 glyph and one body sentence, with no percentage offset', async () =>
   const glyph = screen.getByTestId('empty-state-glyph', {includeHiddenElements: true});
   expect(glyph.props['size'] ?? flat(glyph.props['style']).width).toBe(32);
   const sentence = screen.getByText('Nothing repeats yet.');
-  expect(StyleSheet.flatten(sentence.props['style'] as StyleProp<TextStyle>)?.fontSize).toBe(15); // a Text's style prop
+  expect(StyleSheet.flatten(sentence.props['style'] as StyleProp<TextStyle>)?.fontSize).toBe(16); // a Text's style prop
   const box = screen.getByTestId('empty-state');
   expect(typeof flat(box.props['style']).marginTop).toBe('number');
 });

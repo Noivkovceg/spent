@@ -98,7 +98,9 @@ const PeriodTable: React.FC<{view: AccountView; owedTerms: boolean}> = ({view, o
   const today = formatDate(undefined);
   if (view.priced) {
     return (
-      <View style={[gs.rounded12, gs.px14, gs.py12, {backgroundColor: colors.containerColor}]} testID="account-period">
+      <View
+        style={[gs.roundedCard, gs.px14, gs.py12, {backgroundColor: colors.containerColor}]}
+        testID="account-period">
         <FigureLine label={t('accounts.opening')} figure={formatBalance(formatAmount, p.opening)} />
         {p.received !== 0 ? (
           <FigureLine
@@ -135,7 +137,7 @@ const PeriodTable: React.FC<{view: AccountView; owedTerms: boolean}> = ({view, o
   // A person has only moves (getPersonPeriod): Money in, Spent and Unexplained would always read ₹0 (P5-A1).
   const person = view.type === null;
   return (
-    <View style={[gs.rounded12, gs.px14, gs.py12, {backgroundColor: colors.containerColor}]} testID="account-period">
+    <View style={[gs.roundedCard, gs.px14, gs.py12, {backgroundColor: colors.containerColor}]} testID="account-period">
       <FigureLine
         // N-79: paid past zero it "Owed you", the figure with no sign, as the last line says "Owes you now".
         label={

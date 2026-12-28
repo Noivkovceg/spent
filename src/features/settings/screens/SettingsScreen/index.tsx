@@ -10,11 +10,13 @@ import {useFormatAmount} from '../../../../ui/hooks/useFormatAmount';
 import {getWeekdayNames} from '../../../../platform/dateFormat';
 import {WEEK_START_NAME_INDEX} from '../../../../platform/weekStart';
 import {gs} from '../../../../ui/globalStyles';
+import {useTheme} from '../../../../ui/context/ThemeContext';
 import {DataErrorBanner} from '../../../../ui/atoms/DataErrorBanner';
 import {SettingsRow} from '../../components/SettingsRow';
 import {SettingsSection} from '../../components/SettingsSection';
 import {ToggleRow} from '../../../../ui/molecules/ToggleRow';
 import {ProSection} from '../../components/ProSection';
+import {EXTRAS_FOR_EVERYONE} from '../../../../pro/everyone';
 import {logRejection} from '../../../../platform/errorLog';
 import {useExportFile} from './useExportFile';
 import {useSettingsSheets} from './useSettingsSheets';
@@ -41,9 +43,11 @@ export const SettingsScreen = () => {
     openNoiseFloor,
     openWeekStartPicker,
     openThemePicker,
+    openAccentPicker,
     openNameSheet,
     openLanguagePicker,
   } = useSettingsSheets(settings);
+  const {accent} = useTheme();
   const autoBackup = useAutoBackupSummary();
   const monthStart = useMonthStartSetting();
   const weekStartLabel = getWeekdayNames()[WEEK_START_NAME_INDEX[preferences.weekStart.day]];
@@ -69,7 +73,7 @@ export const SettingsScreen = () => {
         contentContainerStyle={gs.pb80}>
         <MigrationRetryCard onRetry={data.retryMigrations} />
 
-        <ProSection exportData={exportData} />
+        {EXTRAS_FOR_EVERYONE ? null : <ProSection exportData={exportData} />}
 
         <SettingsSection title={t('settings.sectionPersonalization')}>
           <SettingsRow
@@ -83,6 +87,12 @@ export const SettingsScreen = () => {
                   : t('settings.themeSystem')
             }
             onPress={openThemePicker}
+          />
+          <SettingsRow
+            icon="palette"
+            label={t('settings.accent')}
+            value={t(`settings.accents.${accent}`)}
+            onPress={openAccentPicker}
           />
           <SettingsRow icon="user" label={t('settings.name')} value={userName} onPress={openNameSheet} />
           {/* The thesis: the currency is only how amounts are shown (canvas a-settings: "₹ INR"). */}
@@ -176,8 +186,6 @@ export const SettingsScreen = () => {
 
         <SettingsSection title={t('settings.sectionAbout')}>
           <SettingsRow icon="bug" label={t('settings.reportBug')} onPress={links.reportBug} />
-          <SettingsRow icon="message-circle" label={t('settings.community')} onPress={links.community} />
-          <SettingsRow icon="star" label={t('settings.rateApp')} onPress={links.rateApp} />
           <SettingsRow icon="code" label={t('settings.sourceCode')} onPress={links.github} />
           <SettingsRow icon="activity" label={t('settings.diagnostics')} onPress={handleOpenDiagnostics} />
           <SettingsRow
@@ -186,8 +194,6 @@ export const SettingsScreen = () => {
             subtitle={t('settings.whatLeavesDeviceSubtitle')}
             onPress={openNoiseFloor}
           />
-          <SettingsRow icon="shield" label={t('settings.privacyPolicy')} onPress={links.privacyPolicy} />
-          <SettingsRow icon="file-text" label={t('settings.termsAndConditions')} onPress={links.terms} />
           <SettingsRow icon="book-open" label={t('settings.licences')} onPress={openLicences} />
           <SettingsRow icon="info" label={t('settings.version')} value={`v${appVersion}`} />
         </SettingsSection>

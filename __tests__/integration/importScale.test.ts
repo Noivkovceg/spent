@@ -76,6 +76,7 @@ describe('importAllData at scale', () => {
       'accounts',
       'expenses',
       'recurring',
+      'time',
       'incomes',
       'debts',
       'transfers',
@@ -113,6 +114,6 @@ describe('importAllData at scale', () => {
     for (let i = 1; i < ticksAtPhase.length; i++) {
       expect(ticksAtPhase[i]).toBeGreaterThan(ticksAtPhase[i - 1] ?? Number.NaN);
     }
-    expect(ticksAtPhase).toHaveLength(14);
+    expect(ticksAtPhase).toHaveLength(15);
   });
 });

@@ -55,8 +55,8 @@ export const IconPickerSheet: React.FC<SheetProps<'icon-picker-sheet'>> = React.
         style={[
           styles.cell,
           gs.center,
-          gs.rounded8,
-          {backgroundColor: selectedIcon === item ? colors.primaryText : undefined},
+          gs.rounded14,
+          {backgroundColor: selectedIcon === item ? colors.accent : undefined},
         ]}
         onPress={() => handleSelectIcon(item)}>
         <Icon name={item} size={30} color={selectedIcon === item ? colors.containerColor : colors.secondaryText} />

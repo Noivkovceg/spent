@@ -27,7 +27,8 @@ import {
   type TrendPoint,
 } from '../../../domain/trends';
 import type {TrendTile} from '../../../domain/trendTiles';
-import {gs, TABS_GAP} from '../../../ui/globalStyles';
+import {gs, SPACE, TABS_GAP} from '../../../ui/globalStyles';
+import {useBottomBarSpace} from '../../../ui/context/BottomBarContext';
 import {TrendCategoryRows} from '../components/TrendCategoryRows';
 import {TrendColumns} from '../components/TrendColumns';
 import {TrendTiles} from '../components/TrendTiles';
@@ -80,6 +81,7 @@ const periodWords = (point: TrendPoint, thisYear: string) => ({
  */
 export const TrendsBody: React.FC<TrendsBodyProps> = ({renderHeader}) => {
   const {t} = useTranslation();
+  const barSpace = useBottomBarSpace();
   const colors = useThemeColors();
   const largeText = useLargeText();
   const formatAmount = useFormatAmount();
@@ -261,7 +263,7 @@ export const TrendsBody: React.FC<TrendsBodyProps> = ({renderHeader}) => {
     );
   };
 
-  const card = [gs.p15, gs.rounded12, gs.mb15, {backgroundColor: colors.containerColor}];
+  const card = [gs.p15, gs.roundedCard, gs.mb15, {backgroundColor: colors.containerColor}];
   const runningWords =
     newest && isRunning(newest)
       ? startDay === 1
@@ -311,7 +313,10 @@ export const TrendsBody: React.FC<TrendsBodyProps> = ({renderHeader}) => {
   return (
     <>
       {renderHeader(share)}
-      <ScrollView testID="trends-body" showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+      <ScrollView
+        testID="trends-body"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[styles.scroll, {paddingBottom: barSpace + SPACE.xl}]}>
         {!trends.ready ? (
           trends.failed ? (
             <PrimaryText token="meta" color={colors.error} accessibilityLiveRegion="polite">
@@ -394,7 +399,7 @@ export const TrendsBody: React.FC<TrendsBodyProps> = ({renderHeader}) => {
                     <TouchableOpacity
                       onPress={() => setCategoryId(null)}
                       accessibilityRole="button"
-                      style={[gs.px12, gs.rounded12, gs.minTouch, {backgroundColor: colors.secondaryAccent}]}>
+                      style={[gs.px12, gs.roundedFull, gs.minTouch, {backgroundColor: colors.secondaryAccent}]}>
                       <PrimaryText token="meta" weight="semibold" color={colors.secondaryText}>
                         {t('trends.allCategories')}
                       </PrimaryText>
@@ -506,7 +511,7 @@ const LEGEND_DASHES = [0, 1, 2] as const;
 
 const styles = StyleSheet.create({
   // Owner walk 2026-12-12: the first card butted against the Month/Trends row; Month's gap (TABS_GAP).
-  scroll: {paddingTop: TABS_GAP, paddingBottom: 80},
+  scroll: {paddingTop: TABS_GAP},
   // Three to a row on a phone; fewer to a row when the text is large and a figure needs the width.
   figure: {flexGrow: 1, flexBasis: 84},
   figureWhole: {flexGrow: 1, flexBasis: '100%'},

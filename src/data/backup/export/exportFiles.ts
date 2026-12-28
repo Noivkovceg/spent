@@ -183,7 +183,7 @@ export const exportJson = async (deps: ExportDeps): Promise<ExportOutcome> => {
     );
     return 'failed';
   }
-  return writeAndShareFile(deps, `zero_v${CURRENT_EXPORT_VERSION}_${getTimestamp()}.json`, () => built.json);
+  return writeAndShareFile(deps, `spent_v${CURRENT_EXPORT_VERSION}_${getTimestamp()}.json`, () => built.json);
 };
 
 /** "expenses row 4712 (\"Petrol\", 2024-13-45), amount: must not be negative" when the row can be found. */
@@ -233,5 +233,5 @@ export const exportCsv = async (deps: ExportDeps, view: CsvView): Promise<Export
     await deps.handleExportResult(false);
     return 'failed';
   }
-  return writeAndShareFile(deps, `zero_expenses_${getTimestamp()}.csv`, () => entriesToCsv(data, view));
+  return writeAndShareFile(deps, `spent_expenses_${getTimestamp()}.csv`, () => entriesToCsv(data, view));
 };

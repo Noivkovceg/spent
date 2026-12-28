@@ -14,7 +14,13 @@ import {handlerOf} from '../../../harness/handlers';
 
 jest.mock('react-i18next', () => require('../../../harness/mocks/reactI18next'));
 const mockSwipe = {enabled: true};
-jest.mock('../../../../src/ui/hooks/usePreference', () => ({usePreference: () => mockSwipe.enabled}));
+jest.mock('../../../../src/ui/hooks/usePreference', () => ({
+  // Every switch reads as this one; what is not a switch (theme, accent) reads as stored.
+  usePreference: (preference: {get: () => unknown}) => {
+    const stored = preference.get();
+    return typeof stored === 'boolean' ? mockSwipe.enabled : stored;
+  },
+}));
 
 // The gesture/animation mocks schedule frames that must not fire into the next test.
 beforeEach(() => jest.useFakeTimers());

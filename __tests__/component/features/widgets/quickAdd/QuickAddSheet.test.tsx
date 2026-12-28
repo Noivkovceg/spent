@@ -107,7 +107,7 @@ it('Q1: the note field uses the app font, like every other field', async () => {
   await open();
   const note = screen.getByLabelText('quickAdd.whatFor');
   const style = StyleSheet.flatten(note.props['style'] as StyleProp<TextStyle>) ?? {}; // a host style prop
-  expect(style.fontFamily).toBe('GoogleSansCode-Medium');
+  expect(style.fontFamily).toBe('Inter-Medium');
 });
 
 /** manual-2026-12 QADD-015 (F83, owner C24): Save turned off with nothing said for a long note. */

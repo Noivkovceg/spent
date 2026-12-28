@@ -33,7 +33,7 @@ it('Welcome has no back control, but keeps the 48 row so its title sits where ev
   );
   const title = screen.getByRole('header', {name: 'Welcome'});
   expect(StyleSheet.flatten(title.props['style'])).toEqual(
-    expect.objectContaining({fontSize: 24, lineHeight: 30, marginTop: 24}),
+    expect.objectContaining({fontSize: 32, lineHeight: 38, marginTop: 24}),
   );
   expect(screen.getByText('Count every penny. Privately.')).toBeTruthy();
   expect(screen.getByText('body')).toBeTruthy();

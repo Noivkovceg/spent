@@ -1,8 +1,8 @@
 /**
  * Colour roles (design audit 2026-12, B1 spec C; X2, X3, X5, X6, X7). Callers
  * pick a colour by what it means (positive, owed, attention, danger …), never
- * by hue. Both palettes define every role. D-C: the dark `positive` is the
- * calmer olive #A3C46A with black labels on its fill. `onInk` is the old
+ * by hue. Both palettes define every role. Spent draws them in the design's
+ * colours, `positive` in its green. `onInk` is the old
  * `buttonText`, renamed: the label on an ink fill.
  */
 import React from 'react';
@@ -46,19 +46,19 @@ it('both palettes define every role', async () => {
   }
 });
 
-it('onInk is the old buttonText: white on the light ink, black on the dark one', async () => {
+it('onInk is the old buttonText: white on the light ink, the near-black page on the dark one', async () => {
   const {light, dark} = await palettes();
   expect(light.onInk).toBe('#FFFFFF');
-  expect(dark.onInk).toBe('#000000');
+  expect(dark.onInk).toBe('#0B0F0D');
 });
 
-it('uses the ruled values: calmer dark olive (D-C) and the darker light danger text', async () => {
+it('uses the ruled values: the green for good news and its red for danger', async () => {
   const {light, dark} = await palettes();
-  expect(dark.positive).toBe('#A3C46A');
-  expect(dark.positiveFill).toBe('#A3C46A');
-  expect(dark.onPositiveFill).toBe('#000000');
-  expect(light.danger).toBe('#B3261E');
-  expect(light.positive).toBe('#56702C');
+  expect(dark.positive).toBe('#6BD49B');
+  expect(dark.positiveFill).toBe('#58C98C');
+  expect(dark.onPositiveFill).toBe('#062314');
+  expect(light.danger).toBe('#C2302A');
+  expect(light.positive).toBe('#1B7347');
   expect(light.error).toBe(light.danger);
   expect(dark.error).toBe(dark.danger);
 });

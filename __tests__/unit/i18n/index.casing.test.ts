@@ -27,6 +27,9 @@ const PROPER_WORDS: ReadonlySet<string> = new Set([
   'Play',
   'App',
   'Store',
+  // This app, and the one its backups may come from.
+  'Spent',
+  'Zero',
 ]);
 
 /** Whole labels whose capitals are a proper name. */
@@ -80,7 +83,7 @@ const isTitleCaseLabel = (key: string, text: string): boolean => {
       .trim()
       .split(/\s+/)
       .filter(word => /^[A-Za-z]/.test(word));
-    return words.slice(1).some(word => /^[A-Z][a-z]/.test(word) && !PROPER_WORDS.has(word.replace(/\W+$/, '')));
+    return words.slice(1).some(word => /^[A-Z][a-z]/.test(word) && !PROPER_WORDS.has(word.replace(/(['’]s)?\W*$/, '')));
   });
 };
 

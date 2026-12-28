@@ -6,10 +6,10 @@ import WidgetKit
 /// zero's palette, light and dark. On iOS 26+ Home Screens the system tints
 /// or glasses widgets itself (accented rendering); these apply in full colour.
 enum ZeroColors {
-  static let warning = dynamic(light: 0x8F5300, dark: 0xFFB74D)
-  static let accent = dynamic(light: 0x5F7A2F, dark: 0xA3C46A)
-  static let onAccent = dynamic(light: 0xFFFFFF, dark: 0x0F2A06)
-  static let surface = dynamic(light: 0xFAFAF8, dark: 0x1A1A1A)
+  static let warning = dynamic(light: 0x7F5700, dark: 0xF2C557)
+  static let accent = dynamic(light: 0x1F7A4D, dark: 0x58C98C)
+  static let onAccent = dynamic(light: 0xFFFFFF, dark: 0x062314)
+  static let surface = dynamic(light: 0xEEF2EF, dark: 0x0B0F0D)
 // END generated
   private static func dynamic(light: UInt32, dark: UInt32) -> Color {
     Color(UIColor { $0.userInterfaceStyle == .dark ? rgb(dark) : rgb(light) })

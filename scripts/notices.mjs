@@ -13,7 +13,7 @@
  *     from node_modules/<name>/, or, for a package that ships none, the text
  *     kept in LICENSES/third-party/<name with "/" as "__">.txt (copied from the
  *     package's own repository at the installed version's tag);
- *   - the bundled font (assets/fonts/GoogleSansCode-*): LICENSES/third-party/GoogleSansCode-OFL.txt;
+ *   - the bundled font (assets/fonts/Inter-*): LICENSES/third-party/Inter-OFL.txt;
  *   - the native libraries the app ships, grouped by platform, from the
  *     checked-in LICENSES/native-manifest.json: Android's play and foss release
  *     runtime classpaths (the Gradle listings kept in LICENSES/native/), the C++
@@ -401,10 +401,10 @@ const build = () => {
       },
       ...libraries,
       {
-        name: 'Google Sans Code (font)',
+        name: 'Inter (font)',
         version: null,
         licence: 'OFL-1.1',
-        text: read(path.join(VENDORED, 'GoogleSansCode-OFL.txt')),
+        text: read(path.join(VENDORED, 'Inter-OFL.txt')),
       },
       ...nativeNotices(manifest),
       {

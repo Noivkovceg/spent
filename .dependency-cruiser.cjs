@@ -20,7 +20,7 @@
  *     layer only through hooks;
  *   - src/native has one gateway per module and no other importer: features/widgets/bridge.ts (the
  *     widget TurboModules), pro/billing.ts (the store), pro/reminders.ts (reminders) and
- *     data/backup/vault.ts (the encrypted backup, P10) and pro/reportPdf.ts (PDF reports, P12);
+ *     data/backup/vault.ts (the encrypted backup, P10) , pro/reportPdf.ts (PDF reports, P12) and data/timerWidget.ts (the home-screen timer);
  *   - a feature never imports another feature: what two features share moves down a layer;
  *   - inside a feature, lib < hooks < components < sheets < screens (quickAdd/ is a root, screen level);
  *   - no import cycles.
@@ -169,11 +169,11 @@ module.exports = {
     {
       name: 'native-gateway',
       comment:
-        'each native module has one gateway: features/widgets/bridge.ts for the widget modules, pro/billing.ts for the store, pro/reminders.ts for reminders, data/backup/vault.ts for the encrypted backup, pro/reportPdf.ts for PDF reports',
+        'each native module has one gateway: features/widgets/bridge.ts for the widget modules, pro/billing.ts for the store, pro/reminders.ts for reminders, data/backup/vault.ts for the encrypted backup, pro/reportPdf.ts for PDF reports, data/timerWidget.ts for the home-screen timer',
       severity: 'error',
       from: {
         path: '^src/',
-        pathNot: '^src/(features/widgets/bridge|pro/billing|pro/reminders|pro/reportPdf|data/backup/vault)\\.ts$',
+        pathNot: '^src/(features/widgets/bridge|pro/billing|pro/reminders|pro/reportPdf|data/backup/vault|data/timerWidget)\\.ts$',
       },
       to: {...RUNTIME, path: '^src/native/'},
     },

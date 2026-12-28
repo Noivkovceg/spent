@@ -65,3 +65,18 @@ export const CHECKPOINTS_ACCOUNT_DATE_INDEX_SQL =
  */
 export const RECURRING_RULES_NEXT_RUN_INDEX_SQL =
   'create index if not exists "recurring_rules_user_id_next_run" on "recurring_rules" ("user_id", "next_run");';
+
+/**
+ * v7: a day's and a month's time (Today, Stats) as an index range. Not a unique "one running timer"
+ * index: that rule is timeService's, so a restored file can never fail on it.
+ */
+export const TIME_ENTRIES_USER_START_INDEX_SQL =
+  'create index if not exists "time_entries_user_id_start_at" on "time_entries" ("user_id", "start_at");';
+
+/** v8: a day's or a week's blocks and habit ticks, and one habit's own history, each as an index range. */
+export const BLOCKS_USER_DAY_INDEX_SQL =
+  'create index if not exists "blocks_user_id_day" on "blocks" ("user_id", "day");';
+export const HABIT_ENTRIES_USER_DAY_INDEX_SQL =
+  'create index if not exists "habit_entries_user_id_day" on "habit_entries" ("user_id", "day");';
+export const HABIT_ENTRIES_HABIT_DAY_INDEX_SQL =
+  'create index if not exists "habit_entries_habit_id_day" on "habit_entries" ("habit_id", "day");';

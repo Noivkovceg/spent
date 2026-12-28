@@ -108,7 +108,7 @@ const RefundForm: React.FC<{expense: ExpenseWithCategory; refundId?: string}> = 
             .join(', ')}
           style={[
             gs.rowCenter,
-            gs.rounded12,
+            gs.roundedCard,
             gs.px14,
             gs.py10,
             styles.expense,
@@ -180,7 +180,7 @@ const RefundForm: React.FC<{expense: ExpenseWithCategory; refundId?: string}> = 
           <View
             accessible
             accessibilityLabel={[after, t('refund.tiedTo', {title: expense.title})].join(' ')}
-            style={[gs.rounded12, styles.card, {backgroundColor: colors.containerColor}]}>
+            style={[gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
             <PrimaryText token="meta">{after}</PrimaryText>
           </View>
         ) : null}

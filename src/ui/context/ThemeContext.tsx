@@ -2,24 +2,24 @@ import React, {createContext, useContext, useLayoutEffect, useMemo, type ReactNo
 import {Appearance, useColorScheme} from 'react-native';
 import {createMmkvPreference, oneOf} from '../../platform/mmkvPreference';
 import {usePreference} from '../hooks/usePreference';
+import {accentPreference} from '../accentPreference';
+import {ACCENTS, ACCENT_NAMES, type AccentName, type AccentRoles} from '../accents';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 type ResolvedTheme = 'light' | 'dark';
 
 /**
- * The palette, by role (design audit 2026-12, B1 spec C). Pick a colour by
- * what it means, never by hue: held / money in / Kept is `positive`, below
- * zero / you owe is `owed`, needs-you / over budget is `attention`, a verb
- * that removes data is `danger`. The hexes are pending the owner's brand
- * ruling (M31): each role changes in one place here.
+ * The palette, by role. The hexes are the design's (light and dark chosen
+ * by hand, not inverted). Pick a colour by what it means, never by hue: held /
+ * money in / Kept is `positive`, below zero / you owe is `owed`, needs-you /
+ * over budget is `attention`, a verb that removes data is `danger`. "Chosen",
+ * "on" and "do this" are the user's accent (AccentRoles, ui/accents).
  */
-export interface ThemeColors {
+interface BaseColors {
   primaryBackground: string;
   primaryText: string;
   secondaryBackground: string;
   secondaryText: string;
-  /** @deprecated Last caller: the AddFab person/debt ink, which D-O rebuilds as a solid ink button. */
-  accentBlue: string;
   containerColor: string;
   cardBackground: string;
   secondaryContainerColor: string;
@@ -30,9 +30,9 @@ export interface ThemeColors {
   lightAccent: string;
   /** The resting edge of an input, and a switch's off track: 3:1 against page and card (M31). */
   inputBorder: string;
-  /** Role: text, glyphs and marks for held money, money in, Kept, a chosen option, a switch that is on. */
+  /** Role: text, glyphs and marks for held money, money in, Kept. */
   positive: string;
-  /** Role: a filled positive surface (month pill, Undo, the light Home card). Never a hero card in dark (D-C). */
+  /** Role: a filled positive surface (what is left of a budget, what was kept). */
   positiveFill: string;
   /** Role: the label on a `positiveFill`, 4.5:1 or more. */
   onPositiveFill: string;
@@ -54,93 +54,135 @@ export interface ThemeColors {
   disabledFill: string;
   /** Role: the label on a `disabledFill`. */
   onDisabled: string;
-  /** Role: the label on an ink (`primaryText`) fill: a primary button, a chosen chip (was `buttonText`). */
+  /** Role: the label on an ink (`primaryText`) or `attention` fill. */
   onInk: string;
   /** Role: the backdrop behind a dialog or sheet (an rgba value, not a hex). */
   scrim: string;
-  /**
-   * Role: the Reports heatmap's four levels of a day's spending, least to most
-   * (RP4, design audit 2026-12). Solid, not an alpha ramp: each step is 1.5:1
-   * or more from the one before (and step 1 from an empty day); `primaryText`
-   * reads on steps 1–2 and `onPositiveFill` on steps 3–4, 4.5:1 or more.
-   */
-  heat1: string;
-  heat2: string;
-  heat3: string;
-  heat4: string;
+  /** Role: words on the screen's one deep card (`hero`, the user's accent). */
+  onHero: string;
+  /** Roles: a status as a quiet tint and the words on it (a chip, an icon's tile). */
+  positiveSoft: string;
+  onPositiveSoft: string;
+  owedSoft: string;
+  onOwedSoft: string;
+  attentionSoft: string;
+  onAttentionSoft: string;
+  dangerSoft: string;
+  onDangerSoft: string;
+  /** Roles: a chart's series, always taken in this order (the design's, checked for colour blindness). */
+  chart1: string;
+  chart2: string;
+  chart3: string;
+  chart4: string;
+  chart5: string;
+  chart6: string;
 }
 
-const LightColors: ThemeColors = {
-  primaryBackground: '#FAFAF8',
-  primaryText: '#1A1A1A',
-  secondaryBackground: '#E4E9D8',
-  secondaryText: '#505050',
-  accentBlue: '#1E90FF',
-  containerColor: '#ECEEE7',
-  cardBackground: '#E8EAE3',
-  secondaryContainerColor: '#E4E9D8',
-  iconContainer: '#E4E9D8',
-  secondaryAccent: '#EEEFE9',
+export type ThemeColors = BaseColors & AccentRoles;
+
+const LightColors: BaseColors = {
+  primaryBackground: '#EEF2EF',
+  primaryText: '#0F1A14',
+  secondaryBackground: '#E4EAE6',
+  secondaryText: '#4B5851',
+  containerColor: '#FFFFFF',
+  cardBackground: '#F4F7F5',
+  secondaryContainerColor: '#E4EAE6',
+  iconContainer: '#E4EAE6',
+  secondaryAccent: '#E4EAE6',
   sameBlack: '#000000',
-  sameWhite: '#FAFBF7',
-  lightAccent: '#F5F6F2',
-  inputBorder: '#85857F',
-  positive: '#56702C',
-  positiveFill: '#5F7A2F',
+  sameWhite: '#FFFFFF',
+  lightAccent: '#F4F7F5',
+  inputBorder: '#748079',
+  positive: '#1B7347',
+  positiveFill: '#1F7A4D',
   onPositiveFill: '#FFFFFF',
-  owed: '#A8402F',
-  attention: '#8F5500',
-  danger: '#B3261E',
+  positiveSoft: '#DDF0E5',
+  onPositiveSoft: '#176540',
+  owed: '#A34408',
+  owedSoft: '#FCEADD',
+  onOwedSoft: '#A34408',
+  attention: '#7F5700',
+  attentionSoft: '#FCEFCB',
+  onAttentionSoft: '#7A5300',
+  danger: '#C2302A',
   onDanger: '#FFFFFF',
-  error: '#B3261E',
-  divider: '#CFD3C6',
-  controlFill: '#D9DDD0',
-  disabledFill: '#DDE1D5',
-  onDisabled: '#6B6B66',
+  dangerSoft: '#FBE4E1',
+  onDangerSoft: '#A8241E',
+  error: '#C2302A',
+  divider: '#E1E7E3',
+  controlFill: '#E4EAE6',
+  disabledFill: '#E4EAE6',
+  onDisabled: '#65716A',
   onInk: '#FFFFFF',
-  scrim: 'rgba(0, 0, 0, 0.45)',
-  heat1: '#AFCD7C',
-  heat2: '#82A841',
-  heat3: '#607C30',
-  heat4: '#495E24',
+  onHero: '#FFFFFF',
+  chart1: '#1F7A4D',
+  chart2: '#E09A10',
+  chart3: '#2F6FC4',
+  chart4: '#D6453A',
+  chart5: '#7B5CC9',
+  chart6: '#1B9AA8',
+  scrim: 'rgba(10, 22, 16, 0.36)',
 };
 
-// Dark: the calmer olive accent (D-C), so no bright green fills a card.
-// controlFill is #404040, not the spec's #333333: the dialog card is
-// secondaryAccent #333333 in dark, and Cancel must show on it.
-const DarkColors: ThemeColors = {
-  primaryBackground: '#0F0F0F',
-  primaryText: '#FFFFFF',
-  secondaryBackground: '#333333',
-  secondaryText: '#CCCCCC',
-  accentBlue: '#1E90FF',
-  containerColor: '#1f1f1f',
-  cardBackground: '#262626',
-  secondaryContainerColor: '#1f1f1f',
-  secondaryAccent: '#333333',
-  iconContainer: '#313131',
+const DarkColors: BaseColors = {
+  primaryBackground: '#0B0F0D',
+  primaryText: '#EDF3EF',
+  secondaryBackground: '#252E29',
+  secondaryText: '#A9B7AF',
+  containerColor: '#161C19',
+  cardBackground: '#1C2420',
+  secondaryContainerColor: '#252E29',
+  iconContainer: '#252E29',
+  secondaryAccent: '#252E29',
   sameBlack: '#000000',
-  sameWhite: '#FAFBF7',
-  lightAccent: '#313131',
-  inputBorder: '#8A8A8A',
-  positive: '#A3C46A',
-  positiveFill: '#A3C46A',
-  onPositiveFill: '#000000',
-  owed: '#FF7A66',
-  attention: '#FFA500',
-  danger: '#FF7A66',
-  onDanger: '#000000',
-  error: '#FF7A66',
-  divider: '#3A3A3A',
-  controlFill: '#404040',
-  disabledFill: '#2A2A2A',
-  onDisabled: '#8A8A8A',
-  onInk: '#000000',
-  scrim: 'rgba(0, 0, 0, 0.6)',
-  heat1: '#435722',
-  heat2: '#5C762F',
-  heat3: '#76983C',
-  heat4: '#96BC55',
+  sameWhite: '#FFFFFF',
+  lightAccent: '#1C2420',
+  inputBorder: '#7A877F',
+  positive: '#6BD49B',
+  positiveFill: '#58C98C',
+  onPositiveFill: '#062314',
+  positiveSoft: '#183525',
+  onPositiveSoft: '#7ADBA6',
+  owed: '#F59A62',
+  owedSoft: '#412313',
+  onOwedSoft: '#FFB287',
+  attention: '#F2C557',
+  attentionSoft: '#3A2C0C',
+  onAttentionSoft: '#F5CE70',
+  danger: '#FF8378',
+  onDanger: '#1E0604',
+  dangerSoft: '#3D1D1A',
+  onDangerSoft: '#FF9A90',
+  error: '#FF8378',
+  divider: '#28312C',
+  controlFill: '#252E29',
+  disabledFill: '#252E29',
+  onDisabled: '#8E9C94',
+  onInk: '#0B0F0D',
+  onHero: '#FFFFFF',
+  chart1: '#35A96C',
+  chart2: '#D08A10',
+  chart3: '#4C8FE0',
+  chart4: '#E0574B',
+  chart5: '#9A80E6',
+  chart6: '#1E9AA8',
+  scrim: 'rgba(0, 0, 0, 0.56)',
+};
+
+const paletteFor = (theme: ResolvedTheme): Record<AccentName, ThemeColors> => {
+  const base = theme === 'dark' ? DarkColors : LightColors;
+  // Cast: fromEntries widens the keys to string; they are exactly ACCENT_NAMES.
+  return Object.fromEntries(ACCENT_NAMES.map(name => [name, {...base, ...ACCENTS[name][theme]}])) as Record<
+    AccentName,
+    ThemeColors
+  >;
+};
+
+/** Every palette, built once: a theme's own colours with one accent's roles. */
+const PALETTES: Readonly<Record<ResolvedTheme, Readonly<Record<AccentName, ThemeColors>>>> = {
+  light: paletteFor('light'),
+  dark: paletteFor('dark'),
 };
 
 interface ThemeContextType {
@@ -149,6 +191,8 @@ interface ThemeContextType {
   colors: ThemeColors;
   isDark: boolean;
   setThemeMode: (mode: ThemeMode) => void;
+  accent: AccentName;
+  setAccent: (accent: AccentName) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -178,6 +222,7 @@ export const applyNativeColorScheme = (mode: ThemeMode): void =>
 export const ThemeProvider: React.FC<ThemeProviderProps> = ({children}) => {
   const systemColorScheme = useColorScheme();
   const themeMode = usePreference(themePreference);
+  const accent = usePreference(accentPreference);
 
   const resolvedTheme: ResolvedTheme = useMemo(() => {
     if (themeMode === 'system') {
@@ -186,9 +231,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({children}) => {
     return themeMode;
   }, [themeMode, systemColorScheme]);
 
-  const colors = useMemo(() => {
-    return resolvedTheme === 'dark' ? DarkColors : LightColors;
-  }, [resolvedTheme]);
+  const colors = PALETTES[resolvedTheme][accent];
 
   const isDark = resolvedTheme === 'dark';
 
@@ -200,6 +243,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({children}) => {
   // this provider when the system theme changes.
 
   const setThemeMode = themePreference.set;
+  const setAccent = accentPreference.set;
 
   const value = useMemo(
     () => ({
@@ -208,8 +252,10 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({children}) => {
       colors,
       isDark,
       setThemeMode,
+      accent,
+      setAccent,
     }),
-    [themeMode, resolvedTheme, colors, isDark, setThemeMode],
+    [themeMode, resolvedTheme, colors, isDark, setThemeMode, accent, setAccent],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

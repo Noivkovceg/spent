@@ -3,8 +3,8 @@
  * screen"). Every screen PRO_SCREENS registers, by its real route name, is
  * absent from a free user's navigator and cannot be opened, and exists and
  * opens with Pro. The real HomeStack, ProStack and proLinks; only the screens'
- * bodies are stubs, so the suite is about which routes exist. 12 screens since
- * X23 deleted the unreached AccountsScreen and GroupFormScreen.
+ * bodies are stubs, so the suite is about which routes exist. 13 screens:
+ * what you hold (MoneyScreen) was a tab in zero and is a screen here.
  */
 import React from 'react';
 import {Text} from 'react-native';
@@ -62,8 +62,14 @@ jest.mock('../../../src/features/reports/pro/TrendsScreen', () => ({
 }));
 // Every free screen is blank here: this suite is about which routes exist.
 jest.mock('../../../src/features/spending/screens/HomeScreen', () => ({HomeScreen: () => null}));
+jest.mock('../../../src/features/time/screens/TodayScreen', () => ({TodayScreen: () => null}));
+jest.mock('../../../src/features/time/screens/TimeReportBody', () => ({TimeReportBody: () => null}));
+jest.mock('../../../src/features/time/screens/TimeEntryScreen', () => ({TimeEntryScreen: () => null}));
+jest.mock('../../../src/features/time/screens/TaskScreen', () => ({TaskScreen: () => null}));
 jest.mock('../../../src/features/reports/screens/ReportsScreen', () => ({ReportsScreen: () => null}));
-jest.mock('../../../src/features/money/screens/MoneyScreen', () => ({MoneyScreen: () => null}));
+jest.mock('../../../src/features/money/screens/MoneyScreen', () => ({
+  MoneyScreen: () => require('react').createElement(require('react-native').Text, null, 'MoneyScreen (stub)'),
+}));
 jest.mock('../../../src/features/categories/screens/CategoryScreen', () => ({CategoryScreen: () => null}));
 jest.mock('../../../src/features/settings/screens/SettingsScreen', () => ({SettingsScreen: () => null}));
 jest.mock('../../../src/features/settings/screens/DiagnosticsScreen', () => ({DiagnosticsScreen: () => null}));
@@ -112,8 +118,8 @@ afterEach(async () => {
   await act(async () => resetEntitlement());
 });
 
-it('the registry is the real one: 12 screens, the same names as PRO_ROUTES', () => {
-  expect(names).toHaveLength(12);
+it('the registry is the real one: 13 screens, the same names as PRO_ROUTES', () => {
+  expect(names).toHaveLength(13);
   expect([...names].sort()).toEqual([...PRO_ROUTES].sort());
 });
 
@@ -124,7 +130,7 @@ it.each(names)('without Pro, %s is not in the navigator and cannot be opened', a
   await act(async () => navigation.navigate(name));
   expect(String(complaint.mock.calls[0]?.[0])).toContain('was not handled');
   complaint.mockRestore();
-  expect(current()).toBe('HomeScreen');
+  expect(current()).toBe('TodayScreen');
   expect(screen.queryByText(`${name} (stub)`)).toBeNull();
 });
 

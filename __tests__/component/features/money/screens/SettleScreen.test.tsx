@@ -77,7 +77,7 @@ describe('with Pro', () => {
     expect(screen.getByText('Or pick “I let it go” if no money changed hands.')).toBeTruthy();
     // P5-S1: no let-go note under "Paid back" (it showed whatever the way); the after line is meta 13.
     expect(screen.queryByText(/asks for a category/)).toBeNull();
-    expect(StyleSheet.flatten(screen.getByText(/^After this: /).props['style']).fontSize).toBe(13);
+    expect(StyleSheet.flatten(screen.getByText(/^After this: /).props['style']).fontSize).toBe(14);
     await fireEvent.press(screen.getByRole('button', {name: 'Settle'}));
     await settle();
     expect(await rows('debts')).toContainEqual(

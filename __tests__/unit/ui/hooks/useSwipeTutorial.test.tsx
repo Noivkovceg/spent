@@ -10,7 +10,13 @@ import {useSwipeTutorial} from '../../../../src/ui/hooks/useSwipeTutorial';
 import {markSwipeOpen} from '../../../../src/ui/hooks/useSwipeOpen';
 import {StorageService} from '../../../../src/platform/storage';
 
-jest.mock('../../../../src/ui/hooks/usePreference', () => ({usePreference: () => true}));
+jest.mock('../../../../src/ui/hooks/usePreference', () => ({
+  // Every switch reads as this one; what is not a switch (theme, accent) reads as stored.
+  usePreference: (preference: {get: () => unknown}) => {
+    const stored = preference.get();
+    return typeof stored === 'boolean' ? true : stored;
+  },
+}));
 
 const KEY = 'swipe_tutorial_seen_home';
 

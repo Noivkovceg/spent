@@ -1,0 +1,64 @@
+import React from 'react';
+import {StyleSheet, View} from 'react-native';
+import {GrowBar} from '../atoms/GrowBar';
+import {PrimaryText} from '../atoms/PrimaryText';
+import {RowTile} from './Row';
+import {useThemeColors} from '../hooks/useThemeColors';
+import {SPACE} from '../globalStyles';
+
+interface ShareRowProps {
+  /** A category's own icon; left out for time with no category. */
+  icon?: string;
+  color: string;
+  title: string;
+  figure: string;
+  /** Under the bar, from the start and at the end. */
+  note?: string;
+  noteEnd?: string;
+  /** Its bar's length beside the longest one, 0 to 1. */
+  share: number;
+  index: number;
+}
+
+/** A named figure over a bar of its share: one line of "By category". */
+export const ShareRow: React.FC<ShareRowProps> = ({icon, color, title, figure, note, noteEnd, share, index}) => {
+  const colors = useThemeColors();
+  return (
+    <View accessible accessibilityLabel={[title, figure, note, noteEnd].filter(Boolean).join(', ')} style={styles.row}>
+      <RowTile icon={icon ? undefined : 'timer'} dynamicIcon={icon} tint={color} />
+      <View style={styles.body}>
+        <View style={styles.line}>
+          <PrimaryText token="body" weight="medium" style={styles.title}>
+            {title}
+          </PrimaryText>
+          <PrimaryText token="body" weight="semibold" variant="number">
+            {figure}
+          </PrimaryText>
+        </View>
+        <View style={[styles.track, {backgroundColor: colors.controlFill}]}>
+          <GrowBar direction="along" index={index} share={share} color={color} />
+        </View>
+        {note || noteEnd ? (
+          <View style={styles.line}>
+            <PrimaryText token="meta" color={colors.secondaryText} style={styles.title}>
+              {note}
+            </PrimaryText>
+            {noteEnd ? (
+              <PrimaryText token="meta" color={colors.secondaryText}>
+                {noteEnd}
+              </PrimaryText>
+            ) : null}
+          </View>
+        ) : null}
+      </View>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  row: {flexDirection: 'row', gap: SPACE.md, paddingHorizontal: SPACE.lg, paddingVertical: SPACE.md},
+  body: {flex: 1, gap: 6},
+  line: {flexDirection: 'row', justifyContent: 'space-between', gap: SPACE.md, flexWrap: 'wrap'},
+  title: {flexShrink: 1},
+  track: {height: 8, borderRadius: 6, overflow: 'hidden'},
+});

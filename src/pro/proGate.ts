@@ -1,4 +1,4 @@
-import {isPro} from './entitlement';
+import {hasExtras} from './entitlement';
 import {getEntitlement, subscribeEntitlement} from './entitlementStore';
 
 /**
@@ -21,7 +21,7 @@ let following = false;
 const listeners = new Set<() => void>();
 
 const settle = (): void => {
-  const wanted = isPro(getEntitlement().state);
+  const wanted = hasExtras(getEntitlement().state);
   // Turning on never waits. Turning off waits while a Pro screen is open.
   const next = wanted || (proScreenOpen && applied === true);
   if (next !== applied) {
@@ -33,7 +33,7 @@ const settle = (): void => {
 const follow = (): void => {
   if (!following) {
     following = true;
-    applied = isPro(getEntitlement().state);
+    applied = hasExtras(getEntitlement().state);
     subscribeEntitlement(settle);
   }
 };

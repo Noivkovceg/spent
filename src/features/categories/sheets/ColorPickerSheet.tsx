@@ -61,14 +61,14 @@ export const ColorPickerSheet: React.FC<SheetProps<'color-picker-sheet'>> = Reac
         style={[
           styles.cell,
           gs.center,
-          gs.rounded8,
-          {backgroundColor: selectedColor === color ? colors.primaryText : undefined},
+          gs.rounded14,
+          {backgroundColor: selectedColor === color ? colors.accent : undefined},
         ]}
         onPress={() => handleSelectColor(color)}>
         <View style={[gs.size36, gs.rounded18, {backgroundColor: color}]} />
       </TouchableOpacity>
     ),
-    [selectedColor, colors.primaryText, handleSelectColor, t, colorsList.length],
+    [selectedColor, colors.accent, handleSelectColor, t, colorsList.length],
   );
 
   return (

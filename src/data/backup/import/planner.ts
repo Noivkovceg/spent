@@ -52,6 +52,7 @@
  *   the default later moves nothing.
  */
 
+import {categoriesNamed, planRows, type PlannedRows} from './planRowsPlan';
 import type {ExportData} from '../export/validate';
 import {DEFAULTS, sanitizeLabel, sanitizeString} from '../../../domain/sanitize';
 import {epochFromIsoDate} from '../../../domain/isoEpoch';
@@ -117,7 +118,15 @@ type PlannedRefund = Omit<FileRefund, 'account' | 'createdAt' | 'updatedAt'> &
 
 type PlannedExpense = Omit<
   FileRow<'expenses'>,
-  'description' | 'category' | 'account' | 'refunds' | 'recurring' | 'settlement' | 'createdAt' | 'updatedAt'
+  | 'description'
+  | 'category'
+  | 'account'
+  | 'refunds'
+  | 'recurring'
+  | 'settlement'
+  | 'timeEntry'
+  | 'createdAt'
+  | 'updatedAt'
 > &
   Timestamps & {
     description: string;
@@ -128,6 +137,8 @@ type PlannedExpense = Omit<
     recurringRef: string | null;
     /** D-M: a let-go settlement's handle, kept only when exactly one debt and one entry share it. */
     settlementRef: string | null;
+    /** v7: the entry it was paid during, by its `ref`; null when there was none, or the file lacks it. */
+    timeEntryRef: string | null;
   };
 
 type PlannedIncome = Omit<
@@ -174,6 +185,21 @@ type PlannedRule = Omit<FileRow<'recurring'>, 'category' | 'account' | 'toAccoun
     toAccountName: string | null;
   };
 
+type PlannedTask = Omit<FileRow<'tasks'>, 'category' | 'plannedDay' | 'doneAt' | 'parent' | 'createdAt' | 'updatedAt'> &
+  Timestamps & {
+    categoryName: string | null;
+    plannedDay: string | null;
+    doneAt: number | null;
+    /** v8: the task it is a step of, kept only when that one is in the file and no step itself. */
+    parentRef: string | null;
+  };
+
+type PlannedTimeEntry = Omit<FileRow<'timeEntries'>, 'task' | 'category' | 'createdAt' | 'updatedAt'> &
+  Timestamps & {
+    taskRef: string | null;
+    categoryName: string | null;
+  };
+
 export interface ImportStats {
   categories: number;
   debtors: number;
@@ -205,6 +231,12 @@ export interface ImportStats {
    * (or that names none), and a second budget for the same month, type and category.
    */
   rejectedBudgets: number;
+  /** v7. */
+  tasks: number;
+  timeEntries: number;
+  /** v8. */
+  blocks: number;
+  habits: number;
 }
 
 interface ImportPlan {
@@ -219,6 +251,10 @@ interface ImportPlan {
   transfers: PlannedTransfer[];
   checkpoints: PlannedCheckpoint[];
   recurring: PlannedRule[];
+  tasks: PlannedTask[];
+  timeEntries: PlannedTimeEntry[];
+  /** v8: blocks, habits, goals and reviews. */
+  rows: PlannedRows;
   stats: ImportStats;
 }
 
@@ -460,6 +496,57 @@ export const buildImportPlan = (data: ExportData, now: number = Date.now()): Imp
     return handle !== undefined && counts?.debts === 1 && counts.entries === 1 ? handle : null;
   };
 
+  // v7: tasks and time entries by ref, the first of a repeated one kept.
+  const tasksByRef = new Map<string, PlannedTask>();
+  const topTasks = new Set(data.tasks.filter(task => task.parent === undefined).map(task => task.ref));
+  for (const task of data.tasks) {
+    if (!tasksByRef.has(task.ref)) {
+      tasksByRef.set(task.ref, {
+        ref: task.ref,
+        title: task.title,
+        note: task.note,
+        categoryName: task.category?.name ?? null,
+        plannedDay: task.plannedDay ?? null,
+        doneAt: task.doneAt ?? null,
+        parentRef: task.parent !== undefined && topTasks.has(task.parent) ? task.parent : null,
+        startMinute: task.startMinute,
+        minutes: task.minutes,
+        repeatEvery: task.repeatEvery,
+        repeatUnit: task.repeatUnit,
+        repeatDays: task.repeatDays,
+        remindMinutes: task.remindMinutes,
+        starred: task.starred,
+        sortOrder: task.sortOrder,
+        createdAt: task.createdAt ?? now,
+        updatedAt: task.updatedAt ?? task.createdAt ?? now,
+      });
+    }
+  }
+  // One timer runs at a time: the latest one still open keeps running, an earlier one ends where the next began.
+  const openStarts = data.timeEntries.filter(entry => entry.endAt === null).map(entry => entry.startAt);
+  const lastOpen = Math.max(...openStarts);
+  const entriesByRef = new Map<string, PlannedTimeEntry>();
+  let keptOpen = false;
+  for (const entry of data.timeEntries) {
+    if (entriesByRef.has(entry.ref)) {
+      continue;
+    }
+    const runs: boolean = entry.endAt === null && entry.startAt === lastOpen && !keptOpen;
+    keptOpen = keptOpen || runs;
+    entriesByRef.set(entry.ref, {
+      ref: entry.ref,
+      taskRef: entry.task !== undefined && tasksByRef.has(entry.task) ? entry.task : null,
+      title: entry.title,
+      categoryName: entry.category?.name ?? null,
+      startAt: entry.startAt,
+      endAt: entry.endAt ?? (runs ? null : Math.max(lastOpen, entry.startAt + 1000)),
+      createdAt: entry.createdAt ?? entry.startAt,
+      updatedAt: entry.updatedAt ?? entry.createdAt ?? entry.startAt,
+    });
+  }
+  const entryRefs = new Set(entriesByRef.keys());
+  const rows = planRows(data, now);
+
   let rejectedRefunds = 0;
   let refundCount = 0;
   const expenses: PlannedExpense[] = data.expenses.map(expense => {
@@ -493,6 +580,7 @@ export const buildImportPlan = (data: ExportData, now: number = Date.now()): Imp
       refunds,
       recurringRef: ruleRefOf(expense.recurring),
       settlementRef: settlementRefOf(expense.settlement),
+      timeEntryRef: expense.timeEntry !== undefined && entryRefs.has(expense.timeEntry) ? expense.timeEntry : null,
     };
   });
 
@@ -577,6 +665,12 @@ export const buildImportPlan = (data: ExportData, now: number = Date.now()): Imp
   };
   expenses.forEach(expense => ensureCategory('expense', expense.categoryName));
   incomes.forEach(income => ensureCategory('income', income.categoryName));
+  for (const row of [...tasksByRef.values(), ...entriesByRef.values()]) {
+    if (row.categoryName !== null) {
+      ensureCategory('expense', row.categoryName);
+    }
+  }
+  categoriesNamed(rows).forEach(name => ensureCategory('expense', name));
   // A rule keeps its category, as an entry does (made if the file lacks it).
   for (const rule of rulesByRef.values()) {
     if (rule.categoryName !== null && rule.target !== 'transfer') {
@@ -641,6 +735,9 @@ export const buildImportPlan = (data: ExportData, now: number = Date.now()): Imp
     transfers,
     checkpoints,
     recurring: [...rulesByRef.values()],
+    tasks: [...tasksByRef.values()],
+    timeEntries: [...entriesByRef.values()],
+    rows,
     stats: {
       // Active only (owner ruling C4): archived ones are restored under Archived but not counted.
       categories: categories.filter(c => c.status).length,
@@ -663,6 +760,10 @@ export const buildImportPlan = (data: ExportData, now: number = Date.now()): Imp
       recurringRules: rulesByRef.size,
       rejectedRules,
       rejectedBudgets,
+      tasks: tasksByRef.size,
+      timeEntries: entriesByRef.size,
+      blocks: rows.blockRules.length + rows.blocks.length,
+      habits: rows.habits.length,
     },
   };
 };

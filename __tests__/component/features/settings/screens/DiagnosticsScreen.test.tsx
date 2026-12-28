@@ -44,10 +44,10 @@ it('scrolls the store and account blocks with the entries', async () => {
 
 it('gives every control at least the platform minimum touch size', async () => {
   await renderInApp(<DiagnosticsScreen />);
-  for (const name of ['diagnostics.share', 'diagnostics.email', 'diagnostics.clear']) {
+  for (const name of ['diagnostics.share', 'diagnostics.report', 'diagnostics.clear']) {
     const style = StyleSheet.flatten(screen.getByRole('button', {name}).props['style']);
     expect(style.minHeight).toBeGreaterThanOrEqual(48);
   }
-  const entry = StyleSheet.flatten(screen.getByRole('button', {name: 'diagnostics.emailEntry'}).props['style']);
+  const entry = StyleSheet.flatten(screen.getByRole('button', {name: 'diagnostics.reportEntry'}).props['style']);
   expect(entry).toMatchObject({width: 48, height: 48});
 });

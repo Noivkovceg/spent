@@ -7,6 +7,7 @@ import {getAppVersion} from '../platform/getVersion';
 import {navigate} from '../platform/navigationUtils';
 import {proEndedNoticePreference, whatsNewSeenPreference} from '../platform/proNotices';
 import {isPro} from '../pro/entitlement';
+import {EXTRAS_FOR_EVERYONE} from '../pro/everyone';
 import {shouldShowWhatsNew} from '../pro/whatsNew';
 import {useEntitlement} from '../ui/hooks/useEntitlement';
 import {useAppliedPro} from '../ui/hooks/useProFeature';
@@ -41,11 +42,14 @@ export const ProAnnouncements = () => {
   const applied = useAppliedPro();
 
   useEffect(() => {
-    const due = shouldShowWhatsNew({
-      firstSeenVersion: getFirstSeenVersion(),
-      appVersion: getAppVersion(),
-      seen: whatsNewSeenPreference.get(),
-    });
+    // zero's own news, about what it sells: not Spent's.
+    const due =
+      !EXTRAS_FOR_EVERYONE &&
+      shouldShowWhatsNew({
+        firstSeenVersion: getFirstSeenVersion(),
+        appVersion: getAppVersion(),
+        seen: whatsNewSeenPreference.get(),
+      });
     if (!due) {
       return undefined;
     }

@@ -22,11 +22,15 @@ jest.mock('../../../src/navigation/proLinks', () => ({
 }));
 jest.mock('../../../src/navigation/ProStack', () => {
   const {Text: T} = require('react-native');
-  // E-03 (launch fix run): the Money tab is handed over by ProStack too.
-  return {PRO_SCREENS: [{name: 'FakeProScreen', component: () => <T>a Pro screen</T>}], PRO_MONEY_TAB: () => null};
+  return {PRO_SCREENS: [{name: 'FakeProScreen', component: () => <T>a Pro screen</T>}]};
 });
 // Every real screen is blank here: this suite is about which routes exist.
 jest.mock('../../../src/features/spending/screens/HomeScreen', () => ({HomeScreen: () => null}));
+jest.mock('../../../src/features/time/screens/TodayScreen', () => ({TodayScreen: () => null}));
+jest.mock('../../../src/features/time/screens/TimeReportBody', () => ({TimeReportBody: () => null}));
+jest.mock('../../../src/features/time/screens/TimeEntryScreen', () => ({TimeEntryScreen: () => null}));
+jest.mock('../../../src/features/time/screens/TaskScreen', () => ({TaskScreen: () => null}));
+jest.mock('../../../src/features/money/screens/DebtsScreen', () => ({DebtsScreen: () => null}));
 jest.mock('../../../src/features/reports/screens/ReportsScreen', () => ({ReportsScreen: () => null}));
 jest.mock('../../../src/features/money/screens/MoneyScreen', () => ({MoneyScreen: () => null}));
 jest.mock('../../../src/features/categories/screens/CategoryScreen', () => ({CategoryScreen: () => null}));
@@ -85,7 +89,7 @@ it.each(['none', 'pending', 'onHold', 'expired', 'revoked'] as const)(
     await act(async () => navigation.navigate('FakeProScreen'));
     expect(String(complaint.mock.calls[0]?.[0])).toContain('was not handled');
     complaint.mockRestore();
-    expect(current()).toBe('HomeScreen');
+    expect(current()).toBe('TodayScreen');
     expect(screen.queryByText('a Pro screen')).toBeNull();
   },
 );
@@ -108,7 +112,7 @@ it('Pro ending while a Pro screen is open leaves it open, and removes it once th
   expect(current()).toBe('FakeProScreen');
   expect(getAppliedPro()).toBe(true);
   await act(async () => navigation.goBack());
-  expect(current()).toBe('HomeScreen');
+  expect(current()).toBe('TodayScreen');
   expect(getAppliedPro()).toBe(false);
   expect(routeNames()).not.toContain('FakeProScreen');
 });
@@ -136,16 +140,14 @@ it('Pro arriving adds the screen at once', async () => {
   expect(routeNames()).toContain('FakeProScreen');
 });
 
-// Round three, the thesis: Money lists what you hold, and only Pro has accounts.
 const tabNames = (): readonly string[] => navigation.getRootState()?.routes[0]?.state?.routeNames ?? [];
 
-it('without Pro there are four tabs and no Money tab', async () => {
+it.each([
+  ['without Pro', 'none'],
+  ['with Pro', 'subscribed'],
+] as const)('%s the tabs are Today, Money and Stats; debts and categories open from Money', async (_name, state) => {
+  await act(async () => setEntitlement({state}));
   await mount();
-  expect(tabNames()).toEqual(['HomeScreen', 'ReportsScreen', 'DebtsScreen', 'CategoryScreen']);
-});
-
-it('with Pro the Money tab sits between Reports and Debts', async () => {
-  await act(async () => setEntitlement({state: 'subscribed'}));
-  await mount();
-  expect(tabNames()).toEqual(['HomeScreen', 'ReportsScreen', 'MoneyScreen', 'DebtsScreen', 'CategoryScreen']);
+  expect(tabNames()).toEqual(['TodayScreen', 'HomeScreen', 'ReportsScreen']);
+  expect(routeNames()).toEqual(expect.arrayContaining(['DebtsScreen', 'CategoryScreen']));
 });

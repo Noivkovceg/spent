@@ -10,3 +10,5 @@
  */
 export const MAX_AMOUNT = 1e13;
 export const MAX_TEXT = 200;
+/** Longer words (a review, a habit's note), v8. */
+export const MAX_NOTE = 2000;

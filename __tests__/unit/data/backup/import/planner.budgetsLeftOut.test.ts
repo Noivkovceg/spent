@@ -5,6 +5,7 @@
  */
 import {buildImportPlan} from '../../../../../src/data/backup/import/planner';
 import type {ExportData} from '../../../../../src/data/backup/export/validate';
+import {NO_PLAN_ROWS} from '../../../../harness/noPlanRows';
 
 type Budget = ExportData['budgets'][number];
 
@@ -21,6 +22,9 @@ const dataWith = (budgets: Budget[]): ExportData => ({
   transfers: [],
   checkpoints: [],
   recurring: [],
+  tasks: [],
+  timeEntries: [],
+  ...NO_PLAN_ROWS,
 });
 
 const overall = (month: string, amount: number): Budget => ({amount, month, budgetType: 'overall'});

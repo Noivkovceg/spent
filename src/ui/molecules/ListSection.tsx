@@ -40,7 +40,7 @@ export const ListSection: React.FC<ListSectionProps> = ({
   return (
     <View style={style}>
       {title ? <SectionHeader title={title} trailing={trailing} trailingColor={trailingColor} tone={tone} /> : null}
-      <View style={[gs.rounded12, gs.overflowHidden, {backgroundColor: colors.containerColor}]}>
+      <View style={[gs.roundedCard, gs.overflowHidden, {backgroundColor: colors.containerColor}]}>
         {/* A card: its rows are inset, also inside a form's body (RowInsetContext). */}
         <RowInsetContext.Provider value={true}>
           {rows.map((row, index) => (

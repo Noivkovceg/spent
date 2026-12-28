@@ -13,7 +13,7 @@ import ts from 'typescript';
 const ROOT = path.join(__dirname, '..', '..');
 const TODAY = path.join(ROOT, 'src', 'data', 'backup', 'export');
 const FROZEN = path.join(__dirname, 'frozen', 'v3.0.0');
-const CLOSED = 'the v6 format is closed: a change is format 7 with a new frozen copy';
+const CLOSED = 'the v6 format is closed: a change is format 8 with a new frozen copy';
 
 /** The names a top-level statement declares (a `const` list, a function, a type, an interface). */
 const declared = (statement: ts.Statement): string[] => {
@@ -50,7 +50,7 @@ const codeOf = (file: string, without: readonly string[] = []): string[] => {
 /** Fails with the closed-format message and the first statement that differs. */
 const expectSameCode = (name: string, without: readonly string[] = []): void => {
   const today = codeOf(path.join(TODAY, name), without);
-  const frozen = codeOf(path.join(FROZEN, name));
+  const frozen = codeOf(path.join(FROZEN, name), without);
   const at = today.findIndex((statement, index) => statement !== frozen[index]);
   if (at !== -1 || today.length !== frozen.length) {
     const where = at === -1 ? Math.min(today.length, frozen.length) : at;
@@ -64,7 +64,32 @@ const expectSameCode = (name: string, without: readonly string[] = []): void => 
 
 describe('the v6 reader is today what 3.0.0 shipped, statement for statement', () => {
   it('validate.ts: every schema, bound, regular expression and message', () => {
-    expectSameCode('validate.ts');
+    // Spent's formats 7 and 8: the new rows, the expense that may name one, and the lists that hold them.
+    // v6FormatFrozen.test.ts compares the two old ones among them field by field.
+    expectSameCode('validate.ts', [
+      'taskSchema',
+      'timeEntrySchema',
+      'expenseSchema',
+      'exportDataSchema',
+      'MAX_MINUTES',
+      'MAX_HABIT_DAYS',
+      'whole',
+      'minuteOfDay',
+      'someMinutes',
+      'weekdays',
+      'longText',
+      'bound',
+      'yearMonth',
+      'times',
+      'categoryName',
+      'blockRuleSchema',
+      'blockSchema',
+      'habitSchema',
+      'habitEntrySchema',
+      'timeGoalSchema',
+      'monthGoalSchema',
+      'monthReviewSchema',
+    ]);
     // The file is the real one: it holds the bounds the field list cannot see.
     const code = codeOf(path.join(TODAY, 'validate.ts')).join('\n');
     expect(code).toContain('MAX_RULE_INDEX');
@@ -74,8 +99,9 @@ describe('the v6 reader is today what 3.0.0 shipped, statement for statement', (
 
   it('format.ts: the version and the too-new check', () => {
     // ExportDraft is the type the app builds an export with; the frozen copy keeps the reader's values only.
-    expectSameCode('format.ts', ['ExportDraft']);
-    expect(codeOf(path.join(TODAY, 'format.ts')).join('\n')).toContain('CURRENT_EXPORT_VERSION = 6');
+    // The version moved on to 8 with Spent; the check that reads it did not.
+    expectSameCode('format.ts', ['ExportDraft', 'CURRENT_EXPORT_VERSION']);
+    expect(codeOf(path.join(TODAY, 'format.ts')).join('\n')).toContain('CURRENT_EXPORT_VERSION = 8');
   });
 
   it('key.ts: the key check (the frozen copy has no key generator)', () => {

@@ -150,3 +150,10 @@ export const sortByDateDesc = <T extends {date: DateInput}>(items: T[]): T[] => 
 
 /** @internal test */
 export const sortByDateAsc = <T extends {date: DateInput}>(items: T[]): T[] => sortByDate(items, 1);
+
+/** The moment on `day`'s date at `clock`'s time of day. */
+export const momentOn = (day: Date, clock: Date): Date => {
+  const moment = new Date(clock);
+  moment.setFullYear(day.getFullYear(), day.getMonth(), day.getDate());
+  return moment;
+};

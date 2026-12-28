@@ -94,13 +94,13 @@ const CategoryEntryComponent: React.FC<CategoryEntryProps> = ({editing, kind = '
             style={[
               styles.chip,
               gs.px14,
-              gs.rounded12,
+              gs.roundedFull,
               gs.rowCenter,
               gs.gap6,
-              {backgroundColor: isSelected ? colors.primaryText : colors.containerColor},
+              {backgroundColor: isSelected ? colors.accent : colors.containerColor},
             ]}>
             {category.icon ? (
-              <Icon dynamicName={category.icon} size={16} color={isSelected ? colors.onInk : colors.primaryText} />
+              <Icon dynamicName={category.icon} size={16} color={isSelected ? colors.onAccent : colors.primaryText} />
             ) : null}
             <PrimaryText
               token="meta"
@@ -108,7 +108,7 @@ const CategoryEntryComponent: React.FC<CategoryEntryProps> = ({editing, kind = '
               // F78: no one-line cap; at the largest text 'Insurance' read 'Insura'. The chip grows instead.
               // E-11: bounded by the row, not by 220 pt, which split a long name inside a word.
               style={gs.flexShrink}
-              color={isSelected ? colors.onInk : colors.primaryText}>
+              color={isSelected ? colors.onAccent : colors.primaryText}>
               {displayCategoryName(category.name, t)}
             </PrimaryText>
           </View>
@@ -166,7 +166,7 @@ const CategoryEntryComponent: React.FC<CategoryEntryProps> = ({editing, kind = '
               style={[
                 gs.py10,
                 gs.px14,
-                gs.rounded12,
+                gs.roundedCard,
                 gs.rowCenter,
                 gs.gap10,
                 // Stacked, each tile is as tall as its words: flex 1 in a column could squeeze it.
@@ -194,16 +194,14 @@ const CategoryEntryComponent: React.FC<CategoryEntryProps> = ({editing, kind = '
               style={[
                 gs.py10,
                 gs.px14,
-                gs.rounded12,
+                gs.roundedCard,
                 gs.rowCenter,
                 gs.gap10,
                 // Stacked, each tile is as tall as its words: flex 1 in a column could squeeze it.
                 stackTiles ? null : gs.flex1,
                 {backgroundColor: colors.secondaryAccent},
               ]}>
-              <View
-                style={[gs.size32, gs.roundedFull, gs.center, {backgroundColor: selectedColor ?? colors.positiveFill}]}
-              />
+              <View style={[gs.size32, gs.roundedFull, gs.center, {backgroundColor: selectedColor ?? colors.accent}]} />
               <View style={gs.flex1}>
                 <PrimaryText token="meta" color={colors.secondaryText}>
                   {t('category.colorLabel')}

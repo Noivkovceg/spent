@@ -1,15 +1,15 @@
 import {
   appendErrorLog,
-  buildErrorMailto,
+  buildErrorIssueUrl,
   clearErrorLog,
   formatErrorReport,
   getErrorLog,
   getUnreportedFatal,
-  MAILTO_BODY_MAX_CHARS,
+  ISSUE_URL_MAX_CHARS,
   MAX_STACK_CHARS,
   type ErrorLogEntry,
 } from '../../../src/platform/errorLog';
-import {SUPPORT_EMAIL} from '../../../src/constants/links';
+import {BUG_REPORT_URL} from '../../../src/constants/links';
 
 const entry = (overrides: Partial<ErrorLogEntry>): ErrorLogEntry => ({
   timestamp: '2026-10-18T10:00:00.000Z',
@@ -52,11 +52,11 @@ describe('getUnreportedFatal', () => {
 describe('formatErrorReport', () => {
   const meta = {appVersion: '2.6.7', os: 'android', osVersion: '15', brand: 'motorola', model: 'moto g84 5G'};
 
-  it('leads with where to send it, the app version and the device', () => {
+  it('leads with what it is, the app version and the device', () => {
     const report = formatErrorReport([entry({})], meta);
     const lines = report.split('\n');
-    expect(lines[0]).toContain('hello@lossless.dev');
-    expect(lines[1]).toBe('app: zero 2.6.7');
+    expect(lines[0]).toBe('Spent error report');
+    expect(lines[1]).toBe('app: Spent 2.6.7');
     expect(lines[2]).toBe('device: motorola moto g84 5G');
     expect(lines[3]).toBe('os: android 15');
   });
@@ -84,43 +84,37 @@ describe('formatErrorReport', () => {
   });
 });
 
-describe('buildErrorMailto', () => {
+describe('buildErrorIssueUrl', () => {
   const meta = {appVersion: '2.6.8', os: 'android', osVersion: '15', brand: 'motorola', model: 'moto g84 5G'};
 
   const decode = (url: string) => {
-    const [, query] = url.split('?');
-    const params = new URLSearchParams(query);
-    return {subject: params.get('subject') ?? '', body: params.get('body') ?? ''};
+    const {searchParams} = new URL(url);
+    return {title: searchParams.get('title') ?? '', body: searchParams.get('body') ?? ''};
   };
 
-  it('addresses the support inbox and names version, OS and device in the subject', () => {
-    const url = buildErrorMailto([entry({})], meta);
-    expect(url.startsWith(`mailto:${SUPPORT_EMAIL}?`)).toBe(true);
-    expect(decode(url).subject).toBe('zero 2.6.8 · android 15 · motorola moto g84 5G · error report');
+  it('opens a new issue in the repository and names version, OS and device in its title', () => {
+    const url = buildErrorIssueUrl([entry({})], meta);
+    expect(url.startsWith(`${BUG_REPORT_URL}/new?`)).toBe(true);
+    expect(decode(url).title).toBe('Error report: Spent 2.6.8, android 15, motorola moto g84 5G');
   });
 
   it('carries the same report text the share sheet gets, newline-safe', () => {
-    const url = buildErrorMailto([entry({})], meta);
+    const url = buildErrorIssueUrl([entry({})], meta);
     const {body} = decode(url);
     expect(body).toBe(formatErrorReport([entry({})], meta));
     expect(body).toContain('goBack@1:1924824');
     expect(url).not.toContain('\n');
   });
 
-  it('bounds the body so a long log cannot exceed what mail clients accept', () => {
+  it('cuts a long log to an address GitHub accepts, says so, and keeps the newest entry', () => {
     const big = Array.from({length: 20}, (_, i) =>
       entry({timestamp: `2026-10-18T10:${String(i).padStart(2, '0')}:00.000Z`, stack: 'x'.repeat(MAX_STACK_CHARS)}),
     );
-    const {body} = decode(buildErrorMailto(big, meta));
-    expect(body.length).toBeLessThanOrEqual(MAILTO_BODY_MAX_CHARS + 120);
-    expect(body).toContain('[truncated');
-    // newest entry survives the cut — it is the one the user is writing about
-    expect(body).toContain('2026-10-18T10:19:00.000Z');
-  });
-
-  it('can address a different recipient without changing the report', () => {
-    const url = buildErrorMailto([], meta, 'someone@example.com');
-    expect(url.startsWith('mailto:someone@example.com?')).toBe(true);
+    const url = buildErrorIssueUrl(big, meta);
+    expect(url.length).toBeLessThanOrEqual(ISSUE_URL_MAX_CHARS);
+    expect(decode(url).body).toContain('[cut short');
+    // The newest entry survives the cut: it is the one being reported.
+    expect(decode(url).body).toContain('2026-10-18T10:19:00.000Z');
   });
 });
 

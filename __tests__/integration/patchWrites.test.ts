@@ -44,6 +44,24 @@ import {
   updateAccount,
 } from '../../src/data/services/accountService';
 import {renameHeading} from '../../src/data/services/headingService';
+import {createTask, setTaskDone, updateTask} from '../../src/data/services/taskService';
+import {createTimeEntry, updateTimeEntry} from '../../src/data/services/timeService';
+import {createBlock, createBlockRule, updateBlock, updateBlockRule} from '../../src/data/services/blockService';
+import {
+  createHabit,
+  getEntriesOfHabit,
+  setHabitArchived,
+  setHabitEntry,
+  updateHabit,
+} from '../../src/data/services/habitService';
+import {
+  createMonthGoal,
+  createTimeGoal,
+  setMonthGoalDone,
+  updateMonthGoal,
+  updateMonthReview,
+  updateTimeGoal,
+} from '../../src/data/services/goalService';
 import {fromRoot} from '../harness/paths';
 import {seedCategory} from '../harness/seedCategory';
 
@@ -92,6 +110,8 @@ interface Writer {
 
 const WHEN = '2026-11-05T10:00:00';
 const LATER = '2026-11-06T11:30:00';
+/** A moment of 5 November, as time entries store it. */
+const AT = (clock: string): number => new Date(`2026-11-05T${clock}:00`).getTime();
 
 const seedUser = async (): Promise<{userId: string; currencyId: string; food: string; travel: string}> => {
   const userId = await createUser('Asha', 'asha@example.com');
@@ -141,6 +161,49 @@ const linkToRule = async (table: string, id: string, ruleId: string): Promise<vo
       (r._raw as unknown as {recurring_id: string}).recurring_id = ruleId;
     });
   });
+};
+
+/** A task with every column filled: a step of another, planned to the minute, repeating. */
+const seedTask = async (userId: string, categoryId: string): Promise<string> =>
+  createTask(userId, {
+    title: 'Tax papers',
+    note: 'the blue folder',
+    categoryId,
+    plannedDay: '2026-11-05',
+    startMinute: 600,
+    minutes: 45,
+    repeatEvery: 1,
+    repeatUnit: 'week',
+    repeatDays: 16,
+    parentId: await createTask(userId, {title: 'Paperwork'}),
+    remindMinutes: 10,
+    starred: true,
+  });
+
+/** A habit with every column filled. */
+const seedHabit = async (userId: string, categoryId: string): Promise<string> => {
+  const id = await createHabit(userId, {
+    title: 'Read',
+    question: 'Did you read today?',
+    note: 'before sleep',
+    kind: 'number',
+    unit: 'pages',
+    target: 20,
+    targetKind: 'atLeast',
+    times: 3,
+    perDays: 7,
+    categoryId,
+    icon: 'book-open',
+    color: '#557733',
+    reminderMinute: 1260,
+    reminderDays: 62,
+    timerBy: 'title',
+    timerTitle: 'Reading',
+    timerMinutes: 20,
+    takesMinutes: 30,
+  });
+  await setHabitArchived(id, true, AT('19:00'));
+  return id;
 };
 
 const WRITERS: Writer[] = [
@@ -297,7 +360,9 @@ const WRITERS: Writer[] = [
     seed: async () => {
       const {userId, food, travel} = await seedUser();
       const savings = await seedAccount(userId, 'Savings');
-      const id = await createExpense(userId, 'Lunch', 250, 'with Ravi', food, WHEN);
+      const timeEntryId = await createTimeEntry(userId, {title: 'Out', startAt: AT('09:30'), endAt: AT('11:00')});
+      const otherEntryId = await createTimeEntry(userId, {title: 'Work', startAt: AT('12:00'), endAt: AT('13:00')});
+      const id = await createExpense(userId, 'Lunch', 250, 'with Ravi', food, WHEN, {timeEntryId});
       await linkToRule('expenses', id, await seedRule(userId, food, savings));
       return {
         id,
@@ -317,6 +382,11 @@ const WRITERS: Writer[] = [
           account: {
             apply: () => updateExpenseById(id, undefined, undefined, undefined, undefined, undefined, savings),
             columns: ['account_id'],
+          },
+          time: {
+            apply: () =>
+              updateExpenseById(id, undefined, undefined, undefined, undefined, undefined, undefined, otherEntryId),
+            columns: ['time_entry_id'],
           },
         },
       };
@@ -460,6 +530,8 @@ const WRITERS: Writer[] = [
     // REC-1: an edit of "the recurring entry" opened from an entry the rule made reaches that entry.
     fn: 'updateRule',
     table: 'expenses',
+    // No timer runs when a rule adds its entry.
+    mayBeEmpty: ['time_entry_id'],
     seed: async () => {
       const {userId, food, travel} = await seedUser();
       const savings = await seedAccount(userId, 'Savings');
@@ -730,6 +802,281 @@ const WRITERS: Writer[] = [
       };
     },
   },
+  {
+    fn: 'updateTask',
+    table: 'tasks',
+    seed: async () => {
+      const {userId, food, travel} = await seedUser();
+      const id = await seedTask(userId, food);
+      await setTaskDone(id, true, AT('11:00'));
+      return {
+        id,
+        empty: () => updateTask(id, {}),
+        patches: {
+          title: {apply: () => updateTask(id, {title: 'Tax return'}), columns: ['title']},
+          note: {apply: () => updateTask(id, {note: ''}), columns: ['note']},
+          category: {apply: () => updateTask(id, {categoryId: travel}), columns: ['category_id']},
+          day: {apply: () => updateTask(id, {plannedDay: null}), columns: ['planned_day']},
+          time: {
+            apply: () => updateTask(id, {startMinute: 660, minutes: 30}),
+            columns: ['start_minute', 'minutes'],
+          },
+          repeat: {
+            apply: () => updateTask(id, {repeatEvery: null, repeatUnit: null, repeatDays: null}),
+            columns: ['repeat_every', 'repeat_unit', 'repeat_days'],
+          },
+          alone: {apply: () => updateTask(id, {parentId: null}), columns: ['parent_id']},
+          reminder: {apply: () => updateTask(id, {remindMinutes: null}), columns: ['remind_minutes']},
+          star: {apply: () => updateTask(id, {starred: false}), columns: ['starred']},
+        },
+      };
+    },
+  },
+  {
+    fn: 'setTaskDone',
+    table: 'tasks',
+    seed: async () => {
+      const {userId, food} = await seedUser();
+      const id = await seedTask(userId, food);
+      await setTaskDone(id, true, AT('11:00'));
+      return {id, patches: {reopen: {apply: () => setTaskDone(id, false), columns: ['done_at']}}};
+    },
+  },
+  {
+    fn: 'updateTimeEntry',
+    table: 'time_entries',
+    seed: async () => {
+      const {userId, food, travel} = await seedUser();
+      const taskId = await createTask(userId, {title: 'Tax papers', categoryId: food});
+      const now = AT('12:00');
+      const id = await createTimeEntry(userId, {taskId, startAt: AT('09:30'), endAt: AT('11:00')}, now);
+      return {
+        id,
+        empty: () => updateTimeEntry(id, {}, now),
+        patches: {
+          start: {apply: () => updateTimeEntry(id, {startAt: AT('09:00')}, now), columns: ['start_at']},
+          end: {apply: () => updateTimeEntry(id, {endAt: AT('11:30')}, now), columns: ['end_at']},
+          category: {apply: () => updateTimeEntry(id, {categoryId: travel}, now), columns: ['category_id']},
+          // Time taken off its task keeps the task's name and category until it is given others.
+          noTask: {apply: () => updateTimeEntry(id, {taskId: null}, now), columns: ['task_id']},
+          named: {
+            apply: () => updateTimeEntry(id, {taskId: null, title: 'Post office'}, now),
+            columns: ['task_id', 'title'],
+          },
+        },
+      };
+    },
+  },
+  {
+    fn: 'updateBlockRule',
+    table: 'block_rules',
+    // A line in use has no last day; changing it from a later day is blockService.test.ts's.
+    mayBeEmpty: ['until_day'],
+    seed: async () => {
+      const {userId, food, travel} = await seedUser();
+      const today = '2026-11-05';
+      const id = await createBlockRule(
+        userId,
+        {title: 'Work', categoryId: food, color: '#335577', days: 62, startMinute: 540, endMinute: 1080},
+        today,
+      );
+      const patch = async (fields: Parameters<typeof updateBlockRule>[1]): Promise<void> => {
+        expect(await updateBlockRule(id, fields, today)).toBe(id);
+      };
+      return {
+        id,
+        empty: () => patch({}),
+        patches: {
+          title: {apply: () => patch({title: 'Office'}), columns: ['title']},
+          category: {apply: () => patch({categoryId: travel}), columns: ['category_id']},
+          color: {apply: () => patch({color: '#999999'}), columns: ['color']},
+          days: {apply: () => patch({days: 2}), columns: ['days']},
+          times: {apply: () => patch({startMinute: 600, endMinute: 900}), columns: ['start_minute', 'end_minute']},
+        },
+      };
+    },
+  },
+  {
+    fn: 'updateBlock',
+    table: 'blocks',
+    // One day's own block comes from no rule.
+    mayBeEmpty: ['rule_id'],
+    seed: async () => {
+      const {userId, food, travel} = await seedUser();
+      const id = await createBlock(userId, {
+        title: 'Dentist',
+        categoryId: food,
+        color: '#775533',
+        day: '2026-11-05',
+        startAt: AT('17:00'),
+        endAt: AT('18:00'),
+      });
+      return {
+        id,
+        empty: () => updateBlock(id, {}),
+        patches: {
+          title: {apply: () => updateBlock(id, {title: 'Doctor'}), columns: ['title']},
+          category: {apply: () => updateBlock(id, {categoryId: travel}), columns: ['category_id']},
+          color: {apply: () => updateBlock(id, {color: '#999999'}), columns: ['color']},
+          day: {apply: () => updateBlock(id, {day: '2026-11-06'}), columns: ['day']},
+          end: {apply: () => updateBlock(id, {endAt: AT('18:30')}), columns: ['end_at']},
+          start: {apply: () => updateBlock(id, {startAt: AT('16:30')}), columns: ['start_at']},
+        },
+      };
+    },
+  },
+  {
+    fn: 'updateHabit',
+    table: 'habits',
+    seed: async () => {
+      const {userId, food, travel} = await seedUser();
+      const id = await seedHabit(userId, food);
+      return {
+        id,
+        empty: () => updateHabit(id, {}),
+        patches: {
+          words: {
+            apply: () => updateHabit(id, {title: 'Books', question: 'Read?', note: 'any time'}),
+            columns: ['title', 'question', 'note'],
+          },
+          measure: {
+            apply: () => updateHabit(id, {kind: 'yesNo', unit: 'hours', target: 1, targetKind: 'atMost'}),
+            columns: ['kind', 'unit', 'target', 'target_kind'],
+          },
+          often: {apply: () => updateHabit(id, {times: 1, perDays: 2}), columns: ['times', 'per_days']},
+          look: {apply: () => updateHabit(id, {icon: 'star', color: '#999999'}), columns: ['icon', 'color']},
+          category: {apply: () => updateHabit(id, {categoryId: travel}), columns: ['category_id']},
+          reminder: {
+            apply: () => updateHabit(id, {reminderMinute: null, reminderDays: 127}),
+            columns: ['reminder_minute', 'reminder_days'],
+          },
+          timer: {
+            apply: () => updateHabit(id, {timerBy: 'category', timerTitle: '', timerMinutes: 5, takesMinutes: 10}),
+            columns: ['timer_by', 'timer_title', 'timer_minutes', 'takes_minutes'],
+          },
+        },
+      };
+    },
+  },
+  {
+    fn: 'setHabitArchived',
+    table: 'habits',
+    seed: async () => {
+      const {userId, food} = await seedUser();
+      const id = await seedHabit(userId, food);
+      return {id, patches: {bringBack: {apply: () => setHabitArchived(id, false), columns: ['archived_at']}}};
+    },
+  },
+  {
+    fn: 'setHabitEntry',
+    table: 'habit_entries',
+    seed: async () => {
+      const {userId, food} = await seedUser();
+      const habit = await seedHabit(userId, food);
+      await setHabitEntry(habit, '2026-11-05', {state: 'done', value: 24, source: 'timer', note: 'a good chapter'});
+      const [entry] = await getEntriesOfHabit(habit);
+      const say = async (what: Parameters<typeof setHabitEntry>[2]): Promise<void> => {
+        expect(await setHabitEntry(habit, '2026-11-05', what)).toBe(true);
+      };
+      return {
+        id: entry?.id ?? '',
+        empty: () => say({state: 'done', value: 24, source: 'timer'}),
+        patches: {
+          byHand: {apply: () => say({state: 'missed', value: 0}), columns: ['state', 'value', 'source']},
+          note: {
+            apply: () => say({state: 'done', value: 24, source: 'timer', note: 'two'}),
+            columns: ['note'],
+          },
+        },
+      };
+    },
+  },
+  {
+    fn: 'updateTimeGoal',
+    table: 'time_goals',
+    seed: async () => {
+      const {userId, food, travel} = await seedUser();
+      const id = await createTimeGoal(userId, {title: 'Reading', categoryId: food, kind: 'atLeast', minutes: 600});
+      return {
+        id,
+        empty: () => updateTimeGoal(id, {}),
+        patches: {
+          title: {apply: () => updateTimeGoal(id, {title: 'Books'}), columns: ['title']},
+          category: {apply: () => updateTimeGoal(id, {categoryId: travel}), columns: ['category_id']},
+          amount: {apply: () => updateTimeGoal(id, {kind: 'atMost', minutes: 60}), columns: ['kind', 'minutes']},
+        },
+      };
+    },
+  },
+  {
+    fn: 'updateMonthGoal',
+    table: 'month_goals',
+    seed: async () => {
+      const {userId, food, travel} = await seedUser();
+      const habitId = await seedHabit(userId, food);
+      const id = await createMonthGoal(userId, '2026-11', {
+        kind: 'habit',
+        direction: 'atLeast',
+        title: 'Read',
+        categoryId: food,
+        habitId,
+        target: 80,
+        baseline: 45,
+      });
+      await setMonthGoalDone(id, true, AT('20:00'));
+      return {
+        id,
+        empty: () => updateMonthGoal(id, {}),
+        patches: {
+          title: {apply: () => updateMonthGoal(id, {title: 'Books'}), columns: ['title']},
+          category: {apply: () => updateMonthGoal(id, {categoryId: travel}), columns: ['category_id']},
+          about: {apply: () => updateMonthGoal(id, {kind: 'words', habitId: null}), columns: ['kind', 'habit_id']},
+          amount: {
+            apply: () => updateMonthGoal(id, {direction: 'atMost', target: 10, baseline: 20}),
+            columns: ['direction', 'target', 'baseline'],
+          },
+        },
+      };
+    },
+  },
+  {
+    fn: 'setMonthGoalDone',
+    table: 'month_goals',
+    mayBeEmpty: ['habit_id'],
+    seed: async () => {
+      const {userId, food} = await seedUser();
+      const id = await createMonthGoal(userId, '2026-11', {
+        kind: 'count',
+        direction: 'atMost',
+        title: 'Taxi',
+        categoryId: food,
+        habitId: null,
+        target: 8,
+        baseline: 14,
+      });
+      await setMonthGoalDone(id, true, AT('20:00'));
+      return {id, patches: {reopen: {apply: () => setMonthGoalDone(id, false), columns: ['done_at']}}};
+    },
+  },
+  {
+    fn: 'updateMonthReview',
+    table: 'month_reviews',
+    seed: async () => {
+      const {userId} = await seedUser();
+      const write = (patch: Parameters<typeof updateMonthReview>[2]) => updateMonthReview(userId, '2026-11', patch);
+      await write({wentWell: 'the bus', toChange: 'fewer taxis', finishedAt: AT('21:00')});
+      const [review] = await database.get('month_reviews').query().fetch();
+      return {
+        id: review?.id ?? '',
+        empty: () => write({}),
+        patches: {
+          wentWell: {apply: () => write({wentWell: 'cooking'}), columns: ['went_well']},
+          toChange: {apply: () => write({toChange: ''}), columns: ['to_change']},
+          reopen: {apply: () => write({finishedAt: null}), columns: ['finished_at']},
+        },
+      };
+    },
+  },
 ];
 
 /**
@@ -758,10 +1105,25 @@ const EDIT_SITES: Record<string, number> = {
   'services/accountService.ts': 4,
   // update, archive, unarchive (M14b), reorder, ensureIncomeCategory; mergeCategories: the category of the rows and
   // budgets that named the merged one, and the remaining one made active (categoryService.test.ts).
-  'services/categoryService.ts': 8,
+  // Spent: and of the tasks and time entries that named it.
+  'services/categoryService.ts': 9,
   // D-M: updateExpenseById / updateIncome also move a let-go settlement's debt row (amount, date,
   // account), and updateDebtById its expense or money in (settleService.pair.test.ts).
   'services/expenseService.ts': 2,
+  // updateTask and the entries that follow its name and category; setTaskDone; reorderTasks; deleteTask
+  // letting its entries go (taskService.test.ts).
+  'services/taskService.ts': 5,
+  // updateBlockRule on a line that starts today, ending an older one and moving its corrections on;
+  // endBlockRule; correctBlock said again; updateBlock (blockService.test.ts).
+  'services/blockService.ts': 6,
+  // updateHabit, setHabitArchived, reorderHabits, setHabitEntry said again; deleteHabit letting a
+  // month's goal go (habitService.test.ts).
+  'services/habitService.ts': 5,
+  // updateTimeGoal, updateMonthGoal, setMonthGoalDone, updateMonthReview (goalService.test.ts).
+  'services/goalService.ts': 4,
+  // The stop of a running timer, resumeTimer, updateTimeEntry; deleteTimeEntry letting its expenses go
+  // (timeService.test.ts).
+  'services/timeService.ts': 4,
   'services/incomeService.ts': 2,
   'services/refundService.ts': 1,
   'services/debtorService.ts': 1,

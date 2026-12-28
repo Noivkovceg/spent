@@ -61,6 +61,7 @@ const ExpenseEntryComponent: React.FC<ExpenseEntryProps> = ({editing, draft, car
   const [categoryAsked, setCategoryAsked] = useState(false);
   const {
     account,
+    during,
     repeat,
     categories,
     quickCategories,
@@ -93,6 +94,7 @@ const ExpenseEntryComponent: React.FC<ExpenseEntryProps> = ({editing, draft, car
       description: expenseDescription,
       category: selectedCategories[0]?.id,
       account: account.chosen,
+      during: during.chosen,
       repeat: repeat.choice,
       repeatEnd: repeat.endDate,
     },
@@ -247,6 +249,10 @@ const ExpenseEntryComponent: React.FC<ExpenseEntryProps> = ({editing, draft, car
             value={displayAccountName(account.selected.name, t)}
             onPress={account.pick}
           />
+        ) : null}
+        {/* A repeating expense is not tied to one stretch of time. */}
+        {during.shown && !repeat.repeats ? (
+          <EntryLine label={t('time.duringLabel')} value={during.value} onPress={during.pick} testID="during-row" />
         ) : null}
         {editing ? null : <RepeatPicker repeat={repeat} />}
 

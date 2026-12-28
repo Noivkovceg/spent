@@ -17,6 +17,8 @@ import {
   V6_TABLES,
 } from './v6Tables';
 import {V5_BACKFILL_SQL} from './v5Backfill';
+import {EXPENSES_TIME_ENTRY_COLUMN, V7_TABLES} from './v7Tables';
+import {TASK_PLAN_COLUMNS, V8_TABLES} from './v8Tables';
 
 /**
  * v6 data step (audit 2026-11-29 H1, owner answer 2): every debt row from
@@ -34,6 +36,24 @@ const V6_DEBT_ACCOUNT_SQL =
 
 export const migrations = schemaMigrations({
   migrations: [
+    {
+      // Spent, stages 2 to 4: time blocks, habits, goals and monthly reviews, and what a task needs to
+      // be planned. Additive: no existing row changes (a task from before has no time and no repeat).
+      toVersion: 8,
+      steps: [
+        ...V8_TABLES.map(table => createTable(table)),
+        addColumns({table: 'tasks', columns: [...TASK_PLAN_COLUMNS]}),
+      ],
+    },
+    {
+      // Spent, stage 1: tasks and time entries, and which entry an expense was paid during. Additive:
+      // no existing row changes (an expense from before has no entry).
+      toVersion: 7,
+      steps: [
+        ...V7_TABLES.map(table => createTable(table)),
+        addColumns({table: 'expenses', columns: [EXPENSES_TIME_ENTRY_COLUMN]}),
+      ],
+    },
     {
       // 3.0: additive (ZERO_SYSTEM_DESIGN.md §10.2): new tables, optional columns, indexes, and
       // one data step: existing debts get their default account's id (V6_DEBT_ACCOUNT_SQL, H1).

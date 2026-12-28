@@ -15,17 +15,17 @@ jest.mock('react-i18next', () => require('../../../harness/mocks/reactI18next'))
 
 const KINDS = ['expense', 'income', 'person', 'debt', 'category', 'account', 'rule'] as const;
 
-it.each(KINDS)('the %s + button is ink with a white plus, 56 dp, a named button', async kind => {
+it.each(KINDS)('the %s + button is the accent with a plus on it, 56 dp, a named button', async kind => {
   const colors = await themeColors();
   await renderWithTheme(<AddFab kind={kind} onPress={jest.fn()} label="Add spent" colors={colors} />);
   const button = screen.getByRole('button', {name: 'Add spent'});
   const style = StyleSheet.flatten(button.props['style']);
-  expect(style.backgroundColor).toBe(colors.primaryText);
+  expect(style.backgroundColor).toBe(colors.accent);
   expect(style.width).toBe(56);
   expect(style.height).toBe(56);
   // The plus glyph (an svg drawn in its stroke colour).
   const glyph = screen.container.queryAll(node => node.props['className'] === 'lucide lucide-plus');
-  expect(glyph.map(node => node.props['stroke'])).toEqual([colors.onInk]);
+  expect(glyph.map(node => node.props['stroke'])).toEqual([colors.onAccent]);
 });
 
 // F81 (I-027, owner ruling C22): the + used to vanish for the 8 s the undo strip showed; it now lifts above it.

@@ -14,7 +14,13 @@ import {renderWithTheme, themeColors} from '../../../harness/render';
 
 jest.mock('react-i18next', () => require('../../../harness/mocks/reactI18next'));
 const mockSwipe = {enabled: true};
-jest.mock('../../../../src/ui/hooks/usePreference', () => ({usePreference: () => mockSwipe.enabled}));
+jest.mock('../../../../src/ui/hooks/usePreference', () => ({
+  // Every switch reads as this one; what is not a switch (theme, accent) reads as stored.
+  usePreference: (preference: {get: () => unknown}) => {
+    const stored = preference.get();
+    return typeof stored === 'boolean' ? mockSwipe.enabled : stored;
+  },
+}));
 beforeEach(() => {
   mockSwipe.enabled = true;
 });

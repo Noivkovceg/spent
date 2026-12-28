@@ -1,6 +1,5 @@
 import {StyleSheet, TouchableOpacity, View} from 'react-native';
 
-const TRANSPARENT = 'transparent';
 import React, {useCallback, useMemo} from 'react';
 import {useTranslation} from 'react-i18next';
 import {PrimaryText} from '../../../ui/atoms/PrimaryText';
@@ -12,8 +11,9 @@ import {useFormatAmount} from '../../../ui/hooks/useFormatAmount';
 import {formatPercent} from '../../../platform/numberFormat';
 import {categoryShare, shareBase} from '../../../domain/categoryShare';
 import {gs, SPACE} from '../../../ui/globalStyles';
-import {rowCardGap} from '../../../ui/molecules/Row';
 import {useLargeText} from '../../../ui/hooks/useLargeText';
+
+const TRANSPARENT = 'transparent';
 
 interface Label {
   /** Identity (the category id): selection and hiding match on it. */
@@ -114,9 +114,7 @@ export const PieChartLabels: React.FC<PieChartLabelsProps> = React.memo(
             <View
               testID={`category-card-${slice.key}`}
               style={[
-                gs.rounded12,
-                rowCardGap,
-                gs.px14,
+                gs.rounded14,
                 styles.row,
                 // Owner walk 2026-12-12: the eye's 48 box is the card's height (it was 70, 10 above and
                 // below the box). A budget line, or the stacked large-text layout, keeps room of its own.
@@ -124,7 +122,7 @@ export const PieChartLabels: React.FC<PieChartLabelsProps> = React.memo(
                 budget || largeText ? styles.roomBelow : undefined,
                 excluded ? styles.excluded : undefined,
                 // Mirrors the chart's selection so the two read as one control.
-                {backgroundColor: colors.secondaryAccent, borderColor: isActive ? slice.color : TRANSPARENT},
+                {borderColor: isActive ? slice.color : TRANSPARENT},
               ]}>
               {largeText ? nameLine(slice, true) : null}
               <View style={[gs.rowCenter, gs.gap8, largeText ? styles.figuresBelow : undefined]}>
@@ -141,16 +139,18 @@ export const PieChartLabels: React.FC<PieChartLabelsProps> = React.memo(
                 </View>
                 {/* RP3: the eye owns its 48 box; slop never reached past the row on Android. */}
                 {onToggleExclude && !below ? (
-                  <IconButton
-                    icon={excluded ? 'eye-off' : 'eye'}
-                    onPress={() => onToggleExclude(slice.key)}
-                    color={colors.secondaryText}
-                    accessibilityLabel={
-                      excluded
-                        ? t('reports.showCategory', {name: slice.label})
-                        : t('reports.hideCategory', {name: slice.label})
-                    }
-                  />
+                  <View style={styles.eye}>
+                    <IconButton
+                      icon={excluded ? 'eye-off' : 'eye'}
+                      onPress={() => onToggleExclude(slice.key)}
+                      color={colors.secondaryText}
+                      accessibilityLabel={
+                        excluded
+                          ? t('reports.showCategory', {name: slice.label})
+                          : t('reports.hideCategory', {name: slice.label})
+                      }
+                    />
+                  </View>
                 ) : null}
                 {isTappable && <Icon name="chevron-right" size={14} color={colors.secondaryText} />}
               </View>
@@ -236,5 +236,7 @@ const styles = StyleSheet.create({
   // 0.65 keeps a hidden row's text at 4.5:1 (M31: 0.45 was 2.74).
   excluded: {opacity: 0.65},
   pct: {minWidth: 40, alignItems: 'center'},
+  // Its box is 48 to touch, 13 of them empty on each side: the category's name needs that room more.
+  eye: {marginHorizontal: -8},
   figuresBelow: {justifyContent: 'flex-end', marginTop: 4},
 });

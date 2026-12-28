@@ -23,7 +23,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
-import {fromRoot} from '../harness/paths';
+import {fromRoot, relativeTo} from '../harness/paths';
 
 const KNOWN_OFFENDERS: readonly string[] = [];
 
@@ -44,7 +44,7 @@ const TOKENED = new Set(['PrimaryText', 'Amount']);
 const SIZE_PASS_THROUGH = 'src/ui/atoms/Amount.tsx';
 
 const findingsIn = (file: string): string[] => {
-  const relative = path.relative(fromRoot(), file);
+  const relative = relativeTo(file);
   const text = fs.readFileSync(file, 'utf8');
   const lines = text.split('\n');
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);

@@ -6,6 +6,8 @@ import {Debtor} from '../database/models/Debtor';
 import {Budget} from '../database/models/Budget';
 import {Account} from '../database/models/Account';
 import {RecurringRule} from '../database/models/RecurringRule';
+import type {Task} from '../database/models/Task';
+import type {TimeEntry} from '../database/models/TimeEntry';
 import {toCadence, toRuleTarget} from '../../domain/recurrence';
 import {toCategoryKind} from './categoryKind';
 import {toCheckpointKind} from '../../domain/accounts';
@@ -13,6 +15,9 @@ import {sanitizeString, DEFAULTS} from '../../domain/sanitize';
 import {normalizeDebtType} from '../../domain/debtType';
 import {compareDateKeys} from '../../domain/dates';
 import type {ExportDraft} from '../backup/export/format';
+import {inFixedOrder} from '../backup/export/fixedOrder';
+import {readPlanRows} from './planRowsExport';
+import {REPEAT_UNITS} from '../../domain/time';
 import {appendErrorLog} from '../../platform/errorLog';
 import {UNKNOWN_NAME} from '../../i18n/displayNames';
 import {DEFAULT_MONTH_START_DAY, toMonthStartDay} from '../../domain/period';
@@ -37,6 +42,7 @@ interface RawExpenseRow {
   account_id: string;
   created_at: number;
   updated_at: number;
+  time_entry_id: string | null;
 }
 interface RawDebtRow {
   /** v6 (D-M): a let-go settlement's expense or money in. */
@@ -129,6 +135,8 @@ export const getAllData = async (): Promise<ExportDraft | null> => {
       transfers,
       checkpoints,
       rules,
+      tasks,
+      timeEntries,
     ] = await Promise.all([
       database.get<User>('users').query().fetch(),
       database.get<Category>('categories').query().fetch(),
@@ -143,6 +151,8 @@ export const getAllData = async (): Promise<ExportDraft | null> => {
       transferRows,
       checkpointRows,
       database.get<RecurringRule>('recurring_rules').query().fetch(),
+      database.get<Task>('tasks').query().fetch(),
+      database.get<TimeEntry>('time_entries').query().fetch(),
     ]);
 
     // Raw rows skip the model layer's column mapping, so a renamed column
@@ -157,7 +167,7 @@ export const getAllData = async (): Promise<ExportDraft | null> => {
     assertColumns(refunds[0], ['expense_id', 'account_id', 'amount', 'date', 'note', 'created_at'], 'refunds');
     assertColumns(incomes[0], ['category_id', 'account_id', 'amount', 'date', 'note', 'created_at'], 'incomes');
     assertColumns(debts[0], ['account_id'], 'debts');
-    assertColumns(expenses[0], ['recurring_id'], 'expenses');
+    assertColumns(expenses[0], ['recurring_id', 'time_entry_id'], 'expenses');
     assertColumns(incomes[0], ['recurring_id'], 'incomes');
     assertColumns(transfers[0], ['recurring_id'], 'transfers');
     assertColumns(debts[0], ['flow_id'], 'debts');
@@ -230,6 +240,53 @@ export const getAllData = async (): Promise<ExportDraft | null> => {
     const ruleRef = (recurringId: string | null): string | undefined =>
       recurringId === null ? undefined : refById.get(recurringId);
 
+    // v7: tasks and time entries travel in a fixed order with handles too (t1…, e1…), for the same reason.
+    const categoryOf = (categoryId: string | null) => {
+      const name = categoryId ? categoryMap.get(categoryId) : undefined;
+      return name === undefined ? undefined : {name};
+    };
+    const taskBodies = inFixedOrder(
+      tasks.map(task => ({
+        id: task.id,
+        parentId: task.parentId,
+        body: {
+          title: task.title,
+          note: task.note,
+          category: categoryOf(task.categoryId),
+          plannedDay: task.plannedDay || undefined,
+          doneAt: task.doneAt ?? undefined,
+          sortOrder: task.sortOrder,
+          createdAt: task.createdAt.getTime(),
+          updatedAt: task.updatedAt.getTime(),
+          startMinute: task.startMinute ?? undefined,
+          minutes: task.minutes ?? undefined,
+          repeatEvery: task.repeatEvery ?? undefined,
+          repeatUnit: REPEAT_UNITS.find(unit => unit === task.repeatUnit),
+          repeatDays: task.repeatDays ?? undefined,
+          remindMinutes: task.remindMinutes ?? undefined,
+          starred: task.starred ?? undefined,
+        },
+      })),
+      task => task.body.sortOrder,
+    );
+    const taskRefById = new Map(taskBodies.map((task, i) => [task.id, `t${i + 1}`]));
+    const entryBodies = inFixedOrder(
+      timeEntries.map(entry => ({
+        id: entry.id,
+        body: {
+          task: entry.taskId ? taskRefById.get(entry.taskId) : undefined,
+          title: entry.title,
+          category: categoryOf(entry.categoryId),
+          startAt: entry.startAt,
+          endAt: entry.endAt ?? null,
+          createdAt: entry.createdAt.getTime(),
+          updatedAt: entry.updatedAt.getTime(),
+        },
+      })),
+      entry => entry.body.startAt,
+    );
+    const entryRefById = new Map(entryBodies.map((entry, i) => [entry.id, `e${i + 1}`]));
+
     // D-M: a let-go settlement's two rows share a handle s1, s2… in debt order, so a backup of a
     // restore is the same file. A link whose expense or money in is gone is left out.
     const flowIds = new Set([...expenses.map(e => e.id), ...incomes.map(i => i.id)]);
@@ -290,6 +347,7 @@ export const getAllData = async (): Promise<ExportDraft | null> => {
                 })),
           recurring: ruleRef(e.recurring_id),
           settlement: settlementRef(e.id),
+          timeEntry: e.time_entry_id ? entryRefById.get(e.time_entry_id) : undefined,
         };
       }),
       currencies: currencies.map(c => ({
@@ -374,6 +432,13 @@ export const getAllData = async (): Promise<ExportDraft | null> => {
         updatedAt: c.updated_at,
       })),
       recurring: ruleBodies.map(rule => ({ref: refById.get(rule.id) ?? '', ...rule.body})),
+      tasks: taskBodies.map(task => ({
+        ref: taskRefById.get(task.id) ?? '',
+        ...task.body,
+        parent: task.parentId ? taskRefById.get(task.parentId) : undefined,
+      })),
+      timeEntries: entryBodies.map(entry => ({ref: entryRefById.get(entry.id) ?? '', ...entry.body})),
+      ...(await readPlanRows(categoryOf)),
     };
   } catch (error) {
     // Callers show the export-failed dialog; keep the cause in Diagnostics.

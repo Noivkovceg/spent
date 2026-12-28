@@ -355,7 +355,7 @@ const styles = StyleSheet.create({
   // minHeight only, never a fixed height (M30): the row grows with the text.
   regular: {minHeight: 52},
   compact: {minHeight: 48},
-  tile: {width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center'},
+  tile: {width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center'},
   // In a card only: in a form the row's words start on the fields' edge (RowInsetContext).
   inset: {paddingHorizontal: SPACE.lg},
   // From 2×: the tile and the end on one line, the words under them across the full width.
@@ -366,7 +366,7 @@ const styles = StyleSheet.create({
   titleLineStacked: {flexDirection: 'column', alignItems: 'flex-start'},
   // The amount never shrinks (H2): the title gives way.
   amount: {flexShrink: 0},
-  card: {borderRadius: RADIUS.md, overflow: 'hidden'},
+  card: {borderRadius: RADIUS.card, overflow: 'hidden'},
   cardGap: {marginBottom: ROW_CARD_GAP},
 });
 

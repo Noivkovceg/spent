@@ -15,7 +15,7 @@ const styleOf = (text: string) => StyleSheet.flatten(screen.getByText(text).prop
 
 it('a token sets the size, the line height and the face of its weight', async () => {
   await renderWithTheme(<PrimaryText token="meta">Label</PrimaryText>);
-  expect(styleOf('Label')).toMatchObject({fontSize: 13, lineHeight: 18, fontFamily: FONTS.regular});
+  expect(styleOf('Label')).toMatchObject({fontSize: 14, lineHeight: 19, fontFamily: FONTS.regular});
 });
 
 it('each token draws in its own weight', async () => {
@@ -26,8 +26,8 @@ it('each token draws in its own weight', async () => {
       <PrimaryText token="micro">Tick</PrimaryText>
     </>,
   );
-  expect(styleOf('Hero')).toMatchObject({fontSize: 32, lineHeight: 38, fontFamily: FONTS.bold});
-  expect(styleOf('Bar')).toMatchObject({fontSize: 17, lineHeight: 22, fontFamily: FONTS.semibold});
+  expect(styleOf('Hero')).toMatchObject({fontSize: 44, lineHeight: 50, fontFamily: FONTS.semibold});
+  expect(styleOf('Bar')).toMatchObject({fontSize: 18, lineHeight: 24, fontFamily: FONTS.semibold});
   expect(styleOf('Tick')).toMatchObject({fontSize: 11, lineHeight: 14, fontFamily: FONTS.medium});
 });
 
@@ -37,7 +37,7 @@ it('an explicit weight wins over the token’s', async () => {
       Row title
     </PrimaryText>,
   );
-  expect(styleOf('Row title')).toMatchObject({fontSize: 15, lineHeight: 20, fontFamily: FONTS.semibold});
+  expect(styleOf('Row title')).toMatchObject({fontSize: 16, lineHeight: 22, fontFamily: FONTS.semibold});
 });
 
 it('bar and screen titles stop growing at 1.3×; body text keeps growing', async () => {

@@ -1,5 +1,5 @@
 import {StorageService} from './storage';
-import {SUPPORT_EMAIL} from '../constants/links';
+import {BUG_REPORT_URL} from '../constants/links';
 
 const ERROR_LOG_KEY = 'error_log';
 const CRASH_PROMPTED_KEY = 'crash_report_prompted_at';
@@ -70,8 +70,8 @@ export const getUnreportedFatal = (entries: ErrorLogEntry[], lastPromptedAt: str
  */
 export const formatErrorReport = (entries: ErrorLogEntry[], meta: ReportMeta): string => {
   const header = [
-    'zero crash report - please send to hello@lossless.dev',
-    `app: zero ${meta.appVersion}`,
+    'Spent error report',
+    `app: Spent ${meta.appVersion}`,
     `device: ${[meta.brand, meta.model].filter(Boolean).join(' ') || 'unknown'}`,
     `os: ${meta.os} ${meta.osVersion}`,
     ...(meta.notes ?? []),
@@ -91,25 +91,29 @@ export const formatErrorReport = (entries: ErrorLogEntry[], meta: ReportMeta): s
 };
 
 /**
- * A `mailto:` URL is the longest-lived, most universal way to hand a report to
- * the developer: no server, no SDK, no account, and the user sees exactly what
- * will be sent before they press Send. Mail clients and the OS intent layer do
- * cap URL length (a few tens of KB at best, far less on some Android mailers),
- * so the body is bounded here rather than left to fail silently on the way out.
+ * A pre-filled issue on the repository's public page. This is how a crash reaches the developer: no
+ * server, no SDK, and the user sees exactly what will be posted before they press Submit. GitHub turns
+ * an address down past about 8 KB, so the report is cut here rather than left to fail on the way out.
  * The full text is always available through "Share log".
  * @internal test
  */
-export const MAILTO_BODY_MAX_CHARS = 6000;
+export const ISSUE_URL_MAX_CHARS = 7000;
 
-export const buildErrorMailto = (entries: ErrorLogEntry[], meta: ReportMeta, to: string = SUPPORT_EMAIL): string => {
+export const buildErrorIssueUrl = (entries: ErrorLogEntry[], meta: ReportMeta): string => {
   const device = [meta.brand, meta.model].filter(Boolean).join(' ') || 'unknown device';
-  const subject = `zero ${meta.appVersion} · ${meta.os} ${meta.osVersion} · ${device} · error report`;
-  let body = formatErrorReport(entries, meta);
-  if (body.length > MAILTO_BODY_MAX_CHARS) {
-    body =
-      body.slice(0, MAILTO_BODY_MAX_CHARS) + '\n\n[truncated - open Diagnostics and use "Share log" for the full text]';
+  const title = `Error report: Spent ${meta.appVersion}, ${meta.os} ${meta.osVersion}, ${device}`;
+  const start = `${BUG_REPORT_URL}/new?title=${encodeURIComponent(title)}&body=`;
+  const report = formatErrorReport(entries, meta);
+  const cut = '\n\n[cut short: open Diagnostics and use "Share log" for the full text]';
+  if (start.length + encodeURIComponent(report).length <= ISSUE_URL_MAX_CHARS) {
+    return start + encodeURIComponent(report);
   }
-  return `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  // Encoding makes a character one to nine long, so the report is shortened until it fits.
+  let kept = report.slice(0, ISSUE_URL_MAX_CHARS);
+  while (start.length + encodeURIComponent(kept + cut).length > ISSUE_URL_MAX_CHARS) {
+    kept = kept.slice(0, Math.floor(kept.length * 0.9));
+  }
+  return start + encodeURIComponent(kept + cut);
 };
 
 export const getLastCrashPromptedAt = (): string | null => StorageService.getItemSync(CRASH_PROMPTED_KEY);

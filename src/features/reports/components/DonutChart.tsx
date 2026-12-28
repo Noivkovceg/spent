@@ -165,7 +165,7 @@ const DonutChartComponent: React.FC<DonutChartProps> = ({
               y1={divider.y1}
               x2={divider.x2}
               y2={divider.y2}
-              stroke={colors.primaryBackground}
+              stroke={colors.containerColor}
               strokeWidth={SEGMENT_GAP_WIDTH}
               strokeLinecap="butt"
             />

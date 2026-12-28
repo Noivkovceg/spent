@@ -16,6 +16,7 @@ import {CurrencyPickerSheet} from '../../../src/features/settings/sheets/Currenc
 import {ChangeNameSheet} from '../../../src/ui/sheets/ChangeNameSheet';
 import {MonthYearPickerSheet} from '../../../src/ui/sheets/MonthYearPickerSheet';
 import {ThemePickerSheet} from '../../../src/features/settings/sheets/ThemePickerSheet';
+import {AccentPickerSheet} from '../../../src/features/settings/sheets/AccentPickerSheet';
 import {WeekStartPickerSheet} from '../../../src/features/settings/sheets/WeekStartPickerSheet';
 import {LanguagePickerSheet} from '../../../src/features/settings/sheets/LanguagePickerSheet';
 import {MonthStartPickerSheet} from '../../../src/features/settings/sheets/MonthStartPickerSheet';
@@ -27,6 +28,7 @@ import {ListSortSheet} from '../../../src/features/spending/sheets/ListSortSheet
 import {UpgradeSheet} from '../../../src/features/pro/sheets/UpgradeSheet';
 import {ProEndedSheet} from '../../../src/features/pro/sheets/ProEndedSheet';
 import {AccountPickerSheet} from '../../../src/ui/sheets/AccountPickerSheet';
+import {DuringPickerSheet} from '../../../src/ui/sheets/DuringPickerSheet';
 import {EditHeadingsSheet} from '../../../src/features/money/sheets/EditHeadingsSheet';
 import '../../../src/navigation/sheets'; // registers, through the mock below (jest hoists it above the imports)
 
@@ -50,6 +52,7 @@ const EXPECTED: Record<string, unknown> = {
   'change-name-sheet': ChangeNameSheet,
   'month-year-picker-sheet': MonthYearPickerSheet,
   'theme-picker-sheet': ThemePickerSheet,
+  'accent-picker-sheet': AccentPickerSheet,
   'week-start-picker-sheet': WeekStartPickerSheet,
   'month-start-picker-sheet': MonthStartPickerSheet,
   'language-picker-sheet': LanguagePickerSheet,
@@ -62,6 +65,7 @@ const EXPECTED: Record<string, unknown> = {
   'upgrade-sheet': UpgradeSheet,
   'pro-ended-sheet': ProEndedSheet,
   'account-picker-sheet': AccountPickerSheet,
+  'during-picker-sheet': DuringPickerSheet,
   'edit-headings-sheet': EditHeadingsSheet,
 };
 

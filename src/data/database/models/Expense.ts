@@ -22,6 +22,8 @@ export class Expense extends Model {
   @text('account_id') accountId!: string;
   /** v6 (P9): the recurring rule this row was made from; null when entered by hand. */
   @text('recurring_id') recurringId!: string | null;
+  /** v7: what the user was doing when they paid (a time entry), or null. */
+  @text('time_entry_id') timeEntryId!: string | null;
   @readonly @date('created_at') createdAt!: Date;
   @date('updated_at') updatedAt!: Date;
 

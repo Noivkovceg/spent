@@ -21,13 +21,13 @@ export const UndoBar: React.FC<UndoBarProps> = memo(({message, undoLabel, onUndo
       onLayout={onHeight ? event => onHeight(event.nativeEvent.layout.height) : undefined}
       style={[
         gs.absolute,
-        gs.rounded12,
+        gs.roundedFull,
         gs.rowBetweenCenter,
         gs.gap8,
         gs.px14,
         gs.py10,
         styles.bar,
-        {bottom, backgroundColor: colors.secondaryAccent},
+        {bottom, backgroundColor: colors.containerColor},
       ]}>
       {/* One line: a long title ends in "…", the amount it names stays in the Undo label. */}
       <PrimaryText token="meta" color={colors.primaryText} numberOfLines={1} style={gs.flexShrink}>
@@ -39,8 +39,8 @@ export const UndoBar: React.FC<UndoBarProps> = memo(({message, undoLabel, onUndo
         accessibilityRole="button"
         accessibilityLabel={undoLabel}
         hitSlop={UNDO_HIT_SLOP}
-        style={[gs.px14, gs.rounded10, styles.undo, {backgroundColor: colors.positiveFill}]}>
-        <PrimaryText token="meta" weight="semibold" color={colors.onPositiveFill}>
+        style={[gs.px14, gs.roundedFull, styles.undo, {backgroundColor: colors.accent}]}>
+        <PrimaryText token="meta" weight="semibold" color={colors.onAccent}>
           {t('common.undo')}
         </PrimaryText>
       </TouchableOpacity>

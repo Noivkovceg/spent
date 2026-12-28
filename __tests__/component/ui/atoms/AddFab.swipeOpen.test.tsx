@@ -21,7 +21,13 @@ jest.mock('../../../../src/platform/navigationUtils', () => ({
 }));
 // Swipe actions on, unless a test turns them off (Settings → Swipe actions).
 const mockSwipePref = {on: true};
-jest.mock('../../../../src/ui/hooks/usePreference', () => ({usePreference: () => mockSwipePref.on}));
+jest.mock('../../../../src/ui/hooks/usePreference', () => ({
+  // Every switch reads as this one; what is not a switch (theme, accent) reads as stored.
+  usePreference: (preference: {get: () => unknown}) => {
+    const stored = preference.get();
+    return typeof stored === 'boolean' ? mockSwipePref.on : stored;
+  },
+}));
 
 interface SwipeCallbacks {
   onSwipeableWillOpen: () => void;

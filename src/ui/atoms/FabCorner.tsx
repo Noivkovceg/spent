@@ -1,9 +1,12 @@
 import React, {useEffect, useRef} from 'react';
 import {Animated, I18nManager, StyleSheet} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {useBottomBarSpace} from '../context/BottomBarContext';
 
 /** How long the button takes to fade out or back (X17). */
 const FADE_MS = 150;
+/** The corner's offset from the edges. */
+const CORNER = 15;
 
 interface FabCornerProps {
   children: React.ReactNode;
@@ -24,7 +27,9 @@ interface FabCornerProps {
  */
 export const FabCorner: React.FC<FabCornerProps> = ({children, hidden = false, faded = false}) => {
   const insets = useSafeAreaInsets();
-  const edge = 15 + (I18nManager.isRTL ? insets.left : insets.right);
+  // On a tab the corner is above the floating bar, not behind it.
+  const barSpace = useBottomBarSpace();
+  const edge = CORNER + (I18nManager.isRTL ? insets.left : insets.right);
   const opacity = useRef(new Animated.Value(1)).current;
   useEffect(() => {
     Animated.timing(opacity, {toValue: faded ? 0 : 1, duration: FADE_MS, useNativeDriver: true}).start();
@@ -33,13 +38,13 @@ export const FabCorner: React.FC<FabCornerProps> = ({children, hidden = false, f
     <Animated.View
       testID="fab-corner"
       pointerEvents={faded ? 'none' : 'auto'}
-      style={[styles.corner, {end: edge, opacity}, hidden && styles.hidden]}>
+      style={[styles.corner, {end: edge, bottom: CORNER + barSpace, opacity}, hidden && styles.hidden]}>
       {children}
     </Animated.View>
   );
 };
 
 const styles = StyleSheet.create({
-  corner: {position: 'absolute', bottom: 15, zIndex: 1},
+  corner: {position: 'absolute', zIndex: 1},
   hidden: {display: 'none'},
 });

@@ -17,7 +17,7 @@ export const weekStartPreference = createMmkvPreference<WeekStartDay>(
 /** Where each choice sits in a Sunday-first array of weekday names. */
 export const WEEK_START_NAME_INDEX: Record<WeekStartDay, number> = {sunday: 0, monday: 1, saturday: 6};
 
-/** How many positions the Sunday-first weekday arrays shift left. @internal test */
+/** How many positions the Sunday-first weekday arrays shift left. */
 export const weekStartOffset = (start: WeekStartDay): 0 | 1 | 6 =>
   start === 'monday' ? 1 : start === 'saturday' ? 6 : 0;
 

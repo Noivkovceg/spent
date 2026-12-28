@@ -81,7 +81,7 @@ it('tints the tile at 0.12 with the thing’s colour', async () => {
   const tinted = flat(screen.getByTestId('row-tile', {includeHiddenElements: true}).props['style']);
   expect(tinted.backgroundColor).toBe(hexToRgba('#3D9090', 0.12));
   expect(tinted.width).toBe(36);
-  expect(tinted.borderRadius).toBe(10);
+  expect(tinted.borderRadius).toBe(18);
 });
 
 it('draws a tile with no colour on controlFill', async () => {
@@ -140,12 +140,12 @@ it('puts the amount under the title at large text', async () => {
   expect(screen.getByText('₹20,000')).toBeTruthy();
 });
 
-it('draws a card on the container colour with a 12 radius and a 6 gap below', async () => {
+it('draws a card on the container colour with the card radius and a gap below', async () => {
   const colors = await themeColors();
   await renderWithTheme(<Row title="HDFC" container="card" testID="row" />);
   const frame = flat(screen.getByTestId('row').props['style']);
   expect(frame.backgroundColor).toBe(colors.containerColor);
-  expect(frame.borderRadius).toBe(12);
+  expect(frame.borderRadius).toBe(22);
   expect(frame.marginBottom).toBe(6);
 });
 

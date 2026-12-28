@@ -50,11 +50,10 @@
 	<true/>
 	<key>UIAppFonts</key>
 	<array>
-		<string>GoogleSansCode-Regular.ttf</string>
-		<string>GoogleSansCode-Light.ttf</string>
-		<string>GoogleSansCode-Medium.ttf</string>
-		<string>GoogleSansCode-SemiBold.ttf</string>
-		<string>GoogleSansCode-Bold.ttf</string>
+		<string>Inter-Regular.ttf</string>
+		<string>Inter-Medium.ttf</string>
+		<string>Inter-SemiBold.ttf</string>
+		<string>Inter-Bold.ttf</string>
 	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>

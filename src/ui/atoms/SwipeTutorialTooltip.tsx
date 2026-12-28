@@ -25,7 +25,7 @@ const SwipeTutorialTooltipComponent: React.FC<SwipeTutorialTooltipProps> = ({onD
       style={[
         gs.mx16,
         gs.mb10,
-        gs.rounded12,
+        gs.roundedPop,
         gs.p14,
         gs.rowBetweenCenter,
         styles.outline,

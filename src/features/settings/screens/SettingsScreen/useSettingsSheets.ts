@@ -65,6 +65,10 @@ export const useSettingsSheets = ({preferences, budget}: Pick<Settings, 'prefere
     });
   };
 
+  const openAccentPicker = () => {
+    void SheetManager.show('accent-picker-sheet');
+  };
+
   const openLanguagePicker = () => {
     void SheetManager.show('language-picker-sheet', {
       payload: {
@@ -82,6 +86,7 @@ export const useSettingsSheets = ({preferences, budget}: Pick<Settings, 'prefere
     openNoiseFloor,
     openWeekStartPicker,
     openThemePicker,
+    openAccentPicker,
     // The same rename flow as the Home header's avatar (useUserName).
     openNameSheet: useRenameSheet(),
     openLanguagePicker,

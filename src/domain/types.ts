@@ -52,6 +52,8 @@ interface ExpenseData {
   recurringId?: string | null;
   /** The account it was paid from (schema v5), for a list row's "Category · Account" line. */
   accountId?: string | null;
+  /** What the user was doing when they paid: a time entry (schema v7), or null. */
+  timeEntryId?: string | null;
 }
 
 /**

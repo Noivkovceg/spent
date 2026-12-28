@@ -11,7 +11,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import {fromRoot} from '../harness/paths';
+import {fromRoot, relativeTo} from '../harness/paths';
 
 const walk = (dir: string): string[] =>
   fs.readdirSync(dir, {withFileTypes: true}).flatMap(entry => {
@@ -21,10 +21,12 @@ const walk = (dir: string): string[] =>
 
 const sources = walk(fromRoot('src'))
   .filter(file => /\.tsx?$/.test(file))
-  .map(file => ({file: path.relative(fromRoot(), file), text: fs.readFileSync(file, 'utf8')}));
+  .map(file => ({file: relativeTo(file), text: fs.readFileSync(file, 'utf8')}));
 
 const FOCUS_EFFECT_ALLOWED = new Set([
   'src/ui/hooks/useFreshWhileFocused.ts',
+  // A clock, not a read: it ticks only while its screen is looked at.
+  'src/ui/hooks/useNow.ts',
   // Clears another person's header before useFreshWhileFocused reads this one's.
   'src/features/money/screens/IndividualDebtsScreen/useIndividualDebts.ts',
 ]);

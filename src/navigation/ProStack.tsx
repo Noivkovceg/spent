@@ -33,6 +33,7 @@ export interface ProScreen {
  * inside a free feature is gated like a whole Pro feature.)
  */
 export const PRO_SCREENS: readonly ProScreen[] = [
+  {name: 'MoneyScreen', component: MoneyScreen},
   {name: 'AccountScreen', component: AccountScreen},
   {name: 'AccountFormScreen', component: AccountFormScreen},
   {name: 'TransferScreen', component: TransferScreen},
@@ -52,9 +53,3 @@ export const PRO_SCREENS: readonly ProScreen[] = [
  * imported here (L8) and HomeStack hands it to the Reports tab only while Pro is applied.
  */
 export const PRO_TRENDS_BODY = TrendsBody;
-
-/**
- * The Money tab (held accounts): Pro's, though its feature also holds Debts, which Free has. It
- * is imported here (L8, launch item E-03) and HomeStack mounts the tab only while Pro is applied.
- */
-export const PRO_MONEY_TAB = MoneyScreen;

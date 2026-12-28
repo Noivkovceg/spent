@@ -12,6 +12,15 @@ import {
   Transfer,
   Checkpoint,
   RecurringRule,
+  Task,
+  TimeEntry,
+  BlockRule,
+  Block,
+  Habit,
+  HabitEntry,
+  TimeGoal,
+  MonthGoal,
+  MonthReview,
 } from '.';
 
 /**
@@ -33,4 +42,13 @@ export const MODEL_CLASSES = [
   Transfer,
   Checkpoint,
   RecurringRule,
+  Task,
+  TimeEntry,
+  BlockRule,
+  Block,
+  Habit,
+  HabitEntry,
+  TimeGoal,
+  MonthGoal,
+  MonthReview,
 ];

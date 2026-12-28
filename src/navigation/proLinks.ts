@@ -9,6 +9,7 @@ import {getAppliedPro} from '../pro/proGate';
  * @internal Read through the functions below; tests check it matches PRO_SCREENS.
  */
 export const PRO_ROUTES: readonly string[] = [
+  'MoneyScreen',
   'AccountScreen',
   'AccountFormScreen',
   'TransferScreen',

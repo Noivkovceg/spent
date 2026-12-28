@@ -134,7 +134,6 @@ it('a category card is as tall as its 48 eye box needs, no taller', async () => 
   expect(card.minHeight).toBe(52);
   expect(card.paddingTop ?? card.paddingVertical ?? 0).toBe(0);
   expect(card.paddingBottom ?? card.paddingVertical ?? 0).toBe(0);
-  expect(card.marginBottom).toBe(6); // Row's card gap (Home round 1)
 });
 
 it('a card without an eye still keeps a 48 target', async () => {

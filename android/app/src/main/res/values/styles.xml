@@ -4,8 +4,17 @@
     <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
         <!-- Customize your theme here. -->
         <item name="android:editTextBackground">@drawable/rn_edit_text_material</item>
+        <item name="android:timePickerDialogTheme">@style/SpentPickerDialog</item>
+        <item name="android:datePickerDialogTheme">@style/SpentPickerDialog</item>
     </style>
 
+    <!-- Android's own clock and calendar dialogs, on the app's surface and in its ink instead of the
+         system's grey and teal. Ink, not the accent: the accent is the user's and changes in the app;
+         the buttons take it from JavaScript. Light here, dark in values-night. -->
+    <style name="SpentPickerDialog" parent="@android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/date_dialog_surface</item>
+        <item name="android:colorAccent">@color/picker_dialog_ink</item>
+    </style>
 
     <!-- The quick-add sheet (2.8): a see-through window over the home screen.
          The system dims what is behind it from the first frame (Material's
