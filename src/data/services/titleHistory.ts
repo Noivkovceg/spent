@@ -13,3 +13,7 @@
 /** Parameters: [titleKey(title), userId]. Returns at most one `category_id`. */
 export const TITLE_HISTORY_SQL =
   "select category_id from expenses where lower(trim(title)) = ? and +user_id = ? and _status is not 'deleted' order by date desc limit 1";
+
+/** Parameters: [userId]. The last titles with their categories, newest first: where a title only like one of them is looked for. */
+export const RECENT_TITLES_SQL =
+  "select title, category_id from expenses where user_id = ? and _status is not 'deleted' order by date desc limit 400";

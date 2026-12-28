@@ -10,7 +10,7 @@ import {encodeSchema} from '@nozbe/watermelondb/adapters/sqlite/encodeSchema';
 import {schema} from '../../src/data/database/schema';
 import {migrations} from '../../src/data/database/migrations';
 import {EXPENSES_TITLE_KEY_INDEX_SQL} from '../../src/data/database/indexes';
-import {TITLE_HISTORY_SQL} from '../../src/data/services/titleHistory';
+import {RECENT_TITLES_SQL, TITLE_HISTORY_SQL} from '../../src/data/services/titleHistory';
 import {titleKey} from '../../src/domain/titleKey';
 
 interface CategoryRow {
@@ -80,5 +80,18 @@ describe('categorise from history: the query', () => {
     const v5 = migrations.sortedMigrations.find(m => m.toVersion === 5);
     const sqls = (v5?.steps ?? []).flatMap(step => ('sql' in step && typeof step.sql === 'string' ? [step.sql] : []));
     expect(sqls).toContain(EXPENSES_TITLE_KEY_INDEX_SQL);
+  });
+
+  it('the last titles come newest first, each with its category, from the user and date index', () => {
+    const db = fresh();
+    const rows = db.query<{title: string; category_id: string}>(RECENT_TITLES_SQL).all('u1');
+    expect(rows.map(row => row.title)).toEqual(['Café', 'chai ', 'Chai']);
+    const plan = db
+      .query<PlanRow>(`explain query plan ${RECENT_TITLES_SQL}`)
+      .all('u1')
+      .map(row => row.detail)
+      .join(' ');
+    expect(plan).toContain('USING INDEX');
+    expect(plan).not.toContain('SCAN');
   });
 });

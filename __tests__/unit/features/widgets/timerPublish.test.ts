@@ -11,7 +11,8 @@ import {createTask} from '../../../../src/data/services/taskService';
 import {createTimeEntry, getRunningEntry, startTimer, stopTimer} from '../../../../src/data/services/timeService';
 import {accentPreference} from '../../../../src/ui/accentPreference';
 import {ACCENTS, ACCENT_NAMES} from '../../../../src/ui/accents';
-import {MINUTE_MS} from '../../../../src/domain/time';
+import {HOUR_MS, MINUTE_MS} from '../../../../src/domain/time';
+import {timerAskHoursPreference, timerNoticePreference} from '../../../../src/platform/timerPreferences';
 import {seedAccounts, type AccountsSeed} from '../../../harness/accountsSeed';
 import * as services from '../../../harness/services';
 
@@ -38,6 +39,9 @@ interface Snapshot {
   day: string;
   dayMs: number;
   running: {id: string; title: string; startAt: number} | null;
+  below: {id: string} | null;
+  notice: boolean;
+  askAfterMs: number;
   quick: Array<{title: string; taskId: string; categoryId: string}>;
   light: object;
   dark: object;
@@ -51,9 +55,14 @@ const at = (clock: string, day = TODAY): number => new Date(`${day}T${clock}:00`
 let seed: AccountsSeed;
 let stop: () => void = () => undefined;
 let appIs: (state: AppStateStatus) => void = () => undefined;
+let shadeClosed: () => void = () => undefined;
 beforeEach(async () => {
   jest.useFakeTimers({now: at('12:00'), advanceTimers: true});
-  jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((type, listener) => {
+    if (type === 'focus') {
+      shadeClosed = () => listener('active');
+      return {remove: () => (shadeClosed = () => undefined)};
+    }
     appIs = listener;
     return {remove: () => (appIs = () => undefined)};
   });
@@ -65,6 +74,8 @@ beforeEach(async () => {
 afterEach(async () => {
   stop();
   accentPreference.set(ACCENT_NAMES[0]);
+  timerNoticePreference.set(true);
+  timerAskHoursPreference.set(3);
   await i18n.changeLanguage('en');
   jest.restoreAllMocks();
   jest.useRealTimers();
@@ -181,6 +192,30 @@ it('saves what was pressed on the widget, at the start and on every return to th
   expect(last()).toMatchObject({running: null, dayMs: 20 * MINUTE_MS});
   expect(mockQueue).toEqual([]);
   expect(await getRunningEntry(seed.userId)).toBeNull();
+});
+
+it('two at once: the one beneath is told too, and no minute is counted twice', async () => {
+  await did('Swim', '06:00', '06:30');
+  const work = await startTimer(seed.userId, {title: 'Work'}, {startAt: at('09:00')});
+  await did('Lunch', '10:00', '10:30');
+  const call = await startTimer(seed.userId, {title: 'Call'}, {startAt: at('11:00'), meanwhile: true});
+  await begin();
+  expect(last()).toMatchObject({running: {id: call}, below: {id: work}, dayMs: 30 * MINUTE_MS});
+});
+
+it('tells whether to show it and when to ask, and hears a Stop pressed among the notifications', async () => {
+  const id = await startTimer(seed.userId, {title: 'Walk'}, {startAt: at('11:00')});
+  await begin();
+  expect(last()).toMatchObject({notice: true, askAfterMs: 3 * HOUR_MS, below: null});
+  timerNoticePreference.set(false);
+  timerAskHoursPreference.set(0);
+  await settle();
+  expect(last()).toMatchObject({notice: false, askAfterMs: 0, running: {id}});
+  const pressed = {id: 's', type: 'stop', at: at('11:30'), title: '', taskId: '', categoryId: ''};
+  mockQueue = [pressed];
+  shadeClosed();
+  await settle();
+  expect(last().running).toBeNull();
 });
 
 it('sends nothing once stopped, nor on a phone without the widget', async () => {

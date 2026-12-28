@@ -75,6 +75,8 @@ interface CategoryTotal extends TimeTotal {
 
 export interface TimeReport {
   totalMs: number;
+  /** How much more the things add up to than the clock says: the minutes two of them ran at once. */
+  doubledMs: number;
   /** The total less the one before; null when nothing was recorded before. */
   changeMs: number | null;
   perDayMs: number;
@@ -132,9 +134,11 @@ export const timeReport = (
   }
   const days = daysOf(period);
   const perDay = coveredPerDay(entries, days, now);
+  const summedMs = inside.reduce((sum, entry) => sum + overlapMs(spanOf(entry, now), window), 0);
 
   return {
     totalMs,
+    doubledMs: Math.max(0, summedMs - totalMs),
     changeMs: beforeMs > 0 ? totalMs - beforeMs : null,
     perDayMs: totalMs / Math.max(1, daysSoFarIn(period, today)),
     days: days.map((day, index) => ({day, ms: perDay[index] ?? 0})),

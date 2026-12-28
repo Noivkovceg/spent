@@ -14,7 +14,7 @@ import {HomeStack} from '../../../src/navigation/HomeStack';
 import type {HomeStackParamList} from '../../../src/navigation/types';
 import {setNavigationRef} from '../../../src/platform/navigationUtils';
 import {whatsNewSeenPreference} from '../../../src/platform/proNotices';
-import {renderWithTheme} from '../../harness/render';
+import {renderInApp} from '../../harness/render';
 
 jest.mock('react-i18next', () => require('../../harness/mocks/reactI18next'));
 jest.mock('../../../src/pro/entitlementStore', () => require('../../harness/mocks/entitlement').entitlementStoreMock());
@@ -66,7 +66,7 @@ const navigation = createNavigationContainerRef<HomeStackParamList>();
 
 const mountOnWhatsNew = async () => {
   setNavigationRef(navigation);
-  const view = await renderWithTheme(
+  const view = await renderInApp(
     <NavigationContainer ref={navigation}>
       <HomeStack />
     </NavigationContainer>,

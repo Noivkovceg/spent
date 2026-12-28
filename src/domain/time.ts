@@ -115,6 +115,38 @@ const mergeSpans = (spans: readonly Span[]): Span[] => {
 export const coveredMs = (spans: readonly Span[]): number =>
   mergeSpans(spans).reduce((sum, span) => sum + (span.end - span.start), 0);
 
+/** Shorter than this, nothing written down is not worth asking about: a door, a kettle, a stretch of the legs. */
+const GAP_MS = 20 * MINUTE_MS;
+
+/**
+ * The stretches of a day nothing was recorded for, oldest first: from the first thing recorded to the
+ * last, or on the day going on to `now`. What came before the first is the night, not a gap. `known` is
+ * time accounted for some other way (a block of sleep or work).
+ */
+export const gapsIn = (
+  day: IsoDay,
+  entries: readonly Pick<TimeEntryData, 'startAt' | 'endAt'>[],
+  now: number,
+  known: readonly Span[] = [],
+): Span[] => {
+  const {start, end} = daySpan(day);
+  const spans = entries.map(entry => spanOf(entry, now));
+  if (spans.length === 0) {
+    return [];
+  }
+  const last = now < end ? now : Math.min(end, Math.max(...spans.map(span => span.end)));
+  const gaps: Span[] = [];
+  let at = Math.max(start, Math.min(...spans.map(span => span.start)));
+  for (const next of [...mergeSpans([...spans, ...known]), {start: last, end: last}]) {
+    const gap = {start: at, end: Math.min(next.start, last)};
+    if (gap.end - gap.start >= GAP_MS) {
+      gaps.push(gap);
+    }
+    at = Math.max(at, next.end);
+  }
+  return gaps;
+};
+
 /** A total for one thing (a category, a task) over a window. */
 export interface TimeTotal {
   key: string;

@@ -1,7 +1,7 @@
 /**
  * Tickets: M33.
  */
-import {entriesToCsv, type CsvView} from '../../../../../src/data/backup/export/csv';
+import {entriesToCsv, timeToCsv, type CsvView} from '../../../../../src/data/backup/export/csv';
 import type {ExportData} from '../../../../../src/data/backup/export/validate';
 
 /** The 2.7 call shape: expenses only. */
@@ -305,6 +305,36 @@ describe('entriesToCsv: a free user’s file holds only what Free shows', () => 
       '2026-07-18,Salary,,Salary,50000,income,HDFC',
       '2026-07-19,Logo job,,Freelance,3000,income,Cash',
       '2026-07-20,Freelance,,Freelance,700,income,Cash',
+    ]);
+  });
+});
+
+describe('timeToCsv', () => {
+  const at = (clock: string) => new Date(`2026-11-04T${clock}:00`).getTime();
+  const entry = (part: Partial<ExportData['timeEntries'][number]>): ExportData['timeEntries'][number] => ({
+    ref: 'e1',
+    title: '',
+    startAt: at('09:00'),
+    endAt: at('10:30'),
+    createdAt: 0,
+    updatedAt: 0,
+    ...part,
+  });
+
+  it('one row for each finished stretch, oldest first, a task under its own words', () => {
+    const csv = timeToCsv({
+      tasks: [{ref: 't1', title: '=Report'} as ExportData['tasks'][number]],
+      timeEntries: [
+        entry({title: 'Lunch, long', startAt: at('12:00'), endAt: at('12:45'), category: {name: 'Food'}}),
+        entry({task: 't1'}),
+        entry({title: 'Still going', endAt: null}),
+      ],
+    });
+    expect(lines(csv)).toEqual([
+      'Date,Start,End,Minutes,Title,Category',
+      "2026-11-04,09:00,10:30,90,'=Report,",
+      '2026-11-04,12:00,12:45,45,"Lunch, long",Food',
+      '',
     ]);
   });
 });

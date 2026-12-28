@@ -1,5 +1,6 @@
 import type {ExportData} from './validate';
-import {compareDateKeys, toDayKey} from '../../../domain/dates';
+import {compareDateKeys, formatDate, toDayKey} from '../../../domain/dates';
+import {MINUTE_MS} from '../../../domain/time';
 import {primaryIncomeCategory} from '../../../domain/incomeCategories';
 
 /**
@@ -166,4 +167,32 @@ export const entriesToCsv = (data: CsvData, view: CsvView = FREE_VIEW): string =
     );
 
   return BOM + [header.join(','), ...rows].join(CRLF) + CRLF;
+};
+
+const TIME_HEADER = ['Date', 'Start', 'End', 'Minutes', 'Title', 'Category'];
+
+/**
+ * Every finished stretch of time, one row each, oldest first, under the day it began. A running timer
+ * has no end and is left out. A task's time carries the task's words.
+ */
+export const timeToCsv = ({timeEntries, tasks}: Pick<ExportData, 'timeEntries' | 'tasks'>): string => {
+  const taskTitle = new Map(tasks.map(task => [task.ref, task.title]));
+  const rows = [...timeEntries]
+    .sort((a, b) => a.startAt - b.startAt)
+    .flatMap(entry => {
+      if (entry.endAt === null) {
+        return [];
+      }
+      return [
+        [
+          formatDate(new Date(entry.startAt)),
+          formatDate(new Date(entry.startAt), 'HH:mm'),
+          formatDate(new Date(entry.endAt), 'HH:mm'),
+          String(Math.round((entry.endAt - entry.startAt) / MINUTE_MS)),
+          escapeField(entry.title || (entry.task === undefined ? '' : (taskTitle.get(entry.task) ?? ''))),
+          escapeField(entry.category?.name ?? ''),
+        ].join(','),
+      ];
+    });
+  return BOM + [TIME_HEADER.join(','), ...rows].join(CRLF) + CRLF;
 };

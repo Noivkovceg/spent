@@ -3,6 +3,7 @@ import {ScrollView, StyleSheet, View} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import {AddFab} from '../../../../ui/atoms/AddFab';
 import {AutoBackupBanner} from '../../../../ui/atoms/AutoBackupBanner';
+import {IconButton} from '../../../../ui/atoms/IconButton';
 import {DataErrorBanner} from '../../../../ui/atoms/DataErrorBanner';
 import {Pill} from '../../../../ui/atoms/Pill';
 import {PrimaryText} from '../../../../ui/atoms/PrimaryText';
@@ -19,13 +20,15 @@ import {useNow} from '../../../../ui/hooks/useNow';
 import {useThemeColors} from '../../../../ui/hooks/useThemeColors';
 import {SPACE, gs} from '../../../../ui/globalStyles';
 import {shiftIsoDay} from '../../../../domain/dates';
-import {arrangeTasks, type TaskData, type TimeEntryData} from '../../../../domain/time';
+import {arrangeTasks, gapsIn, type Span, type TaskData, type TimeEntryData} from '../../../../domain/time';
 import type {IsoDay} from '../../../../domain/types';
 import {formatDisplayDate} from '../../../../platform/dateFormat';
 import {logRejection} from '../../../../platform/errorLog';
 import {navigate} from '../../../../platform/navigationUtils';
 import {DayTitle} from '../../../../ui/molecules/DayTitle';
 import {EntryRow} from '../../components/EntryRow';
+import {GettingStarted} from '../../components/GettingStarted';
+import {GapRow} from '../../components/GapRow';
 import {TaskRow} from '../../components/TaskRow';
 import {TimerHero} from '../../components/TimerHero';
 import {useDay} from '../../hooks/useDay';
@@ -34,9 +37,15 @@ import {useTimerActions} from '../../hooks/useTimerActions';
 
 const DOMAINS = ['user', 'currency', 'category'];
 const HALF_MINUTE = 30_000;
+/** The longest stretches with nothing recorded, offered to fill in. */
+const GAPS_SHOWN = 3;
+
+/** Where a line of the day's list begins: a stretch of time, or a gap between two. */
+const startOf = (item: TimeEntryData | Span): number => ('id' in item ? item.startAt : item.start);
 
 const openEntry = (entry: TimeEntryData) => navigate('TimeEntryScreen', {entryId: entry.id});
 const openTask = (task: TaskData) => navigate('TaskScreen', {taskId: task.id});
+const openSearch = () => navigate('SearchScreen');
 const openAutoBackup = () => navigate('AutoBackupScreen');
 
 /** Other features' parts of this page, handed over because no feature imports another. */
@@ -63,19 +72,31 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({parts}) => {
   const listEnd = useListEndSpace();
   const [laterShown, setLaterShown] = useState(false);
 
-  const running = isToday ? data?.entries.find(entry => entry.endAt === null) : undefined;
+  // The one started last first: that is the one Stop stops.
+  const going = isToday ? (data?.entries ?? []).filter(entry => entry.endAt === null).reverse() : [];
+  const [running] = going;
   const now = useNow(running ? HALF_MINUTE : null);
 
   const shift = useCallback((delta: -1 | 1) => setPast(shiftIsoDay(day, delta)), [day]);
   const startSubject = useCallback((subject?: Parameters<typeof start>[0]) => logRejection(start(subject)), [start]);
   const startTask = useCallback((task: TaskData) => startSubject({taskId: task.id}), [startSubject]);
   const stopNow = useCallback(() => logRejection(stop()), [stop]);
+  const stopEntry = useCallback((entry: TimeEntryData) => logRejection(stop(entry.id)), [stop]);
+  const startMeanwhile = useCallback(() => logRejection(start({}, true)), [start]);
   const tickTask = useCallback((task: TaskData) => logRejection(tick(task)), [tick]);
 
   const tasks = useMemo(() => arrangeTasks(data?.tasks ?? [], today), [data?.tasks, today]);
   const again = (data?.recent ?? []).filter(recent => !running || recent.title !== running.title);
   // Newest first: the one to correct is almost always the last.
   const entries = [...(data?.entries ?? [])].reverse();
+  // Someone who times only a few things is not to be asked about every pause between them.
+  const gaps = gapsIn(day, entries, now)
+    .sort((a, b) => b.end - b.start - (a.end - a.start))
+    .slice(0, GAPS_SHOWN);
+  const fillGap = useCallback(
+    (gap: Span) => navigate('TimeEntryScreen', {day, startAt: gap.start, endAt: gap.end}),
+    [day],
+  );
 
   const title = isToday
     ? t('time.today')
@@ -102,7 +123,11 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({parts}) => {
     <>
       <PrimaryView colors={colors} useBottomPadding={false} useSidePadding={false}>
         <View style={gs.px16}>
-          <AppBar variant="tab" title={<DayTitle title={title} onShift={shift} canGoForward={!isToday} />} />
+          <AppBar
+            variant="tab"
+            title={<DayTitle title={title} onShift={shift} canGoForward={!isToday} />}
+            actions={[<IconButton icon="search" accessibilityLabel={t('search.title')} onPress={openSearch} />]}
+          />
         </View>
         <ScrollView
           testID="today-scroll"
@@ -119,11 +144,13 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({parts}) => {
             day={day}
             label={heroLabel}
             entries={data?.entries ?? []}
-            running={running}
+            running={going}
             onStart={isToday ? () => startSubject() : undefined}
-            onStop={stopNow}
+            onMeanwhile={startMeanwhile}
+            onStop={stopEntry}
             onChange={openEntry}
           />
+          {isToday ? <GettingStarted onStartTimer={startSubject} /> : null}
           <parts.blocks day={day} />
           <parts.review day={day} />
 
@@ -182,16 +209,22 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({parts}) => {
           <parts.habits day={day} />
 
           <ListSection title={t('time.whereItWent')}>
-            {entries.map(entry => (
-              <EntryRow
-                key={entry.id}
-                entry={entry}
-                category={categoryOf(entry.categoryId)}
-                spent={data?.spentDuring.get(entry.id) ?? 0}
-                now={now}
-                onPress={openEntry}
-              />
-            ))}
+            {[...entries, ...gaps]
+              .sort((a, b) => startOf(b) - startOf(a))
+              .map(item =>
+                'id' in item ? (
+                  <EntryRow
+                    key={item.id}
+                    entry={item}
+                    category={categoryOf(item.categoryId)}
+                    spent={data?.spentDuring.get(item.id) ?? 0}
+                    now={now}
+                    onPress={openEntry}
+                  />
+                ) : (
+                  <GapRow key={`gap-${item.start}`} gap={item} onPress={fillGap} />
+                ),
+              )}
             <Row
               icon="plus"
               tint={colors.accent}

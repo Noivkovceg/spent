@@ -11,6 +11,15 @@ export const tabBarBottom = (bottomInset: number): number => bottomInset + GAP_U
 /** All the bar covers at the bottom of a tab screen: itself, its gap and the safe area. */
 export const tabBarSpace = (bottomInset: number): number => tabBarBottom(bottomInset) + TAB_BAR_HEIGHT;
 
+/** The gap between the bar and the running timer's strip over it. */
+const STRIP_GAP = 8;
+
+/** Where that strip stands from the screen's bottom edge. */
+export const stripBottom = (bottomInset: number): number => tabBarSpace(bottomInset) + STRIP_GAP;
+
+/** What it covers on top of the bar: itself (52) and the gap. */
+export const STRIP_SPACE = 52 + STRIP_GAP;
+
 /**
  * Where the undo strip sits from the screen's bottom edge (R2, R5): just above the tab bar on a
  * tab screen, and just above the home indicator on a screen without one (an edit or detail screen).
