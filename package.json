@@ -127,7 +127,7 @@
     "type": "modules",
     "jsSrcsDir": "src/native/specs",
     "android": {
-      "javaPackageName": "io.github.noivkovceg.spent.bridge"
+      "javaPackageName": "com.anotherwhy.zero.bridge"
     },
     "ios": {
       "modulesProvider": {
