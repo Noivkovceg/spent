@@ -16,17 +16,23 @@ const DAYS_AHEAD = 14;
  * is already kept that day, by a tick or by enough of them around it.
  */
 export const habitReminders = async (userId: string, now: number): Promise<Reminder[]> => {
-  const habits = (await getHabits(userId)).filter(habit => habit.reminderMinute !== null);
+  const habits = (await getHabits(userId)).flatMap(habit =>
+    habit.reminderMinute === null ? [] : [{habit, minute: habit.reminderMinute}],
+  );
   if (habits.length === 0) {
     return [];
   }
   // What was ticked on the home screen while the app was closed needs no reminder either.
   await applyHabitActions();
   const today = formatDate(now) as IsoDay; // formatDate's default shape is YYYY-MM-DD
-  const entries = await getHabitEntries(userId, shiftIsoDay(today, -Math.max(...habits.map(lookBack))), today);
+  const entries = await getHabitEntries(
+    userId,
+    shiftIsoDay(today, -Math.max(...habits.map(({habit}) => lookBack(habit)))),
+    today,
+  );
   const days = Array.from({length: DAYS_AHEAD}, (_, i) => shiftIsoDay(today, i));
   return habits
-    .flatMap(habit => {
+    .flatMap(({habit, minute}) => {
       const own = entries.filter(entry => entry.habitId === habit.id);
       return days
         .filter(day => fallsOn(habit.reminderDays, day) && habitOnDay(habit, own, day).left)
@@ -34,7 +40,7 @@ export const habitReminders = async (userId: string, now: number): Promise<Remin
           id: `habit:${habit.id}:${day}`,
           title: habit.title,
           body: habit.question || i18n.t('habits.reminderQuestion'),
-          fireAtMs: momentOfMinute(day, habit.reminderMinute ?? 0),
+          fireAtMs: momentOfMinute(day, minute),
           link: `zero://habit?habitId=${encodeURIComponent(habit.id)}`,
           // A number has to be said in the app.
           ...(habit.kind === 'yesNo' ? {habit: {id: habit.id, day, done: i18n.t('habits.done')}} : {}),

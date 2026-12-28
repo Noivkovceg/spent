@@ -46,6 +46,11 @@ it('come every day at their time for two weeks, soonest first, and say the habit
   });
 });
 
+it('are none without a habit that asks for one', async () => {
+  await createHabit('u1', {title: 'Quiet', color: ''});
+  expect(await habitReminders('u1', NOW)).toEqual([]);
+});
+
 it('come only on their weekdays, and not for one that is archived', async () => {
   await createHabit('u1', {title: 'Swim', color: '', reminderMinute: 1080, reminderDays: bitOf(1) + bitOf(5)});
   const old = await createHabit('u1', {title: 'Old', color: '', reminderMinute: 1080});

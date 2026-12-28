@@ -35,7 +35,9 @@ const HABIT: HabitData = {
   sortOrder: 10,
 };
 const NEW = draftOf(null, '#4588BB');
-const {id: _id, userId: _userId, archivedAt: _archivedAt, sortOrder: _sortOrder, ...FIELDS} = HABIT;
+/** What the form does not hold: whose it is, its place and whether it is put away. */
+const APART = ['id', 'userId', 'archivedAt', 'sortOrder'];
+const FIELDS = Object.fromEntries(Object.entries(HABIT).filter(([key]) => !APART.includes(key)));
 
 it('a saved habit comes back out as it went in, whatever its rhythm', () => {
   const rhythms: Array<Partial<HabitData>> = [
