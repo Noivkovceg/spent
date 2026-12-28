@@ -93,7 +93,7 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({parts}) => {
   // Newest first: the one to correct is almost always the last.
   const entries = [...(data?.entries ?? [])].reverse();
   // Someone who times only a few things is not to be asked about every pause between them.
-  const gaps = gapsIn(day, entries, now)
+  const gaps = gapsIn(day, entries, now, data?.blocks)
     .sort((a, b) => b.end - b.start - (a.end - a.start))
     .slice(0, GAPS_SHOWN);
   const fillGap = useCallback(
