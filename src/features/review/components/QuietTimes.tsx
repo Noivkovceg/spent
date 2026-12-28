@@ -19,7 +19,10 @@ import {useThemeColors} from '../../../ui/hooks/useThemeColors';
 import {SPACE, gs} from '../../../ui/globalStyles';
 import {useQuietTimes} from '../hooks/useQuietTimes';
 
-/** On Habits: the times that are usually free, with a habit that fits each. */
+/** One at a time, above the user's own habits: the next follows an answer. */
+const SHOWN = 1;
+
+/** On Habits: a time that is usually free, with a habit that fits it. */
 export const QuietTimes: React.FC = () => {
   const {t} = useTranslation();
   const colors = useThemeColors();
@@ -33,7 +36,7 @@ export const QuietTimes: React.FC = () => {
     minutes > 0 ? t('review.quietHabit', {habit: title, length: formatDuration(minutes * MINUTE_MS)}) : title;
   return (
     <ListSection title={t('review.quiet')}>
-      {suggestions.map(one => (
+      {suggestions.slice(0, SHOWN).map(one => (
         <View key={one.habitId} style={styles.row} testID={`quiet-${one.habitId}`}>
           <RowTile icon="leaf" tint={colors.accent} />
           <View style={gs.flex1}>

@@ -8,8 +8,9 @@ import {act, fireEvent, screen} from '@testing-library/react-native';
 import '../../../../../src/i18n';
 import {QuietTimes} from '../../../../../src/features/review/components/QuietTimes';
 import * as habitService from '../../../../../src/data/services/habitService';
-import {createTimeEntry} from '../../../../../src/data/services/timeService';
+import {createTimeEntry, getEntriesIn, updateTimeEntry} from '../../../../../src/data/services/timeService';
 import {shiftIsoDay} from '../../../../../src/domain/dates';
+import {daySpan} from '../../../../../src/domain/time';
 import {weekdayOf} from '../../../../../src/domain/weekdays';
 import {quietTimesDismissedPreference} from '../../../../../src/platform/quietTimesPreference';
 import {rerunProducers} from '../../../../../src/pro/producers';
@@ -113,6 +114,25 @@ it('one put away stays away, unless it is undone at once', async () => {
   await screen.unmount();
   await show();
   expect(screen.queryByText('Read')).toBeNull();
+});
+
+it('with several quiet times one is asked about at a time, the next after an answer', async () => {
+  await recordWeeks(28);
+  // Two hours of every Friday are free as well.
+  for (let back = 3; back <= 24; back += 7) {
+    const day = shiftIsoDay(TODAY, -back);
+    const [full] = (await getEntriesIn(seed.userId, daySpan(day))).filter(entry => entry.startAt === at(day, '07:00'));
+    await updateTimeEntry(full?.id ?? '', {endAt: at(day, '20:00')});
+  }
+  await createHabit(seed.userId, {title: 'Read', color: '#112233'});
+  await createHabit(seed.userId, {title: 'Stretch', color: '#332211'});
+  await show();
+  expect(screen.getByText('Friday, 20:00 to 22:00: usually free')).toBeOnTheScreen();
+  expect(screen.queryByText('Stretch')).toBeNull();
+  await press('Not this one');
+  expect(screen.getAllByRole('button', {name: 'Not this one'})).toHaveLength(1);
+  expect(screen.queryByText('Read')).toBeNull();
+  expect(screen.getByText('Stretch')).toBeOnTheScreen();
 });
 
 it('says nothing without a habit, or before two weeks of records', async () => {
