@@ -17,6 +17,7 @@ import {
   type TaskData,
   type TimeEntryData,
 } from './time';
+import {screenPerDay, type ScreenDay} from './screenTime';
 import {busiestHours} from './timeReport';
 import {titleKey} from './titleKey';
 import type {IsoDay} from './types';
@@ -62,6 +63,8 @@ export interface ReviewRows {
   habits: readonly HabitData[];
   habitEntries: readonly HabitEntryData[];
   timeGoals: readonly TimeGoalData[];
+  /** The days of screen time known in both months. */
+  screen: readonly ScreenDay[];
 }
 
 export interface ReviewMonths {
@@ -155,10 +158,20 @@ export type Finding =
       before: number | null;
     }
   /** Every habit kept equally well: none of them is the strongest. */
-  | {kind: 'habitsAlike'; count: number; percent: number};
+  | {kind: 'habitsAlike'; count: number; percent: number}
+  /** An average day of the phone, and the app it mostly went to. */
+  | {
+      kind: 'screen';
+      change: 'more' | 'less' | 'same';
+      perDayMs: number;
+      beforePerDayMs: number | null;
+      mostly: {name: string; perDayMs: number} | null;
+    }
+  /** The app whose average day changed most. */
+  | {kind: 'app'; change: 'more' | 'less'; name: string; perDayMs: number; beforePerDayMs: number};
 
 /** Which part of life a finding is about. @internal test */
-export const areaOf = (finding: Finding): 'money' | 'time' | 'habits' => {
+export const areaOf = (finding: Finding): 'money' | 'time' | 'habits' | 'phone' => {
   switch (finding.kind) {
     case 'title':
     case 'category':
@@ -178,6 +191,9 @@ export const areaOf = (finding: Finding): 'money' | 'time' | 'habits' => {
     case 'habit':
     case 'habitsAlike':
       return 'habits';
+    case 'screen':
+    case 'app':
+      return 'phone';
   }
 };
 
@@ -858,6 +874,58 @@ const habitFindings = (rows: ReviewRows, months: ReviewMonths): Weighed[] => {
   ];
 };
 
+/** Fewer days of screen time than this in a month, and its average says little. */
+const LEAST_SCREEN_DAYS = 7;
+/** An average day changed by less than this is the same day. */
+const LEAST_SCREEN_CHANGE = 15 * MINUTE_MS;
+
+const screenFindings = (rows: ReviewRows, {month, before, now}: ReviewMonths): Weighed[] => {
+  const today = toDayKey(new Date(now));
+  const inPeriod = (period: Period) => rows.screen.filter(({day}) => periodHas(period, day) && day < today);
+  const [here, there] = [inPeriod(month), inPeriod(before)];
+  const perDayMs = screenPerDay(here, '', today);
+  if (here.length < LEAST_SCREEN_DAYS || perDayMs === null || perDayMs < LEAST_SCREEN_CHANGE) {
+    return [];
+  }
+  const comparable = there.length >= LEAST_SCREEN_DAYS;
+  const beforePerDayMs = comparable ? screenPerDay(there, '', today) : null;
+  const apps = [...new Set([...here, ...there].flatMap(day => day.apps.map(app => app.name)))].map(name => ({
+    name,
+    perDayMs: screenPerDay(here, name, today) ?? 0,
+    beforePerDayMs: screenPerDay(there, name, today) ?? 0,
+  }));
+  const longest = apps.reduce<(typeof apps)[number] | null>(
+    (most, app) => (most === null || app.perDayMs > most.perDayMs ? app : most),
+    null,
+  );
+  const change = perDayMs - (beforePerDayMs ?? perDayMs);
+  const phone: Weighed = {
+    finding: {
+      kind: 'screen',
+      change: Math.abs(change) < LEAST_SCREEN_CHANGE ? 'same' : change > 0 ? 'more' : 'less',
+      perDayMs,
+      beforePerDayMs,
+      mostly: longest && longest.perDayMs >= 0.25 * perDayMs ? {name: longest.name, perDayMs: longest.perDayMs} : null,
+    },
+    weight: 0.12 + 0.6 * (Math.abs(change) / perDayMs),
+  };
+  const changeOf = (app: (typeof apps)[number]): number => app.perDayMs - app.beforePerDayMs;
+  const moved = comparable
+    ? apps
+        .filter(app => Math.abs(changeOf(app)) >= LEAST_SCREEN_CHANGE)
+        .sort((a, b) => Math.abs(changeOf(b)) - Math.abs(changeOf(a)))[0]
+    : undefined;
+  return moved === undefined
+    ? [phone]
+    : [
+        phone,
+        {
+          finding: {kind: 'app', change: changeOf(moved) > 0 ? 'more' : 'less', ...moved},
+          weight: 0.1 + 0.6 * (Math.abs(changeOf(moved)) / perDayMs),
+        },
+      ];
+};
+
 /** The three figures over a review. A figure is null when it was not recorded, or there is nothing to compare with. */
 export interface MonthTotals {
   spent: number | null;
@@ -886,7 +954,7 @@ const MOST_FINDINGS = 12;
 
 /**
  * What stands out in `months.month`, the most useful first. The first of each part of life (money,
- * time, habits) comes before the second of any, so the top of the page shows the whole month.
+ * time, habits, the phone) comes before the second of any, so the top of the page shows the whole month.
  */
 export const monthFindings = (rows: ReviewRows, months: ReviewMonths): Finding[] => {
   const blocks = placeBlocks(rows.rules, rows.blocks, daysOf(months.month));
@@ -894,6 +962,7 @@ export const monthFindings = (rows: ReviewRows, months: ReviewMonths): Finding[]
     ...moneyFindings(rows, months, blocks),
     ...timeFindings(rows, months, blocks),
     ...habitFindings(rows, months),
+    ...screenFindings(rows, months),
   ].sort((a, b) => b.weight - a.weight);
   const seen = new Set<string>();
   const [first, rest]: [Finding[], Finding[]] = [[], []];
@@ -947,6 +1016,10 @@ export const goalFrom = (finding: Finding): GoalSeed | null => {
       return {kind: 'habit', title: '', categoryId: null, habitId: finding.habitId, baseline: finding.percent};
     case 'habitsAlike':
       return {kind: 'habit', title: '', categoryId: null, habitId: null, baseline: finding.percent};
+    case 'screen':
+      return about('screen', '', null, Math.round(finding.perDayMs / MINUTE_MS));
+    case 'app':
+      return about('screen', finding.name, null, Math.round(finding.perDayMs / MINUTE_MS));
     case 'weekday':
     case 'hours':
     case 'during':
@@ -956,7 +1029,7 @@ export const goalFrom = (finding: Finding): GoalSeed | null => {
   }
 };
 
-/** Whether a goal like this one is among those already set: about the same thing, in money or times, in time, or a habit. */
+/** Whether a goal like this one is among those already set: about the same thing, in money or times, in time, on the phone, or a habit. */
 export const isGoalSet = (seed: GoalSeed, goals: readonly MonthGoalData[]): boolean => {
   const measure = (kind: MonthGoalData['kind']) => (kind === 'count' ? 'money' : kind);
   return goals.some(goal =>

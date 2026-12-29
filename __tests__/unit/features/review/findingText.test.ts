@@ -195,6 +195,29 @@ it('habits: the best, the least, the only one, or all alike', () => {
   );
 });
 
+it('the phone: an average day beside the month before, and the app behind it', () => {
+  const HOUR = 3_600_000;
+  const phone = {
+    kind: 'screen',
+    change: 'more',
+    perDayMs: 3 * HOUR,
+    beforePerDayMs: 2 * HOUR,
+    mostly: {name: 'Video', perDayMs: HOUR},
+  } as const;
+  expect(read(phone)).toBe(
+    'Screen time went up by 1 h a day | 3 h a day. The month before it was 2 h. | Most of it was Video, 1 h a day.',
+  );
+  expect(read({...phone, change: 'less', perDayMs: HOUR, mostly: null})).toBe(
+    'Screen time went down by 1 h a day | 1 h a day. The month before it was 2 h.',
+  );
+  expect(read({...phone, change: 'same', beforePerDayMs: null, mostly: null})).toBe('Screen time was 3 h a day');
+  const app = {kind: 'app', change: 'more', name: 'Video', perDayMs: 2 * HOUR, beforePerDayMs: HOUR} as const;
+  expect(read(app)).toBe('Video took 1 h a day more | 2 h a day. The month before it was 1 h.');
+  expect(read({...app, change: 'less', perDayMs: HOUR, beforePerDayMs: 2 * HOUR})).toContain('took 1 h a day less');
+  expect(comparedIn(phone)).toEqual({here: 3 * HOUR, before: 2 * HOUR});
+  expect(comparedIn({...phone, beforePerDayMs: null})).toBeNull();
+});
+
 it('where no figure could measure a goal, the first words of one are there; a plan that held needs none', () => {
   const words = (finding: Finding) => wordsForGoal(finding, say);
   expect(words({kind: 'weekday', weekday: 6, perDay: 40, otherPerDay: 10})).toBe('Spend less: Saturday');

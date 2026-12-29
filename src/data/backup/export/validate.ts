@@ -364,7 +364,7 @@ const timeGoalSchema = z.object({
 /** v8: a change to make in a month. */
 const monthGoalSchema = z.object({
   month: yearMonth,
-  kind: z.enum(GOAL_KINDS, {error: "must be 'money', 'count', 'time', 'habit' or 'words'"}),
+  kind: z.enum(GOAL_KINDS, {error: "must be 'money', 'count', 'time', 'habit', 'screen' or 'words'"}),
   direction: bound,
   title: field,
   category: categoryName,
@@ -382,6 +382,20 @@ const monthReviewSchema = z.object({
   wentWell: longText,
   toChange: longText,
   finishedAt: timestamp.optional(),
+  ...times,
+});
+
+/** v10: a day of the phone's use. A phone has a few hundred apps at most, and a day so many moments of use. */
+const screenDaySchema = z.object({
+  day: isoDay,
+  ms: whole,
+  unlocks: whole,
+  // "27120-28230,…": seconds from the day's start (domain/screenTime).
+  spans: z
+    .string()
+    .max(200_000)
+    .regex(/^(\d+-\d+(,\d+-\d+)*)?$/, 'must be stretches in seconds'),
+  apps: z.array(z.object({app: field, name: field, ms: whole, opens: whole})).max(5_000),
   ...times,
 });
 
@@ -421,6 +435,8 @@ const exportDataSchema = z.object({
   timeGoals: z.array(timeGoalSchema).default([]),
   monthGoals: z.array(monthGoalSchema).default([]),
   monthReviews: z.array(monthReviewSchema).default([]),
+  // v10. Older files have none.
+  screenDays: z.array(screenDaySchema).default([]),
 });
 
 /**

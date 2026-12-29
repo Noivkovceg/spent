@@ -18,6 +18,7 @@ const KIND_ICONS: Record<GoalKind, IconName> = {
   money: 'wallet',
   count: 'target',
   time: 'timer',
+  screen: 'smartphone',
   habit: 'circle-check',
   words: 'target',
 };
@@ -41,7 +42,7 @@ export const GoalRow: React.FC<GoalRowProps> = ({now, say, category, index, onPr
   const {goal, value, standing, over} = now;
   const title = goalWords(goal, now.habit, say);
   const progress = progressWords(goal, value, say);
-  const stands = standingWords(goal.direction, standing, over, say);
+  const stands = standingWords({direction: goal.direction, isAverage: goal.kind === 'screen'}, standing, over, say);
   const wants = standing === 'missed' || standing === 'offPace';
   const byHand = goal.kind === 'words';
   const done = goal.doneAt !== null;

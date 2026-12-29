@@ -7,17 +7,19 @@ import type {Habit} from '../database/models/Habit';
 import type {HabitEntry} from '../database/models/HabitEntry';
 import type {MonthGoal} from '../database/models/MonthGoal';
 import type {MonthReview} from '../database/models/MonthReview';
+import type {ScreenDayRow} from '../database/models/ScreenDayRow';
 import type {TimeGoal} from '../database/models/TimeGoal';
 import type {ExportDraft} from '../backup/export/format';
 import {inFixedOrder} from '../backup/export/fixedOrder';
 import {BOUNDS, HABIT_KINDS, HABIT_SOURCES, HABIT_STATES, TIMER_LINKS} from '../../domain/habits';
 import {GOAL_KINDS} from '../../domain/goals';
 import {oneOf} from '../../domain/oneOf';
+import {unpackApps} from '../../domain/screenTime';
 
-/** The v8 lists of a backup: blocks, habits, goals and reviews. */
+/** The v8 lists of a backup: blocks, habits, goals and reviews; and v10's screen time. */
 type PlanRows = Pick<
   ExportDraft,
-  'blockRules' | 'blocks' | 'habits' | 'habitEntries' | 'timeGoals' | 'monthGoals' | 'monthReviews'
+  'blockRules' | 'blocks' | 'habits' | 'habitEntries' | 'timeGoals' | 'monthGoals' | 'monthReviews' | 'screenDays'
 >;
 
 const all = <T extends Model>(table: string): Promise<T[]> =>
@@ -32,7 +34,7 @@ const timesOf = (row: {createdAt: Date; updatedAt: Date}) => ({
 export const readPlanRows = async (
   categoryOf: (categoryId: string | null) => {name: string} | undefined,
 ): Promise<PlanRows> => {
-  const [rules, blocks, habits, habitEntries, timeGoals, monthGoals, monthReviews] = await Promise.all([
+  const [rules, blocks, habits, habitEntries, timeGoals, monthGoals, monthReviews, screenDays] = await Promise.all([
     all<BlockRule>('block_rules'),
     all<Block>('blocks'),
     all<Habit>('habits'),
@@ -40,6 +42,7 @@ export const readPlanRows = async (
     all<TimeGoal>('time_goals'),
     all<MonthGoal>('month_goals'),
     all<MonthReview>('month_reviews'),
+    all<ScreenDayRow>('screen_days'),
   ]);
 
   const ruleRows = inFixedOrder(
@@ -170,6 +173,18 @@ export const readPlanRows = async (
         ...timesOf(review),
       })),
       review => Date.parse(periodFor(review.month).start),
+    ),
+    screenDays: bodies(
+      screenDays.map(row => ({
+        day: row.day,
+        // The file says whole ms; a row's come from the clock, so they are.
+        ms: Math.round(row.ms),
+        unlocks: row.unlocks,
+        spans: row.spans,
+        apps: unpackApps(row.apps).map(app => ({...app, ms: Math.round(app.ms)})),
+        ...timesOf(row),
+      })),
+      row => Date.parse(row.day),
     ),
   };
 };

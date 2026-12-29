@@ -22,6 +22,7 @@ const NOTHING: ReviewRows = {
   habits: [],
   habitEntries: [],
   timeGoals: [],
+  screen: [],
 };
 /** Monday, 16 November 2026, weeks from Monday: the 9th to the 15th next to the 2nd to the 8th. */
 const TODAY = '2026-11-16';

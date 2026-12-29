@@ -235,7 +235,8 @@
     "tabTime": "Time",
     "tabTrends": "Trends",
     "byDay": "Day by day",
-    "byCategory": "By category"
+    "byCategory": "By category",
+    "tabPhone": "Phone"
   },
   "debts": {
     "title": "Debts",
@@ -1527,7 +1528,9 @@
     "weekHint": "Work, the way there, sleep: the wide blocks of your calendar",
     "habit": "Add a habit",
     "habitHint": "A timer can tick it off for you",
-    "hide": "Hide this"
+    "hide": "Hide this",
+    "phone": "See your screen time",
+    "phoneHint": "How long you use the phone, and which apps take it"
   },
   "search": {
     "title": "Search",
@@ -2198,6 +2201,48 @@
     "quietDismiss": "Not this one",
     "quietAccepted": "{{habit}} now has a reminder at {{time}}",
     "quietDismissed": "{{habit}} will not be suggested at this time again",
-    "undoQuiet": "Undo for {{habit}}"
+    "undoQuiet": "Undo for {{habit}}",
+    "screenMore": "Screen time went up by {{length}} a day",
+    "screenLess": "Screen time went down by {{length}} a day",
+    "screenSame": "Screen time was {{length}} a day",
+    "screenBody": "{{length}} a day. The month before it was {{before}}.",
+    "screenMostly": "Most of it was {{app}}, {{length}} a day.",
+    "appMore": "{{app}} took {{length}} a day more",
+    "appLess": "{{app}} took {{length}} a day less",
+    "wholePhone": "The whole phone",
+    "lessScreen": "15 minutes a day less",
+    "moreScreen": "15 minutes a day more"
+  },
+  "screenTime": {
+    "title": "Screen time",
+    "perDay": "Screen time a day",
+    "soFar": "Screen time today",
+    "today": "On the phone today",
+    "thatDay": "On the phone that day",
+    "appLength": "{{app}} {{length}}",
+    "unknownDay": "{{day}}: not known",
+    "unlocks_one": "Unlocked {{count}} time a day",
+    "unlocks_other": "Unlocked {{count}} times a day",
+    "unlocksToday_one": "Unlocked {{count}} time",
+    "unlocksToday_other": "Unlocked {{count}} times",
+    "moreThanBefore": "{{length}} a day more than the week before",
+    "lessThanBefore": "{{length}} a day less than the week before",
+    "moreThanBeforeMonth": "{{length}} a day more than the month before",
+    "lessThanBeforeMonth": "{{length}} a day less than the month before",
+    "byApp": "Which apps",
+    "byAppThatDay": "Which apps that day",
+    "setGoal": "Set a goal",
+    "opens_one": "Opened {{count}} time",
+    "opens_other": "Opened {{count}} times",
+    "during": "On the phone while timing",
+    "duringOf": "of {{length}}",
+    "shortMemory": "The phone remembers about a week, so earlier days are not here. From now on Spent keeps them.",
+    "nothing": "Nothing is known about these days",
+    "askTitle": "See where your screen time goes",
+    "askBody": "Spent can read which apps you had open and for how long, from the same record Digital Wellbeing uses. It cannot see what you do in them, and nothing leaves this phone.",
+    "askHow": "On the page that opens, find Spent and turn on usage access. Then come back here.",
+    "askButton": "Open phone settings",
+    "lostTitle": "Spent can no longer read your screen time",
+    "lostBody": "The days so far are kept. To go on, turn usage access on again for Spent."
   }
 }

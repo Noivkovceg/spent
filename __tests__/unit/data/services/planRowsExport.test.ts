@@ -1,4 +1,4 @@
-/** The v8 lists of a backup (blocks, habits, goals, reviews), written out and read back in. */
+/** The v8 and v10 lists of a backup (blocks, habits, goals, reviews, screen time), written out and read back in. */
 import fs from 'node:fs';
 import {database} from '../../../../src/data/database/database';
 import {getAllData} from '../../../../src/data/services/getService';
@@ -7,7 +7,7 @@ import {validateExportEnvelope} from '../../../../src/data/backup/export/validat
 import {upgradeExportData} from '../../../../src/data/backup/export/upgrader';
 import {fromRoot} from '../../../harness/paths';
 
-const SAMPLE = fromRoot('__tests__', 'contract', 'fixtures', 'legacy', 'v8_plans.json');
+const SAMPLE = fromRoot('__tests__', 'contract', 'fixtures', 'legacy', 'v10_screen_time.json');
 const sample = () => JSON.parse(fs.readFileSync(SAMPLE, 'utf8')) as {data: Record<string, unknown[]>};
 const restore = async (file: unknown) => {
   const checked = validateExportEnvelope(file);
@@ -22,15 +22,22 @@ beforeEach(async () => {
   });
 });
 
-it.each(['tasks', 'blockRules', 'blocks', 'habits', 'habitEntries', 'timeGoals', 'monthGoals', 'monthReviews'])(
-  'writes %s as the file they came from held them',
-  async list => {
-    const file = sample();
-    await restore(file);
-    const written = JSON.parse(JSON.stringify(await getAllData())) as Record<string, unknown[]>;
-    expect(written[list]).toEqual(file.data[list]);
-  },
-);
+it.each([
+  'tasks',
+  'blockRules',
+  'blocks',
+  'habits',
+  'habitEntries',
+  'timeGoals',
+  'monthGoals',
+  'monthReviews',
+  'screenDays',
+])('writes %s as the file they came from held them', async list => {
+  const file = sample();
+  await restore(file);
+  const written = JSON.parse(JSON.stringify(await getAllData())) as Record<string, unknown[]>;
+  expect(written[list]).toEqual(file.data[list]);
+});
 
 it('a day of a habit that is gone is left out', async () => {
   await restore(sample());

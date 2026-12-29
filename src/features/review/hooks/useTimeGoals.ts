@@ -9,7 +9,7 @@ import type {TimeGoalData} from '../../../domain/goals';
 import type {Period} from '../../../domain/period';
 import {weekStartOffset, weekStartPreference} from '../../../platform/weekStart';
 import {usePreference} from '../../../ui/hooks/usePreference';
-import {useFreshRead} from './useFreshRead';
+import {useFreshRead} from '../../../ui/hooks/useFreshRead';
 
 const TABLES: readonly WatchedTable[] = ['time_goals', 'time_entries'];
 

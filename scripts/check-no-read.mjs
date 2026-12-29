@@ -52,6 +52,10 @@ const ALLOWED_ANDROID = {
   // an hour late. Android 13+ knows USE_EXACT_ALARM, 12 and 12L only the other. Neither reads anything.
   'android.permission.USE_EXACT_ALARM': {},
   'android.permission.SCHEDULE_EXACT_ALARM': {maxSdk: 32},
+  // Spent's screen time (screentime/ScreenTime.kt), asked for by its owner: which app was in front and when,
+  // never what was in it. It is the one permission here that reads anything about the user, so it is off
+  // until they allow it on the phone's own "Usage access" page, and with no INTERNET it stays on the phone.
+  'android.permission.PACKAGE_USAGE_STATS': {},
 };
 
 /**

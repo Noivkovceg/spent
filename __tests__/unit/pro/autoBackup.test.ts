@@ -17,7 +17,15 @@ import {
   autoBackupOnPreference,
   autoBackupStatusPreference,
 } from '../../../src/platform/backupPreferences';
-import {BACKED_UP_TABLES, backUpNow, noteChange, onLeave, onOpen, startAutoBackup} from '../../../src/pro/autoBackup';
+import {
+  BACKED_UP_DAILY,
+  BACKED_UP_TABLES,
+  backUpNow,
+  noteChange,
+  onLeave,
+  onOpen,
+  startAutoBackup,
+} from '../../../src/pro/autoBackup';
 import {MODEL_CLASSES} from '../../../src/data/database/models/modelClasses';
 import {reconcile} from '../../../src/pro/reconcile';
 import type {Entitlement} from '../../../src/pro/schema';
@@ -201,6 +209,20 @@ describe('once started', () => {
     expect(autoBackupDirtyPreference.get()).toBe(true);
   });
 
+  it('screen time, written at every look, makes one due only a day after the last', async () => {
+    const look = () =>
+      database.write(async () => {
+        await database.get('screen_days').create(() => undefined);
+      });
+    autoBackupDirtyPreference.set(false);
+    autoBackupLastAtPreference.set(Date.now());
+    await look();
+    expect(autoBackupDirtyPreference.get()).toBe(false);
+    autoBackupLastAtPreference.set(Date.now() - DAY);
+    await look();
+    expect(autoBackupDirtyPreference.get()).toBe(true);
+  });
+
   it('going to the background backs up; other changes of state do not', async () => {
     leaving?.('active');
     leaving?.('inactive');
@@ -250,6 +272,6 @@ describe('the tables it watches', () => {
     const tables = MODEL_CLASSES.map(model => model.table)
       .filter(table => !(table in NOT_WATCHED))
       .sort();
-    expect([...BACKED_UP_TABLES].sort()).toEqual(tables);
+    expect([...BACKED_UP_TABLES, ...BACKED_UP_DAILY].sort()).toEqual(tables);
   });
 });

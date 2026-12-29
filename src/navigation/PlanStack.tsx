@@ -16,6 +16,7 @@ import {TimeGoalsReport} from '../features/review/components/TimeGoalsReport';
 import {MonthGoalScreen} from '../features/review/screens/MonthGoalScreen';
 import {MonthReviewScreen} from '../features/review/screens/MonthReviewScreen';
 import {TimeGoalScreen} from '../features/review/screens/TimeGoalScreen';
+import {ScreenReportBody} from '../features/time/screens/ScreenReportBody';
 import {TasksScreen} from '../features/time/screens/TasksScreen';
 import {TimeReportBody} from '../features/time/screens/TimeReportBody';
 import {TodayScreen} from '../features/time/screens/TodayScreen';
@@ -44,6 +45,7 @@ const REPORT_PARTS = {blocks: BlocksReport, goals: TimeGoalsReport};
 export const TodayTab = () => <TodayScreen parts={TODAY_PARTS} />;
 export const CalendarTab = CalendarScreen;
 export const HabitsTab = () => <HabitsScreen suggestions={QuietTimes} />;
+export const PhoneBody = ScreenReportBody;
 export const TimeBody = (props: ComponentProps<typeof TimeReportBody>) => (
   <TimeReportBody {...props} parts={REPORT_PARTS} />
 );

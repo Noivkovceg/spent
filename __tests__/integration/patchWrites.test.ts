@@ -44,6 +44,8 @@ import {
   updateAccount,
 } from '../../src/data/services/accountService';
 import {renameHeading} from '../../src/data/services/headingService';
+import {saveScreenDays} from '../../src/data/services/screenTimeService';
+import type {ScreenDay} from '../../src/domain/screenTime';
 import {createTask, setTaskDone, updateTask} from '../../src/data/services/taskService';
 import {createTimeEntry, updateTimeEntry} from '../../src/data/services/timeService';
 import {createBlock, createBlockRule, updateBlock, updateBlockRule} from '../../src/data/services/blockService';
@@ -1095,6 +1097,41 @@ const WRITERS: Writer[] = [
       };
     },
   },
+  {
+    // A day read again a moment later: it is told whole each time.
+    fn: 'saveScreenDays',
+    table: 'screen_days',
+    seed: async () => {
+      const {userId} = await seedUser();
+      const chat = {app: 'com.example.chat', name: 'Chat', ms: 600_000, opens: 1};
+      const day: ScreenDay = {
+        day: '2026-11-05',
+        ms: 600_000,
+        unlocks: 3,
+        spans: [{start: AT('09:00'), end: AT('09:10')}],
+        apps: [chat],
+      };
+      const write = (more: Partial<ScreenDay>) => saveScreenDays(userId, [{...day, ...more}]);
+      await write({});
+      const [row] = await database.get('screen_days').query().fetch();
+      return {
+        id: row?.id ?? '',
+        empty: () => write({}),
+        patches: {
+          unlocked: {apply: () => write({unlocks: 4}), columns: ['unlocks']},
+          used: {
+            apply: () =>
+              write({
+                ms: 1_200_000,
+                spans: [{start: AT('09:00'), end: AT('09:20')}],
+                apps: [{...chat, ms: 1_200_000}],
+              }),
+            columns: ['ms', 'spans', 'apps'],
+          },
+        },
+      };
+    },
+  },
 ];
 
 /**
@@ -1143,6 +1180,8 @@ const EDIT_SITES: Record<string, number> = {
   // (timeService.test.ts).
   'services/timeService.ts': 4,
   'services/incomeService.ts': 2,
+  // A day of screen time read again (writer above; screenTimeService.test.ts).
+  'services/screenTimeService.ts': 1,
   'services/refundService.ts': 1,
   'services/debtorService.ts': 1,
   // renameHeading: the accounts' kind and the people's type under one heading, one batch (headingService.test.ts).

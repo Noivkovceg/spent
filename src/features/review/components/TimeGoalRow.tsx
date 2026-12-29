@@ -44,7 +44,8 @@ export const TimeGoalRow: React.FC<TimeGoalRowProps> = ({goal, weeks, say, categ
     const amount = say.length(minutes * MINUTE_MS);
     return goal.kind === 'atMost' ? t('review.left', {amount}) : t('review.toGo', {amount});
   };
-  const standing = (week: GoalWeek) => standingWords(goal.kind, week.standing, week.over, say);
+  const standing = (week: GoalWeek) =>
+    standingWords({direction: goal.kind, isAverage: false}, week.standing, week.over, say);
 
   const ended = weeks.filter(week => week.over);
   const kept = ended.filter(week => week.standing === 'kept').length;

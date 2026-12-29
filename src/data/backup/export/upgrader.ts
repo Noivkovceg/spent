@@ -23,7 +23,8 @@ type LaterList =
   | 'habitEntries'
   | 'timeGoals'
   | 'monthGoals'
-  | 'monthReviews';
+  | 'monthReviews'
+  | 'screenDays';
 type RawExportData = Omit<ExportData, LaterList> & Partial<Pick<ExportData, LaterList>>;
 
 interface RawExport {
@@ -93,6 +94,11 @@ export const upgradeExportData = (raw: RawExport): ExportData => {
     version = 9;
   }
 
+  // v9 → v10 (Spent) added screen time (defaulted to none below). No row changes.
+  if (version < 10) {
+    version = 10;
+  }
+
   const upgraded: ExportData = {
     ...data,
     budgets: data.budgets ?? [],
@@ -111,6 +117,7 @@ export const upgradeExportData = (raw: RawExport): ExportData => {
     timeGoals: data.timeGoals ?? [],
     monthGoals: data.monthGoals ?? [],
     monthReviews: data.monthReviews ?? [],
+    screenDays: data.screenDays ?? [],
   };
 
   if (__DEV__ && version < CURRENT_EXPORT_VERSION) {

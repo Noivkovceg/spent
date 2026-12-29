@@ -230,7 +230,8 @@ const V8_ADDS = [
   'data.monthGoals: array=default',
   'data.monthGoals[]: object',
   'data.monthGoals[].month: string',
-  'data.monthGoals[].kind: enum(money|count|time|habit|words)',
+  // v10 adds 'screen' to these.
+  'data.monthGoals[].kind: enum(money|count|time|screen|habit|words)',
   'data.monthGoals[].direction: enum(atLeast|atMost)',
   'data.monthGoals[].title: string',
   ...category('data.monthGoals[]'),
@@ -256,7 +257,23 @@ const paidIn = (at: string): string[] => [
   `${at}.paidIn.rate: number`,
 ];
 const V9_ADDS = [...paidIn('data.expenses[]'), ...paidIn('data.incomes[]')];
-const ADDED = [...V7_ADDS, ...V8_ADDS, ...V9_ADDS];
+/** All that format 10 adds to 9: screen time, a day at a time. */
+const V10_ADDS = [
+  'data.screenDays: array=default',
+  'data.screenDays[]: object',
+  'data.screenDays[].day: string',
+  'data.screenDays[].ms: number',
+  'data.screenDays[].unlocks: number',
+  'data.screenDays[].spans: string',
+  'data.screenDays[].apps: array',
+  'data.screenDays[].apps[]: object',
+  'data.screenDays[].apps[].app: string',
+  'data.screenDays[].apps[].name: string',
+  'data.screenDays[].apps[].ms: number',
+  'data.screenDays[].apps[].opens: number',
+  ...stamps('data.screenDays[]'),
+];
+const ADDED = [...V7_ADDS, ...V8_ADDS, ...V9_ADDS, ...V10_ADDS];
 
 /** The lists no v6 file has. */
 const LATER_LISTS = {
@@ -269,6 +286,7 @@ const LATER_LISTS = {
   timeGoals: [],
   monthGoals: [],
   monthReviews: [],
+  screenDays: [],
 };
 
 /** A v6 file as today's reader hands it on: the same, with none of what came later. */
@@ -300,19 +318,20 @@ describe('the v6 envelope’s fields are closed', () => {
     expect(FROZEN_FIELDS).toEqual(readJson('fields.json'));
   });
 
-  it('today’s reader knows every one of those fields, each of the same type, and besides them only what v7 to v9 add', () => {
+  it('today’s reader knows every one of those fields, each of the same type, and besides them only what v7 to v10 add', () => {
     expect(TODAY_FIELDS.filter(line => !ADDED.includes(line))).toEqual(readJson('fields.json'));
     expect(sorted(TODAY_FIELDS.filter(line => !FROZEN_FIELDS.includes(line)))).toEqual(sorted(ADDED));
   });
 
-  it('today’s app writes version 9 and accepts 6 to 9, and nothing higher', () => {
-    expect(CURRENT_EXPORT_VERSION).toBe(9);
+  it('today’s app writes version 10 and accepts 6 to 10, and nothing higher', () => {
+    expect(CURRENT_EXPORT_VERSION).toBe(10);
     expect(VERSION_300).toBe(6);
     expect(isEnvelopeTooNew(6)).toBe(false);
     expect(isEnvelopeTooNew(7)).toBe(false);
     expect(isEnvelopeTooNew(8)).toBe(false);
     expect(isEnvelopeTooNew(9)).toBe(false);
-    expect(isEnvelopeTooNew(10)).toBe(true);
+    expect(isEnvelopeTooNew(10)).toBe(false);
+    expect(isEnvelopeTooNew(11)).toBe(true);
   });
 
   it('the values the frozen reader pins are today’s: a bound changed in src/domain is a format change too', () => {
@@ -542,7 +561,7 @@ describe('a file today’s export writes from a database that uses every v6 fiel
     expect(EVERY_PATH.filter(at => !pathsIn(file).includes(at))).toEqual([]);
   });
 
-  it('holds besides them only what v7 to v9 add: here, empty lists', () => {
+  it('holds besides them only what v7 to v10 add: here, empty lists', () => {
     expect(sorted(pathsIn(file)).filter(at => !EVERY_PATH.includes(at))).toEqual(
       sorted(Object.keys(LATER_LISTS).map(list => `data.${list}`)),
     );

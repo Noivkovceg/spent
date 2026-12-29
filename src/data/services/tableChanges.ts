@@ -23,7 +23,8 @@ export type WatchedTable =
   | 'habit_entries'
   | 'time_goals'
   | 'month_goals'
-  | 'month_reviews';
+  | 'month_reviews'
+  | 'screen_days';
 
 /**
  * Emits once at once, then after every write batch to any of `tables`

@@ -14,7 +14,7 @@ import {MINUTE_MS} from '../../../domain/time';
 import {useDialog} from '../../../ui/context/DialogContext';
 import {leaveSaved} from '../../../ui/hooks/useDiscardGuard';
 import {useReportSaveFailure} from '../../../ui/hooks/useReportFailure';
-import {useFreshRead} from './useFreshRead';
+import {useFreshRead} from '../../../ui/hooks/useFreshRead';
 
 type About = 'one' | 'category';
 

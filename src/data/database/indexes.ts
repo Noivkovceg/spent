@@ -80,3 +80,7 @@ export const HABIT_ENTRIES_USER_DAY_INDEX_SQL =
   'create index if not exists "habit_entries_user_id_day" on "habit_entries" ("user_id", "day");';
 export const HABIT_ENTRIES_HABIT_DAY_INDEX_SQL =
   'create index if not exists "habit_entries_habit_id_day" on "habit_entries" ("habit_id", "day");';
+
+/** v10: a week's or a month's screen time as an index range. */
+export const SCREEN_DAYS_USER_DAY_INDEX_SQL =
+  'create index if not exists "screen_days_user_id_day" on "screen_days" ("user_id", "day");';

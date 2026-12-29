@@ -170,12 +170,12 @@ module.exports = {
     {
       name: 'native-gateway',
       comment:
-        'each native module has one gateway: features/widgets/bridge.ts for the widget modules, pro/billing.ts for the store, pro/reminders.ts for reminders, data/backup/vault.ts for the encrypted backup, pro/reportPdf.ts for PDF reports, data/timerWidget.ts for the home-screen timer, data/habitWidget.ts for the home-screen habits',
+        'each native module has one gateway: features/widgets/bridge.ts for the widget modules, pro/billing.ts for the store, pro/reminders.ts for reminders, data/backup/vault.ts for the encrypted backup, pro/reportPdf.ts for PDF reports, data/timerWidget.ts for the home-screen timer, data/habitWidget.ts for the home-screen habits, data/screenTime.ts for screen time',
       severity: 'error',
       from: {
         path: '^src/',
         pathNot:
-          '^src/(features/widgets/bridge|pro/billing|pro/reminders|pro/reportPdf|data/backup/vault|data/timerWidget|data/habitWidget)\\.ts$',
+          '^src/(features/widgets/bridge|pro/billing|pro/reminders|pro/reportPdf|data/backup/vault|data/timerWidget|data/habitWidget|data/screenTime)\\.ts$',
       },
       to: {...RUNTIME, path: '^src/native/'},
     },

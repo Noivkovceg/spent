@@ -7,8 +7,10 @@ import type {Habit} from '../database/models/Habit';
 import type {HabitEntry} from '../database/models/HabitEntry';
 import type {MonthGoal} from '../database/models/MonthGoal';
 import type {MonthReview} from '../database/models/MonthReview';
+import type {ScreenDayRow} from '../database/models/ScreenDayRow';
 import type {TimeGoal} from '../database/models/TimeGoal';
 import type {PlannedRows} from '../backup/import/planRowsPlan';
+import {packApps} from '../../domain/screenTime';
 
 interface Tools {
   userId: string;
@@ -18,7 +20,7 @@ interface Tools {
   keepTimestamps: (record: Model, stamps: {createdAt: number; updatedAt: number}) => void;
 }
 
-/** The v8 rows of a restore, prepared for its one batch. Every id is made anew. */
+/** The v8 and v10 rows of a restore, prepared for its one batch. Every id is made anew. */
 export const preparePlanRows = (plan: PlannedRows, {userId, categoryId, keepTimestamps}: Tools): Model[] => {
   const rules = new Map(plan.blockRules.map(rule => [rule.ref, nanoid(24)]));
   const habits = new Map(plan.habits.map(habit => [habit.ref, nanoid(24)]));
@@ -127,6 +129,17 @@ export const preparePlanRows = (plan: PlannedRows, {userId, categoryId, keepTime
         review.toChange = row.toChange;
         review.finishedAt = row.finishedAt ?? null;
         keepTimestamps(review, row);
+      }),
+    ),
+    ...plan.screenDays.map(row =>
+      database.get<ScreenDayRow>('screen_days').prepareCreate(day => {
+        day.userId = userId;
+        day.day = row.day;
+        day.ms = row.ms;
+        day.unlocks = row.unlocks;
+        day.spans = row.spans;
+        day.apps = packApps(row.apps);
+        keepTimestamps(day, row);
       }),
     ),
   ];

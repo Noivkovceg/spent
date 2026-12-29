@@ -10,6 +10,8 @@ import {SPACE} from '../globalStyles';
 interface ShareRowProps {
   /** A category's own icon; left out for time with no category. */
   icon?: string;
+  /** A picture in the icon's place (an app's own). */
+  tile?: React.ReactNode;
   color: string;
   title: string;
   figure: string;
@@ -26,6 +28,7 @@ interface ShareRowProps {
 /** A named figure over a bar of its share: one line of "By category". */
 export const ShareRow: React.FC<ShareRowProps> = ({
   icon,
+  tile,
   color,
   title,
   figure,
@@ -44,7 +47,7 @@ export const ShareRow: React.FC<ShareRowProps> = ({
       disabled={!onPress}
       onPress={onPress}
       style={({pressed}) => [styles.row, pressed && styles.pressed]}>
-      <RowTile icon={icon ? undefined : 'timer'} dynamicIcon={icon} tint={color} />
+      <RowTile icon={icon ? undefined : 'timer'} dynamicIcon={icon} tint={color} tile={tile} />
       <View style={styles.body}>
         <View style={styles.line}>
           <PrimaryText token="body" weight="medium" style={styles.title}>

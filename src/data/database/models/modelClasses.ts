@@ -21,6 +21,7 @@ import {
   TimeGoal,
   MonthGoal,
   MonthReview,
+  ScreenDayRow,
 } from '.';
 
 /**
@@ -51,4 +52,5 @@ export const MODEL_CLASSES = [
   TimeGoal,
   MonthGoal,
   MonthReview,
+  ScreenDayRow,
 ];

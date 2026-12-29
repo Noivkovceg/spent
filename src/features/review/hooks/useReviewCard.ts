@@ -10,7 +10,7 @@ import {dayNumberIn, periodFor, periodKeyOf, shiftPeriodKey, type Period} from '
 import {useToday} from '../../../ui/hooks/useFreshWhileFocused';
 import {useMonthStartDay} from '../../../ui/hooks/useMonthStartDay';
 import {useReportFailure} from '../../../ui/hooks/useReportFailure';
-import {useFreshRead} from './useFreshRead';
+import {useFreshRead} from '../../../ui/hooks/useFreshRead';
 import {useMonthGoals} from './useMonthGoals';
 import {REVIEW_FROM_DAYS_LEFT} from './useReviewMonth';
 

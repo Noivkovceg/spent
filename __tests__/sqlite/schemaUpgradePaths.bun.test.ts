@@ -18,8 +18,8 @@
  *
  * Schema 6 (3.0.0) is CLOSED (launch item A-01): the toVersion 6 migration
  * block must equal its frozen copy. Schemas 7 (tasks and time), 8 (blocks,
- * habits, goals and reviews) and 9 (another currency) are Spent's: they only add,
- * so 3.0.0's frozen schema plus the toVersion 7 to 9 blocks is today's.
+ * habits, goals and reviews), 9 (another currency) and 10 (screen time) are Spent's: they
+ * only add, so 3.0.0's frozen schema plus the toVersion 7 to 10 blocks is today's.
  */
 // describe/it/expect are bun globals, typed here through @types/jest.
 import {Database} from 'bun:sqlite';
@@ -34,6 +34,7 @@ import {V6_TABLES} from '../../src/data/database/v6Tables';
 import {V7_TABLES} from '../../src/data/database/v7Tables';
 import {TASK_PLAN_COLUMNS, V8_TABLES} from '../../src/data/database/v8Tables';
 import {PAID_IN_COLUMNS} from '../../src/data/database/v9Tables';
+import {V10_TABLES} from '../../src/data/database/v10Tables';
 import {epochFromIsoDate} from '../../src/domain/isoEpoch';
 import {positionSumsArgs, positionSumsSql} from '../../src/data/services/positionSumsQuery';
 
@@ -49,7 +50,7 @@ const PAID_IN_NAMES = PAID_IN_COLUMNS.map(column => column.name);
 const OWN_CURRENCY = Object.fromEntries(PAID_IN_NAMES.map(name => [name, null]));
 
 /** The tables made after 2.8: they start empty in every upgrade. */
-const NEW_TABLE_NAMES = [...V6_TABLES, ...V7_TABLES, ...V8_TABLES].map(t => t.name);
+const NEW_TABLE_NAMES = [...V6_TABLES, ...V7_TABLES, ...V8_TABLES, ...V10_TABLES].map(t => t.name);
 
 /**
  * The fresh-install SQL of every release that changed the schema, encoded once from that
@@ -181,7 +182,7 @@ describe('schema upgrade paths', () => {
   it('covers every shipped generation: migrations start at schema 1 and end at the current version', () => {
     expect(migrations.minVersion).toBe(1);
     expect(migrations.maxVersion).toBe(schema.version);
-    expect(schema.version).toBe(9);
+    expect(schema.version).toBe(10);
   });
 
   it.each([1, 2, 3, 4, 5, 6] as const)('schema %i → current, with the SQL the adapter runs, keeps every row', from => {
@@ -503,7 +504,7 @@ describe('schema v7 (Spent): additive, tasks and time', () => {
       incomes: before['incomes']?.map(own),
     });
     expect(userTables(db).filter(table => !tables.includes(table))).toEqual(
-      [...V7_TABLES, ...V8_TABLES].map(table => table.name).sort(),
+      [...V7_TABLES, ...V8_TABLES, ...V10_TABLES].map(table => table.name).sort(),
     );
     db.close();
   });
@@ -567,6 +568,19 @@ describe('schema v8 (Spent): additive; a phone already on Spent’s first build 
       expenses: before['expenses']?.map(row => ({...row, ...OWN_CURRENCY})),
       incomes: before['incomes']?.map(row => ({...row, ...OWN_CURRENCY})),
     });
+    db.close();
+  });
+
+  it('v10 on top adds screen time beside what is there, and touches none of it', () => {
+    const db = onSchema7();
+    db.exec(encodeMigrationSteps(stepsForMigration({migrations, fromVersion: 7, toVersion: 9}) ?? []));
+    const tables = userTables(db);
+    const rows = (): unknown =>
+      Object.fromEntries(tables.map(table => [table, db.query(`select * from ${table} order by id`).all()]));
+    const before = rows();
+    db.exec(encodeMigrationSteps(stepsForMigration({migrations, fromVersion: 9, toVersion: 10}) ?? []));
+    expect(rows()).toEqual(before);
+    expect(userTables(db).filter(table => !tables.includes(table))).toEqual(['screen_days']);
     expect(structure(db)).toEqual(structure(fresh));
     db.close();
   });

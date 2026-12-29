@@ -6,7 +6,7 @@ import {getGoalRows} from '../../../data/services/reviewService';
 import type {WatchedTable} from '../../../data/services/tableChanges';
 import {goalsNow, type GoalNow} from '../../../domain/goalProgress';
 import {useMonthPeriod} from '../../../ui/hooks/useMonthStartDay';
-import {useFreshRead} from './useFreshRead';
+import {useFreshRead} from '../../../ui/hooks/useFreshRead';
 
 const TABLES: readonly WatchedTable[] = [
   'month_goals',
@@ -15,6 +15,7 @@ const TABLES: readonly WatchedTable[] = [
   'time_entries',
   'habits',
   'habit_entries',
+  'screen_days',
 ];
 
 /** A month's goals, each with how far it is. Null until they are read. */

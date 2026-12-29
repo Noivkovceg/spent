@@ -40,6 +40,8 @@ import type {ExportData} from './validate';
  *                 its time, length, repeat, parent, reminder and star. Additions only.
  *   v9          — Spent (DB schema v9): an expense or an income may carry `paidIn`, what was
  *                 handed over when it was not the user's own currency. Additions only.
+ *   v10         — Spent (DB schema v10): `screenDays`, a day's screen time with its apps; a month's goal
+ *                 may be of kind 'screen'. Additions only.
  *
  * RULES:
  *   - Bump when the ExportData shape or data semantics change.
@@ -48,10 +50,10 @@ import type {ExportData} from './validate';
  *
  * FILE NAMING:
  *   Exported files are named: spent_v{version}_{timestamp}.json
- *   Example: spent_v9_20261228163018.json
+ *   Example: spent_v10_20261228163018.json
  *   The version in the filename matches the version inside the JSON.
  */
-export const CURRENT_EXPORT_VERSION = 9;
+export const CURRENT_EXPORT_VERSION = 10;
 
 /**
  * A file written by a NEWER app may carry fields this version does not know

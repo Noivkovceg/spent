@@ -20,13 +20,14 @@ import {
 } from '../../../domain/goalProgress';
 import type {GoalKind, MonthGoalData} from '../../../domain/goals';
 import type {Bound} from '../../../domain/habits';
+import {appTotals} from '../../../domain/screenTime';
 import {MAX_AMOUNT} from '../../../domain/limits';
 import {shiftPeriodKey} from '../../../domain/period';
 import {useDialog} from '../../../ui/context/DialogContext';
 import {leaveSaved} from '../../../ui/hooks/useDiscardGuard';
 import {useMonthPeriod} from '../../../ui/hooks/useMonthStartDay';
 import {useReportSaveFailure} from '../../../ui/hooks/useReportFailure';
-import {useFreshRead} from './useFreshRead';
+import {useFreshRead} from '../../../ui/hooks/useFreshRead';
 
 /** What a new goal opens with: what the review found, or nothing. */
 export interface GoalOpening {
@@ -42,7 +43,7 @@ type About = 'one' | 'category';
 const TABLES: readonly WatchedTable[] = ['habits'];
 /** How many names are offered under the field. */
 const SUGGESTIONS = 6;
-const NO_ROWS: GoalRows = {payments: [], refunds: [], entries: [], habits: [], habitEntries: []};
+const NO_ROWS: GoalRows = {payments: [], refunds: [], entries: [], habits: [], habitEntries: [], screen: []};
 const NOTHING = {spent: 0, times: 0, ms: 0};
 
 /** State and save for one goal of `month`: `goal` null to make a new one. */
@@ -79,7 +80,9 @@ export const useMonthGoalForm = (month: string, goal: MonthGoalData | null, open
   const opensOnWords = from.kind === 'words';
   const [kind, setKind] = useState<GoalKind>(from.kind ?? 'money');
   const [about, setAbout] = useState<About>(!from.title && from.categoryId ? 'category' : 'one');
-  const [title, setTitle] = useState(opensOnWords || from.kind === 'habit' ? '' : (from.title ?? ''));
+  const [title, setTitle] = useState(
+    opensOnWords || from.kind === 'habit' || from.kind === 'screen' ? '' : (from.title ?? ''),
+  );
   const [words, setWords] = useState(opensOnWords ? (from.title ?? '') : '');
   const [categoryId, setCategoryId] = useState<string | null>(from.categoryId ?? null);
   const [habitId, setHabitId] = useState<string | null>(from.habitId ?? null);
@@ -95,11 +98,20 @@ export const useMonthGoalForm = (month: string, goal: MonthGoalData | null, open
     setAmount(null);
   };
 
+  const [app, setApp] = useState(from.kind === 'screen' ? (from.title ?? '') : '');
+
   const subject = useMemo(
-    () => (about === 'one' ? {title: title.trim(), categoryId: null} : {title: '', categoryId}),
-    [about, title, categoryId],
+    () =>
+      kind === 'screen'
+        ? {title: app, categoryId: null}
+        : about === 'one'
+          ? {title: title.trim(), categoryId: null}
+          : {title: '', categoryId},
+    [kind, app, about, title, categoryId],
   );
-  const named = kind === 'habit' ? habitId !== null : subject.title !== '' || subject.categoryId !== null;
+  // The phone as a whole is a subject too: it needs no name.
+  const named =
+    kind === 'habit' ? habitId !== null : kind === 'screen' || subject.title !== '' || subject.categoryId !== null;
 
   /** What there was of it last month, and the month before that. */
   const lately = useMemo(() => {
@@ -125,7 +137,7 @@ export const useMonthGoalForm = (month: string, goal: MonthGoalData | null, open
       return goalsNow([asGoal], list, period, read.now)[0]?.value ?? 0;
     };
     return {
-      facts: kind === 'habit' ? NOTHING : factsIn(read.rows, last),
+      facts: kind === 'habit' || kind === 'screen' ? NOTHING : factsIn(read.rows, last),
       value: valueIn(read.rows, last),
       valueBefore: valueIn(read.rowsBefore, before),
     };
@@ -156,6 +168,15 @@ export const useMonthGoalForm = (month: string, goal: MonthGoalData | null, open
         : [],
     [read, kind, last],
   );
+  /** The apps that took the most last month, and the goal's own. */
+  const apps = useMemo(
+    () =>
+      [...new Set([...(app === '' ? [] : [app]), ...appTotals(read?.rows.screen ?? []).map(one => one.name)])].slice(
+        0,
+        SUGGESTIONS,
+      ),
+    [read, app],
+  );
   const habits = rows.habits.filter(habit => habit.archivedAt === null || habit.id === habitId);
 
   const reportSaveFailure = useReportSaveFailure('review.saveFailed');
@@ -181,7 +202,12 @@ export const useMonthGoalForm = (month: string, goal: MonthGoalData | null, open
             ? // Kept beside the habit, so the goal still has a name once the habit is deleted.
               (habits.find(habit => habit.id === habitId)?.title ?? from.title ?? '')
             : subject.title,
-      categoryId: kind === 'words' || kind === 'habit' ? null : about === 'category' ? categoryId : categoryOfTitle(),
+      categoryId:
+        kind === 'words' || kind === 'habit' || kind === 'screen'
+          ? null
+          : about === 'category'
+            ? categoryId
+            : categoryOfTitle(),
       habitId: kind === 'habit' ? habitId : null,
       target,
       baseline,
@@ -247,6 +273,12 @@ export const useMonthGoalForm = (month: string, goal: MonthGoalData | null, open
       setCategoryId(id);
       startOver();
     },
+    apps,
+    app,
+    chooseApp: (name: string) => {
+      setApp(name);
+      startOver();
+    },
     habits,
     /** False until the habits are read: "you have none" must not flash by. */
     habitsKnown: read !== null,
@@ -265,7 +297,7 @@ export const useMonthGoalForm = (month: string, goal: MonthGoalData | null, open
     changeAmount: setAmount,
     target,
     step: (by: -1 | 1) => {
-      if (kind === 'count' || kind === 'time' || kind === 'habit') {
+      if (kind !== 'money' && kind !== 'words') {
         setChosenTarget(steppedTarget(kind, direction, target, by));
       }
     },

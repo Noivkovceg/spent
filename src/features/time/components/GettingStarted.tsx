@@ -10,9 +10,18 @@ import {useGettingStarted, type FirstSteps} from '../hooks/useGettingStarted';
 interface Step {
   key: keyof FirstSteps;
   icon: IconName;
-  title: 'gettingStarted.timed' | 'gettingStarted.spent' | 'gettingStarted.week' | 'gettingStarted.habit';
+  title:
+    | 'gettingStarted.timed'
+    | 'gettingStarted.spent'
+    | 'gettingStarted.week'
+    | 'gettingStarted.habit'
+    | 'gettingStarted.phone';
   hint:
-    'gettingStarted.timedHint' | 'gettingStarted.spentHint' | 'gettingStarted.weekHint' | 'gettingStarted.habitHint';
+    | 'gettingStarted.timedHint'
+    | 'gettingStarted.spentHint'
+    | 'gettingStarted.weekHint'
+    | 'gettingStarted.habitHint'
+    | 'gettingStarted.phoneHint';
   open: () => void;
 }
 
@@ -45,9 +54,16 @@ const steps = (startTimer: () => void): readonly Step[] => [
     hint: 'gettingStarted.habitHint',
     open: () => navigate('HabitFormScreen', {}),
   },
+  {
+    key: 'phone',
+    icon: 'smartphone',
+    title: 'gettingStarted.phone',
+    hint: 'gettingStarted.phoneHint',
+    open: () => navigate('TabStack', {screen: 'ReportsScreen', params: {view: 'phone'}}),
+  },
 ];
 
-/** The four things the app does, each a tap away, until they were all tried or the card is put away. */
+/** The things the app does, each a tap away, until they were all tried or the card is put away. */
 export const GettingStarted: React.FC<{onStartTimer: () => void}> = ({onStartTimer}) => {
   const {t} = useTranslation();
   const colors = useThemeColors();

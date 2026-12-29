@@ -38,6 +38,7 @@ const KIND_LABELS = {
   money: 'review.kindMoney',
   count: 'review.kindCount',
   time: 'review.kindTime',
+  screen: 'screenTime.title',
   habit: 'review.kindHabit',
   words: 'review.kindWords',
 } as const satisfies Record<GoalKind, string>;
@@ -63,6 +64,7 @@ const GoalForm: React.FC<{month: string; goal: MonthGoalData | null; opening: Go
     words: form.words,
     category: form.category?.id ?? null,
     habit: form.habitId,
+    app: form.app,
     chosen: form.touched,
   });
 
@@ -86,6 +88,10 @@ const GoalForm: React.FC<{month: string; goal: MonthGoalData | null; opening: Go
               });
       case 'time':
         return last.ms === 0 ? nothing : t('review.lastTime', {month: lastName, length: say.length(last.ms)});
+      case 'screen':
+        return last.value === 0
+          ? nothing
+          : t('review.lastTime', {month: lastName, length: figureWords(kind, last.value, say)});
       case 'habit':
         return last.value === 0
           ? nothing
@@ -100,7 +106,9 @@ const GoalForm: React.FC<{month: string; goal: MonthGoalData | null; opening: Go
       ? {fewerLabel: t('review.fewerTimes'), moreLabel: t('review.moreTimes')}
       : kind === 'time'
         ? {fewerLabel: t('review.lessTime'), moreLabel: t('review.moreTime')}
-        : {fewerLabel: t('review.lessKept'), moreLabel: t('review.moreKept')};
+        : kind === 'screen'
+          ? {fewerLabel: t('review.lessScreen'), moreLabel: t('review.moreScreen')}
+          : {fewerLabel: t('review.lessKept'), moreLabel: t('review.moreKept')};
 
   return (
     <PrimaryView colors={colors}>
@@ -138,6 +146,14 @@ const GoalForm: React.FC<{month: string; goal: MonthGoalData | null; opening: Go
             maxLength={MOST_WORDS}
             testID="goal-words"
           />
+        ) : kind === 'screen' ? (
+          <FormPart label={t('review.about')}>
+            <ChoiceChips<string>
+              choices={[{key: '', label: t('review.wholePhone')}, ...form.apps.map(name => ({key: name, label: name}))]}
+              value={form.app}
+              onChange={form.chooseApp}
+            />
+          </FormPart>
         ) : kind === 'habit' ? (
           <FormPart label={t('review.pickHabit')}>
             {form.habits.length > 0 ? (
