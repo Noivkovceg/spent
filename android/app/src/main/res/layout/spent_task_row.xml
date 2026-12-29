@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One task: a round to tick it, and its name and day, which open it. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:baselineAligned="false"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingStart="4dp">
+
+    <FrameLayout
+        android:id="@+id/task_tick"
+        style="@style/SpentBoard.Target">
+
+        <ImageView
+            android:id="@+id/task_mark"
+            style="@style/SpentBoard.Mark"
+            android:src="@drawable/ic_habit_open" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:id="@+id/task_open"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:layout_weight="1"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/widget_touch"
+        android:paddingEnd="12dp">
+
+        <TextView
+            android:id="@+id/task_name"
+            style="@style/SpentBoard.Name"
+            android:maxLines="2" />
+
+        <TextView
+            android:id="@+id/task_day"
+            style="@style/SpentBoard.Note" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/task_star"
+        android:layout_width="16dp"
+        android:layout_height="16dp"
+        android:layout_marginEnd="16dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_board_star"
+        android:visibility="gone" />
+</LinearLayout>

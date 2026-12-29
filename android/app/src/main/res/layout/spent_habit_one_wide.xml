@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One habit where there is room beside its mark. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    style="@style/ZeroWidget.Root"
+    android:background="@drawable/timer_card">
+
+    <ImageView
+        android:id="@+id/board_card"
+        style="@style/SpentBoard.Card" />
+
+    <TextView
+        android:id="@+id/board_message"
+        style="@style/SpentBoard.Message"
+        android:text="@string/timer_widget_open" />
+
+    <LinearLayout
+        android:id="@+id/board_body"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:baselineAligned="false"
+        android:orientation="horizontal"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:paddingStart="14dp"
+        android:paddingEnd="12dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/one_mark"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:layout_marginEnd="10dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_habit_open" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_weight="1">
+
+            <TextView
+                android:id="@+id/one_name"
+                style="@style/SpentBoard.Name" />
+
+            <TextView
+                android:id="@+id/one_note"
+                style="@style/SpentBoard.Note" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

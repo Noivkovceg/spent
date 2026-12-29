@@ -77,6 +77,8 @@ export type HomeStackParamList = {
   WhatLeavesScreen: undefined;
   /** Licences (C-24): the bundled notices of zero, its libraries and its font; a pushed page from Settings. */
   LicencesScreen: undefined;
+  /** Updates (Spent, 3.2): whether GitHub has a newer Spent; a pushed page from Settings and Today's card. */
+  UpdatesScreen: undefined;
   /** "What's new in 3.0": opened once by the app itself, on an install that updated from before 3.0. */
   WhatsNewScreen: undefined;
   AddTransactionsScreen: undefined;

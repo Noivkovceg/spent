@@ -1,6 +1,6 @@
 import type {LinkingOptions} from '@react-navigation/native';
 import type {HomeStackParamList} from './types';
-import {isIsoDay, isYearMonth, todayIsoDay} from '../domain/dates';
+import {isCalendarDay, isIsoDay, isYearMonth, todayIsoDay} from '../domain/dates';
 import {proAwareGetStateFromPath} from './proLinks';
 
 /**
@@ -24,8 +24,10 @@ import {proAwareGetStateFromPath} from './proLinks';
  *                     it stopped a timer with no name). An id only: it can open an entry, never change one
  *   zero://task?taskId=…, zero://habit?habitId=…, zero://habits, zero://review?month=YYYY-MM
  *                     what a reminder is about, opened from its notification. Ids and a month only
- *   zero://stats?view=money, zero://stats?week=YYYY-MM-DD
- *                     a page of Stats, from the stats widgets: money, or the week that day is in on Time
+ *   zero://stats?view=money|phone, zero://stats?week=YYYY-MM-DD
+ *                     a page of Stats, from the stats widgets: money, the phone, or the week that day is in on Time
+ *   zero://tasks, zero://calendar[?day=YYYY-MM-DD], zero://money, zero://diary, zero://diary/write
+ *                     the to-do list, a day of the calendar, Money, the diary and an empty page of it, from their widgets
  * Anything else opens the app where it was. So does a link to a Pro screen when Pro is not on:
  * the screen is not mounted then (law L8), and `proAwareGetStateFromPath` drops the link.
  */
@@ -69,6 +71,9 @@ export const deepLinking: LinkingOptions<HomeStackParamList> = {
         parse: {entryId: parseId, finish: (value: string) => value === '1'},
       },
       TaskScreen: {path: 'task', parse: {taskId: parseId}},
+      TasksScreen: 'tasks',
+      DiaryScreen: 'diary',
+      DiaryEntryScreen: 'diary/write',
       HabitScreen: {path: 'habit', parse: {habitId: (value: string) => parseId(value) ?? ''}},
       MonthReviewScreen: {
         path: 'review',
@@ -77,9 +82,17 @@ export const deepLinking: LinkingOptions<HomeStackParamList> = {
       TabStack: {
         screens: {
           HabitsScreen: 'habits',
+          HomeScreen: 'money',
+          CalendarScreen: {
+            path: 'calendar',
+            parse: {day: (value: string) => (isCalendarDay(value) ? value : todayIsoDay())},
+          },
           ReportsScreen: {
             path: 'stats',
-            parse: {view: () => 'money', week: (value: string) => (isIsoDay(value) ? value : todayIsoDay())},
+            parse: {
+              view: (value: string) => (value === 'phone' ? 'phone' : 'money'),
+              week: (value: string) => (isIsoDay(value) ? value : todayIsoDay()),
+            },
           },
         },
       },

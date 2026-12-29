@@ -77,6 +77,19 @@ const SPECS: Record<string, {android: string | string[] | null; ios: string | nu
     android: 'android/app/src/main/java/com/anotherwhy/zero/bridge/ScreenTimeModule.kt',
     ios: null,
   },
+  // Spent: the widgets about plans and the budget. Android only, like the app.
+  NativeBoards: {
+    android: 'android/app/src/main/java/com/anotherwhy/zero/bridge/BoardsModule.kt',
+    ios: null,
+  },
+  // Spent: updates from GitHub. One class per flavour: the build published there looks, the store's does not.
+  NativeUpdates: {
+    android: [
+      'android/app/src/play/java/com/anotherwhy/zero/bridge/UpdatesModule.kt',
+      'android/app/src/foss/java/com/anotherwhy/zero/bridge/UpdatesModule.kt',
+    ],
+    ios: null,
+  },
   // Spent: the week's stats on the home screen. Android only, like the app.
   NativeStatsWidget: {
     android: 'android/app/src/main/java/com/anotherwhy/zero/bridge/StatsWidgetModule.kt',

@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widgets of one thing each: their names in the widget picker, the made-up contents of their previews, and their looks. -->
+<resources>
+    <string name="board_tasks_name">Tasks</string>
+    <string name="board_tasks_description">Your to-do list: tick a task, open it, or add one.</string>
+    <string name="board_schedule_name">Schedule</string>
+    <string name="board_schedule_description">What is planned for today and the days ahead.</string>
+    <string name="board_month_name">Month</string>
+    <string name="board_month_description">The month at a glance, with what is on each day.</string>
+    <string name="board_diary_name">Diary</string>
+    <string name="board_diary_description">Start a new page, and see on which days you wrote. What you wrote is never shown.</string>
+    <string name="board_quick_name">Quick buttons</string>
+    <string name="board_quick_description">An expense, the timer, a task, the diary or money in, one tap away.</string>
+    <string name="board_budget_name">Left to spend</string>
+    <string name="board_budget_description">What is left of this month\'s budget, and of today\'s part of it.</string>
+    <string name="habit_week_name">Habit week</string>
+    <string name="habit_week_description">Every habit with its last seven days. Tick today\'s with a tap.</string>
+    <string name="habit_one_name">One habit</string>
+    <string name="habit_one_description">One habit of your choice, ticked with one tap.</string>
+    <string name="board_screen_name">Screen time</string>
+    <string name="board_screen_description">How long you were on the phone today, and in which apps.</string>
+    <string name="board_preview_due">2 due today</string>
+    <string name="board_preview_task_1">Book the dentist</string>
+    <string name="board_preview_task_1_day">Today, 14:30</string>
+    <string name="board_preview_task_2">Water the plants</string>
+    <string name="board_preview_task_2_day">Today</string>
+    <string name="board_preview_task_3">Return the library books</string>
+    <string name="board_preview_task_3_day">Fri, 4 Jun</string>
+    <string name="board_preview_day_name">Tuesday, 1 June</string>
+    <string name="board_preview_day_1">Tue</string>
+    <string name="board_preview_day_2">Wed</string>
+    <string name="board_preview_plan_1">Work</string>
+    <string name="board_preview_plan_1_time">09:00 – 17:00</string>
+    <string name="board_preview_plan_2">Gym</string>
+    <string name="board_preview_plan_2_time">18:30 – 19:30</string>
+    <string name="board_preview_plan_3">English lesson</string>
+    <string name="board_preview_plan_3_time">10:00 – 11:00</string>
+    <string name="board_preview_month_name">June</string>
+    <string name="board_preview_wrote">You wrote today</string>
+    <string name="board_preview_expense">Expense</string>
+    <string name="board_preview_task">Task</string>
+    <string name="board_preview_income">Money in</string>
+    <string name="board_preview_left">Left this month</string>
+    <string name="board_preview_left_figure">1,860</string>
+    <string name="board_preview_left_note">62 left for today</string>
+    <string name="board_preview_screen_total">2 h 45 min</string>
+    <string name="board_preview_screen_unlocks">Unlocked: 31</string>
+    <string name="board_preview_app_1">Messages</string>
+    <string name="board_preview_app_1_time">1 h 10 min</string>
+    <string name="board_preview_app_2">Browser</string>
+    <string name="board_preview_app_2_time">45 min</string>
+
+    <style name="SpentBoard" />
+    <style name="SpentBoard.Card">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:scaleType">fitXY</item>
+        <item name="android:src">@drawable/timer_card</item>
+    </style>
+    <style name="SpentBoard.Message" parent="ZeroWidget.Label">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_gravity">center_vertical</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:maxLines">4</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:textColor">#FFFFFF</item>
+    </style>
+    <style name="SpentBoard.Title" parent="ZeroWidget.Label">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+    <style name="SpentBoard.Name" parent="SpentBoard.Title">
+        <item name="android:textSize">14sp</item>
+    </style>
+    <style name="SpentBoard.Note" parent="ZeroWidget.Caption">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:layout_marginTop">1dp</item>
+        <item name="android:textColor">#CCFFFFFF</item>
+    </style>
+    <!-- Shrinks to its own height; the least size is in dp, so large text can shrink too. -->
+    <style name="SpentBoard.Fit">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">17dp</item>
+        <item name="android:autoSizeMaxTextSize">12sp</item>
+        <item name="android:autoSizeMinTextSize">8dp</item>
+        <item name="android:autoSizeStepGranularity">1dp</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:gravity">center_vertical|start</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">#CCFFFFFF</item>
+    </style>
+    <style name="SpentBoard.Figure" parent="SpentBoard.Fit">
+        <item name="android:layout_height">28dp</item>
+        <item name="android:autoSizeMaxTextSize">22sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">#FFFFFF</item>
+    </style>
+    <style name="SpentBoard.Heading" parent="SpentBoard.Fit">
+        <item name="android:layout_height">22dp</item>
+        <item name="android:autoSizeMaxTextSize">16sp</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">#FFFFFF</item>
+    </style>
+    <style name="SpentBoard.Letter" parent="SpentBoard.Fit">
+        <item name="android:layout_height">16dp</item>
+        <item name="android:autoSizeMaxTextSize">11sp</item>
+        <item name="android:gravity">center</item>
+    </style>
+    <!-- A number in a round, or alone. -->
+    <style name="SpentBoard.Number" parent="SpentBoard.Letter">
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:autoSizeMaxTextSize">15sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">#FFFFFF</item>
+    </style>
+    <style name="SpentBoard.Part" parent="SpentBoard.Number">
+        <item name="android:autoSizeMaxTextSize">20sp</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:padding">11dp</item>
+    </style>
+    <style name="SpentBoard.Chip">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">14dp</item>
+        <item name="android:layout_marginStart">1dp</item>
+        <item name="android:layout_marginEnd">1dp</item>
+        <item name="android:layout_marginBottom">1dp</item>
+        <item name="android:background">@drawable/board_chip</item>
+        <item name="android:gravity">center_vertical|start</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:paddingStart">3dp</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">none</item>
+        <item name="android:textSize">9dp</item>
+        <item name="android:visibility">gone</item>
+    </style>
+    <!-- 48 dp to touch, 36 dp to see. -->
+    <style name="SpentBoard.Target">
+        <item name="android:layout_width">@dimen/widget_touch</item>
+        <item name="android:layout_height">@dimen/widget_touch</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+    <style name="SpentBoard.Round">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+    <style name="SpentBoard.TargetFace" parent="SpentBoard.Round">
+        <item name="android:layout_width">36dp</item>
+        <item name="android:layout_height">36dp</item>
+        <item name="android:layout_gravity">center</item>
+        <item name="android:src">@drawable/timer_round</item>
+    </style>
+    <style name="SpentBoard.TargetIcon" parent="SpentBoard.TargetFace">
+        <item name="android:layout_width">22dp</item>
+        <item name="android:layout_height">22dp</item>
+        <item name="android:src">@null</item>
+    </style>
+    <style name="SpentBoard.Mark" parent="SpentBoard.TargetFace">
+        <item name="android:layout_width">22dp</item>
+        <item name="android:layout_height">22dp</item>
+        <item name="android:src">@null</item>
+    </style>
+    <style name="SpentBoard.Day" parent="SpentBoard.Round">
+        <item name="android:layout_height">20dp</item>
+    </style>
+</resources>

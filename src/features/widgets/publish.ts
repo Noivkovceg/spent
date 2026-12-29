@@ -1,17 +1,13 @@
 import {AppState} from 'react-native';
 import {i18n} from '../../i18n';
 import {getAllUsers} from '../../data/services/userService';
-import {getBudgetsByMonth} from '../../data/services/budgetService';
 import {getCurrencyByUserId} from '../../data/services/currencyService';
 import {getExpenseRowsSince} from '../../data/services/expenseService';
-import {getMonthAndDaySummary, observeSummaryInputs} from '../../data/services/periodSummaryService';
-import {resolveBudget} from '../../domain/budgetMath';
-import {formatDate} from '../../domain/dates';
+import {observeSummaryInputs} from '../../data/services/periodSummaryService';
 import {formatMonthLabel, getMonthNames} from '../../platform/dateFormat';
-import {DEFAULT_MONTH_START_DAY, monthIndexOfKey, periodFor, periodKeyOf, shiftPeriodKey} from '../../domain/period';
-import {capsOf} from '../../pro/features';
-import {getAppliedPro, subscribeAppliedPro} from '../../pro/proGate';
-import {effectiveMonthStartDay, subscribeMonthStartDay} from '../../pro/monthStart';
+import {DEFAULT_MONTH_START_DAY, monthIndexOfKey, periodFor, shiftPeriodKey} from '../../domain/period';
+import {subscribeAppliedPro} from '../../pro/proGate';
+import {subscribeMonthStartDay} from '../../pro/monthStart';
 import {formatAmountWithSymbol, formatCurrency} from '../../platform/numberFormat';
 import {moneyFormatSpec, type MoneyFormatSpec} from '../../platform/moneyFormatSpec';
 import {getFormatLocale} from '../../platform/locale';
@@ -20,6 +16,7 @@ import {appLockPreference} from '../../platform/appLockPreference';
 import {widgetAmountsPreference} from '../../platform/widgetPreferences';
 import {buildWidgetSnapshot, setupSnapshot, type WidgetSnapshot} from './snapshot';
 import {hasWidgetBridge, writeWidgetSnapshot} from './bridge';
+import {readMonthNow} from './monthNow';
 import {applyPendingEntries} from './pendingEntries';
 import {pickAgain, pickLast} from './again';
 import {
@@ -32,11 +29,7 @@ import {afterInteractions} from '../../platform/afterInteractions';
 import {onTimeToInteractive} from '../../platform/startupMarker';
 import {displayCategoryName} from '../../i18n/displayNames';
 import {primaryIncomeCategory} from '../../domain/incomeCategories';
-import {getDueThrough} from '../../data/services/recurringService';
 import {observeTables} from '../../data/services/tableChanges';
-import {billsInBudget} from '../../domain/commitments';
-import {isIsoDay} from '../../domain/dates';
-import {lastDayOf} from '../../domain/period';
 
 /**
  * Keeps the home-screen widget in step with the data (2.8). The only module
@@ -70,37 +63,22 @@ const computeSnapshot = async (now: Date): Promise<WidgetSnapshot> => {
   if (!user) {
     return setupSnapshot(locale, now.getTime());
   }
-  // The month it is now, as the user's month start day cuts it (P11; the 1st without Pro). Worked
-  // out from the user row read here, so the widget never depends on a screen having loaded it.
-  const monthStartDay = effectiveMonthStartDay(user.monthStartDay, capsOf(getAppliedPro()));
-  const monthKey = periodKeyOf(now, monthStartDay);
-  const period = periodFor(monthKey, monthStartDay);
-  const todayKey = formatDate(now, 'YYYY-MM-DD');
+  const {monthStartDay, monthKey, period, todayKey, month, today, budget, billsStillDue} = await readMonthNow(
+    user,
+    now,
+  );
   // "Add again" looks back over this month and the one before; the quick chips over 90 days.
   // One raw read from the earlier of the two covers both (audit 2026-11-08 §8.1: it used to be
   // a 90-day scan plus two month reads that each joined every category).
   const againStart = periodFor(shiftPeriodKey(monthKey, -1), monthStartDay).start;
   const quickStart = quickWindowStart(now);
   const since = againStart < quickStart ? againStart : quickStart;
-  const [summary, budgets, currency, expenseCategories, incomeCategories, rows] = await Promise.all([
-    getMonthAndDaySummary(user.id, period, todayKey),
-    getBudgetsByMonth(user.id, monthKey),
+  const [currency, expenseCategories, incomeCategories, rows] = await Promise.all([
     getCurrencyByUserId(user.id),
     getAllCategoriesByUserId(user.id, 'expense'),
     getAllCategoriesByUserId(user.id, 'income'),
     getExpenseRowsSince(user.id, since),
   ]);
-  const {month, day: today} = summary;
-  const overall = resolveBudget(
-    budgets.filter(b => b.budgetType === 'monthly'),
-    monthKey,
-  );
-  // Home's "Free" (WID-1): with Pro and a budget, bills still due before the month ends are
-  // already promised. Read exactly as Home's useCommitments reads them.
-  const billsStillDue =
-    overall && capsOf(getAppliedPro()).has('recurring') && isIsoDay(todayKey)
-      ? billsInBudget(await getDueThrough(user.id, todayKey, lastDayOf(period)))
-      : 0;
   const quick = rankQuickCategories(
     expenseCategories,
     rows.filter(row => row.date >= quickStart).map(row => row.categoryId),
@@ -128,7 +106,7 @@ const computeSnapshot = async (now: Date): Promise<WidgetSnapshot> => {
       spentMonth: month.spent,
       spentToday: today.spent,
       received: month.received,
-      budget: overall?.amount ?? null,
+      budget,
       billsStillDue,
       quick: quick.map(category => ({id: category.id, name: name(category)})),
       // The one money lands in (domain/incomeCategories), as the app's own forms choose it.

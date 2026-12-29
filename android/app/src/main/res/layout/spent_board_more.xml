@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The last row of a list that has more than its room. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/board_more"
+    style="@style/SpentBoard.Note"
+    android:layout_height="@dimen/widget_touch"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp" />

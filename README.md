@@ -15,7 +15,7 @@ Everything below is built and in use on a phone. Spent is young, so export your 
 - **Together:** an expense paid while a timer runs belongs to that timer, and money and time share one list of categories
 - **Stats:** money, time, screen time and trends, by week and month
 - **Monthly review:** what changed since the month before and what it had to do with, one or two goals for the next, and a "what if": the bus instead of the taxi, in money and in time
-- **Yours:** no account and no internet permission. Export and import everything, including a backup made by zero 3.0.0. If you like, Spent opens only with your phone's own lock
+- **Yours:** no account, no servers, nothing about you leaves the phone. The one thing Spent uses the internet for is a newer version of itself, and only when you ask (see [Updates](#updates)). Export and import everything, including a backup made by zero 3.0.0. If you like, Spent opens only with your phone's own lock
 - Light and dark, with eight accent colours. The app's icon on the home screen takes the colour too (Android 8 and later)
 - Small animations, which stop when the phone's own are turned off
 
@@ -23,13 +23,31 @@ Screen time comes from Android's own record of which app was open, and only once
 
 ## Download
 
-The newest Spent is on the [Releases](https://github.com/Noivkovceg/spent/releases) page: download the APK and open it on the phone (Android 7 or later, 64-bit). It has eight home-screen widgets: this month's money, the timer, today's habits, and all three on one card; and the week's stats for money, for time, for habits, and all three together.
+The newest Spent is on the [Releases](https://github.com/Noivkovceg/spent/releases) page: download the APK and open it on the phone (Android 7 or later, 64-bit).
+
+It has 17 home-screen widgets, and each can be made larger or smaller:
+
+- **Plans:** the task list, which you can tick off; the schedule of the next two weeks; and the month
+- **Money:** this month's money, and what is left to spend
+- **Time:** the timer, and today's screen time
+- **Habits:** today's habits, the week of all of them, and one habit on its own
+- **Diary:** on which days you wrote. It never shows what
+- **Week in numbers:** money, time, habits, and all three together
+- **Quick buttons** for an expense, the timer, a task, the diary and money in, and **all in one** on one card
 
 Releases are signed with Spent's own key. Its SHA-256 fingerprint, for checking a download with `apksigner verify --print-certs`:
 
 ```
 BE:E7:28:27:2D:98:0C:76:B4:19:43:7F:EC:15:0D:5B:DD:B2:81:52:44:20:EF:1F:E8:1D:B6:1E:A4:69:27:C7
 ```
+
+### Updates
+
+Settings → Updates asks GitHub whether there is a newer Spent, downloads it, and hands it to your phone, which asks you before it installs. Your records stay. It can also look by itself once a day; that is off until you turn it on.
+
+Spent tells GitHub nothing about you or your records. GitHub does see your internet address, as every website does. One small class does all of this ([GitHub.kt](android/app/src/foss/java/com/anotherwhy/zero/updates/GitHub.kt)), and a test keeps the rest of the app off the network.
+
+### Your records
 
 Your records are only on your phone. A diary with photos is exported as one `.zip`, with the photos in it.
 

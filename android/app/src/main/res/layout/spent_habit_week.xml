@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Each habit with its last seven days; the last of them is today (HabitBoards). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    style="@style/ZeroWidget.Root"
+    android:background="@drawable/timer_card">
+
+    <ImageView
+        android:id="@+id/board_card"
+        style="@style/SpentBoard.Card" />
+
+    <TextView
+        android:id="@+id/board_message"
+        style="@style/SpentBoard.Message"
+        android:text="@string/timer_widget_open" />
+
+    <LinearLayout
+        android:id="@+id/board_body"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingStart="14dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="4dp"
+        android:paddingBottom="6dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="28dp"
+            android:baselineAligned="false"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:id="@+id/week_title"
+                style="@style/SpentBoard.Fit"
+                android:layout_width="0dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/week_letter_1"
+                style="@style/SpentBoard.Letter"
+                android:layout_width="22dp" />
+
+            <TextView
+                android:id="@+id/week_letter_2"
+                style="@style/SpentBoard.Letter"
+                android:layout_width="22dp" />
+
+            <TextView
+                android:id="@+id/week_letter_3"
+                style="@style/SpentBoard.Letter"
+                android:layout_width="22dp" />
+
+            <TextView
+                android:id="@+id/week_letter_4"
+                style="@style/SpentBoard.Letter"
+                android:layout_width="22dp" />
+
+            <TextView
+                android:id="@+id/week_letter_5"
+                style="@style/SpentBoard.Letter"
+                android:layout_width="22dp" />
+
+            <TextView
+                android:id="@+id/week_letter_6"
+                style="@style/SpentBoard.Letter"
+                android:layout_width="22dp" />
+
+            <TextView
+                android:id="@+id/week_letter_7"
+                style="@style/SpentBoard.Letter"
+                android:layout_width="44dp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/week_rows"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </LinearLayout>
+</FrameLayout>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One quick button: its picture in a round and, with room, a word under it. All of it is to be tapped. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/quick_button"
+    android:layout_width="0dp"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:layout_weight="1"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center">
+
+    <FrameLayout
+        android:layout_width="40dp"
+        android:layout_height="40dp">
+
+        <ImageView
+            android:id="@+id/quick_face"
+            style="@style/SpentBoard.Round"
+            android:src="@drawable/timer_round" />
+
+        <ImageView
+            android:id="@+id/quick_icon"
+            style="@style/SpentBoard.TargetIcon" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/quick_word"
+        style="@style/SpentBoard.Letter"
+        android:textColor="#FFFFFF"
+        android:layout_marginTop="2dp" />
+</LinearLayout>

@@ -6,10 +6,11 @@ import {observeTables} from '../../data/services/tableChanges';
 import {getAllUsers} from '../../data/services/userService';
 import {hasHabitWidget, writeHabitSnapshot} from '../../data/habitWidget';
 import {shiftIsoDay, todayIsoDay} from '../../domain/dates';
-import {habitOnDay, lookBack} from '../../domain/habitDays';
+import {habitOnDay, lookBack, type DayMark} from '../../domain/habitDays';
 import type {HabitData, HabitEntryData} from '../../domain/habits';
 import type {IsoDay} from '../../domain/types';
 import {afterInteractions} from '../../platform/afterInteractions';
+import {getWeekdayShortNames} from '../../platform/dateFormat';
 import {appendErrorLog} from '../../platform/errorLog';
 import {formatNumber} from '../../platform/numberFormat';
 import {whenSettled} from '../../platform/settled';
@@ -25,6 +26,8 @@ import {widgetFaces} from './face';
 const DEBOUNCE_MS = 300;
 /** Today and the days after it: the widget goes on to the next day while the app stays closed. */
 const DAYS = 7;
+/** The days before today that the week of habits shows. */
+const DAYS_BEFORE = 6;
 
 /** One day's habits as the widget draws them. */
 const dayOf = (habits: readonly HabitData[], entries: readonly HabitEntryData[], day: IsoDay) => ({
@@ -53,15 +56,30 @@ const dayOf = (habits: readonly HabitData[], entries: readonly HabitEntryData[],
   }),
 });
 
+/** How a habit read on a day before today. */
+const markOf = (habit: HabitData, entries: readonly HabitEntryData[], day: IsoDay): DayMark =>
+  habitOnDay(
+    habit,
+    entries.filter(entry => entry.habitId === habit.id),
+    day,
+  ).mark;
+
 const computeHabitSnapshot = async (): Promise<string> => {
   const t = i18n.t.bind(i18n);
   const [user] = await getAllUsers();
   const today = todayIsoDay();
   const habits = user ? await getHabits(user.id) : [];
-  const from = shiftIsoDay(today, -Math.max(1, ...habits.map(lookBack)));
+  const from = shiftIsoDay(today, -DAYS_BEFORE - Math.max(1, ...habits.map(lookBack)));
   const entries = user && habits.length > 0 ? await getHabitEntries(user.id, from, today) : [];
   return JSON.stringify({
     days: Array.from({length: DAYS}, (_, i) => dayOf(habits, entries, shiftIsoDay(today, i))),
+    // Every habit, for the widgets of a whole week and of one habit alone, and how it stood on the days before.
+    all: habits.map(({id, title, kind}) => ({id, title, number: kind === 'number'})),
+    before: Array.from({length: DAYS_BEFORE}, (_, i) => {
+      const day = shiftIsoDay(today, i - DAYS_BEFORE);
+      return {day, marks: Object.fromEntries(habits.map(habit => [habit.id, markOf(habit, entries, day)]))};
+    }),
+    letters: getWeekdayShortNames().map(name => [...name][0]?.toLocaleUpperCase() ?? ''),
     ...widgetFaces(),
     words: {
       title: t('habits.title'),
@@ -75,6 +93,9 @@ const computeHabitSnapshot = async (): Promise<string> => {
       tick: t('habits.markDone', {title: '{t}'}),
       untick: t('habits.markOpen', {title: '{t}'}),
       open: t('habitWidget.openHabit', {title: '{t}'}),
+      noHabits: t('habitWidget.noHabits'),
+      ofLastDays: t('habitWidget.ofLastDays', {days: '{n}'}),
+      choose: t('habitWidget.choose'),
     },
   });
 };

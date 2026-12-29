@@ -35,7 +35,7 @@ class HabitDoneReceiverTest {
   }
 
   @Test
-  fun `the button and what it ticks are kept with the reminder; a habit half said is not one`() {
+  fun `the button and what it ticks are kept with the reminder, a habit half said is not one`() {
     val json = reading.toJson()
     assertEquals(reading, Reminder.fromJson(json))
     assertNull(Reminder.fromJson(reading.copy(habit = null).toJson())?.habit)

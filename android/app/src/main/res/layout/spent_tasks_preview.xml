@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The task list in the widget picker (Android 12+): made up, never the user's own. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    style="@style/ZeroWidget.Root"
+    android:background="@drawable/timer_card">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:gravity="center_vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/widget_touch"
+            android:baselineAligned="false"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="16dp"
+            android:paddingEnd="4dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_weight="1">
+
+                <TextView
+                    style="@style/SpentBoard.Title"
+                    android:text="@string/board_tasks_name" />
+
+                <TextView
+                    style="@style/SpentBoard.Note"
+                    android:text="@string/board_preview_due" />
+            </LinearLayout>
+
+            <FrameLayout style="@style/SpentBoard.Target">
+
+                <ImageView
+                    style="@style/SpentBoard.TargetFace"
+                    android:tint="#8EE0B2" />
+
+                <ImageView
+                    style="@style/SpentBoard.TargetIcon"
+                    android:src="@drawable/ic_board_add"
+                    android:tint="#1C4D35" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="4dp">
+
+            <FrameLayout style="@style/SpentBoard.Target">
+
+                <ImageView
+                    style="@style/SpentBoard.Mark"
+                    android:src="@drawable/ic_habit_open" />
+            </FrameLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_weight="1">
+
+                <TextView
+                    style="@style/SpentBoard.Name"
+                    android:text="@string/board_preview_task_1" />
+
+                <TextView
+                    style="@style/SpentBoard.Note"
+                    android:text="@string/board_preview_task_1_day" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="4dp">
+
+            <FrameLayout style="@style/SpentBoard.Target">
+
+                <ImageView
+                    style="@style/SpentBoard.Mark"
+                    android:src="@drawable/ic_habit_open" />
+            </FrameLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_weight="1">
+
+                <TextView
+                    style="@style/SpentBoard.Name"
+                    android:text="@string/board_preview_task_2" />
+
+                <TextView
+                    style="@style/SpentBoard.Note"
+                    android:text="@string/board_preview_task_2_day" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="4dp">
+
+            <FrameLayout style="@style/SpentBoard.Target">
+
+                <ImageView
+                    style="@style/SpentBoard.Mark"
+                    android:src="@drawable/ic_habit_open" />
+            </FrameLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_weight="1">
+
+                <TextView
+                    style="@style/SpentBoard.Name"
+                    android:text="@string/board_preview_task_3" />
+
+                <TextView
+                    style="@style/SpentBoard.Note"
+                    android:text="@string/board_preview_task_3_day" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

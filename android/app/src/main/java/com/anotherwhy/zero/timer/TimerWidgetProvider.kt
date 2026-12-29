@@ -9,6 +9,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import com.anotherwhy.zero.all.AllWidgetProvider
+import com.anotherwhy.zero.boards.BoardWidget
 import com.anotherwhy.zero.stats.StatsWidgetProvider
 import com.anotherwhy.zero.widget.Midnight
 
@@ -75,6 +76,7 @@ class TimerWidgetProvider : AppWidgetProvider() {
       TimerTile.refresh(context)
       AllWidgetProvider.updateAll(context)
       StatsWidgetProvider.updateAll(context)
+      BoardWidget.redraw(context, BoardWidget.TIMER)
       val manager = AppWidgetManager.getInstance(context) ?: return
       val ids = manager.getAppWidgetIds(ComponentName(context, TimerWidgetProvider::class.java))
       if (ids.isEmpty()) return

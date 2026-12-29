@@ -58,6 +58,11 @@ export const KEPT_KEYS: ReadonlySet<string> = new Set([
   'weekInviteHidden',
   // Spent: "Not now" to the card about backup; after the third it is never said again, also after a wipe
   'backupReminderNotNowTimes',
+  // Spent: looking for updates, what GitHub said last, and the version already answered with "Not now"
+  'updatesAuto',
+  'updatesAskedOn',
+  'updatesFound',
+  'updatesNotNow',
   'backupReminderNotNowOn',
   // P10: how many days of automatic backups the folder keeps, a preference like the rest
   'backup_keep_days',

@@ -3,7 +3,7 @@ import {Linking} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import {useDialog} from '../../../ui/context/DialogContext';
 import {appendErrorLog} from '../../../platform/errorLog';
-import {BUG_REPORT_URL, GITHUB_REPO_URL} from '../../../constants/links';
+import {BUG_REPORT_URL, GITHUB_REPO_URL, NEWEST_RELEASE_URL} from '../../../constants/links';
 
 /**
  * Settings' outbound links (every URL lives in constants/links). A device
@@ -27,6 +27,7 @@ export const useSettingsLinks = () => {
     () => ({
       reportBug: () => open(BUG_REPORT_URL),
       github: () => open(GITHUB_REPO_URL),
+      releases: () => open(NEWEST_RELEASE_URL),
     }),
     [open],
   );

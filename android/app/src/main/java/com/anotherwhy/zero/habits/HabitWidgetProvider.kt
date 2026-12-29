@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import com.anotherwhy.zero.all.AllWidgetProvider
+import com.anotherwhy.zero.boards.BoardWidget
 import com.anotherwhy.zero.stats.StatsWidgetProvider
 import com.anotherwhy.zero.widget.Midnight
 
@@ -73,10 +74,11 @@ class HabitWidgetProvider : AppWidgetProvider() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
-    /** Redraws every placed list of habits, and the card with everything on it. */
+    /** Redraws every placed list of habits, and the other widgets that show them. */
     fun updateAll(context: Context) {
       AllWidgetProvider.updateAll(context)
       StatsWidgetProvider.updateAll(context)
+      BoardWidget.redraw(context, BoardWidget.HABITS)
       val manager = AppWidgetManager.getInstance(context) ?: return
       val ids = manager.getAppWidgetIds(ComponentName(context, HabitWidgetProvider::class.java))
       if (ids.isEmpty()) return

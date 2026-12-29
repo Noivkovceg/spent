@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One habit: its name opens it, the days gone by are only shown, today is ticked with a tap. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="@dimen/widget_touch"
+    android:baselineAligned="false"
+    android:orientation="horizontal"
+    android:gravity="center_vertical">
+
+    <FrameLayout
+        android:id="@+id/week_open"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:clickable="true"
+        android:focusable="true"
+        android:paddingEnd="6dp">
+
+        <TextView
+            android:id="@+id/week_name"
+            style="@style/SpentBoard.Name"
+            android:layout_gravity="center_vertical" />
+    </FrameLayout>
+
+    <ImageView
+        android:id="@+id/week_mark_1"
+        android:layout_width="22dp"
+        android:layout_height="18dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_habit_open" />
+
+    <ImageView
+        android:id="@+id/week_mark_2"
+        android:layout_width="22dp"
+        android:layout_height="18dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_habit_open" />
+
+    <ImageView
+        android:id="@+id/week_mark_3"
+        android:layout_width="22dp"
+        android:layout_height="18dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_habit_open" />
+
+    <ImageView
+        android:id="@+id/week_mark_4"
+        android:layout_width="22dp"
+        android:layout_height="18dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_habit_open" />
+
+    <ImageView
+        android:id="@+id/week_mark_5"
+        android:layout_width="22dp"
+        android:layout_height="18dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_habit_open" />
+
+    <ImageView
+        android:id="@+id/week_mark_6"
+        android:layout_width="22dp"
+        android:layout_height="18dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_habit_open" />
+
+    <FrameLayout
+        android:id="@+id/week_today"
+        android:layout_width="44dp"
+        android:layout_height="match_parent"
+        android:clickable="true"
+        android:focusable="true">
+
+        <ImageView
+            android:id="@+id/week_mark_7"
+            style="@style/SpentBoard.Mark"
+            android:src="@drawable/ic_habit_open" />
+    </FrameLayout>
+</LinearLayout>

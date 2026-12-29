@@ -24,7 +24,7 @@ const NONE: PaidInFields = {currency: '', rate: ''};
 
 /**
  * Paying, or being paid, in another currency (schema v9). The entry is always counted in the user's
- * own: the form asks what one of the other is worth and converts. The app has no internet, so the rate
+ * own: the form asks what one of the other is worth and converts. The app asks no one for rates, so the rate
  * is the user's; the last one they gave a currency comes back with it.
  *
  * `saved`: what the entry being edited was paid in. `carried`: the add form's other side.

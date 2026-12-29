@@ -27,11 +27,14 @@ import {useAppLockSetting} from '../../hooks/useAppLockSetting';
 import {useMonthStartSetting} from '../../hooks/useMonthStartSetting';
 import {LANGUAGES} from '../../languages';
 import {hasTimerWidget} from '../../../../data/timerWidget';
+import {useUpdates} from '../../../../ui/hooks/useUpdates';
 
 /** Coming up: what repeats, with "Add recurring entry" (B7). */
 const openComingUp = () => navigate('RecurringScreen');
 /** C-24: the bundled licence notices, a pushed page like "What leaves this device". */
 const openLicences = () => navigate('LicencesScreen');
+/** A newer Spent on GitHub: a pushed page, where the build has one. */
+const openUpdates = () => navigate('UpdatesScreen');
 
 export const SettingsScreen = () => {
   const {t} = useTranslation();
@@ -57,6 +60,7 @@ export const SettingsScreen = () => {
   const autoBackup = useAutoBackupSummary();
   const monthStart = useMonthStartSetting();
   const lock = useAppLockSetting();
+  const updates = useUpdates();
   const weekStartLabel = getWeekdayNames()[WEEK_START_NAME_INDEX[preferences.weekStart.day]];
 
   const handleOpenDiagnostics = useCallback(() => {
@@ -240,6 +244,14 @@ export const SettingsScreen = () => {
         </SettingsSection>
 
         <SettingsSection title={t('settings.sectionAbout')}>
+          {updates.here === 'none' ? null : (
+            <SettingsRow
+              icon="refresh-cw"
+              label={t('updates.title')}
+              value={updates.state.phase === 'found' ? t('updates.isOut', {version: updates.state.version}) : undefined}
+              onPress={openUpdates}
+            />
+          )}
           <SettingsRow icon="bug" label={t('settings.reportBug')} onPress={links.reportBug} />
           <SettingsRow icon="code" label={t('settings.sourceCode')} onPress={links.github} />
           <SettingsRow icon="activity" label={t('settings.diagnostics')} onPress={handleOpenDiagnostics} />

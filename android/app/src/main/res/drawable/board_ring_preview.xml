@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The ring in the widget picker, where nothing can set its level: whole, in two shades. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape
+            android:innerRadiusRatio="2.55"
+            android:shape="ring"
+            android:thicknessRatio="10"
+            android:useLevel="false">
+            <size
+                android:width="100dp"
+                android:height="100dp" />
+            <gradient
+                android:angle="0"
+                android:endColor="#8EE0B2"
+                android:startColor="#335C49"
+                android:type="sweep"
+                android:useLevel="false" />
+        </shape>
+    </item>
+</layer-list>

@@ -175,8 +175,8 @@ that copy.
 
 ## 3. Privacy verification (Lossless Protocol claims)
 
-- [ ] `bun run check:no-read:apk` (reads the built APK with aapt2) → clean: **no
-      `android.permission.INTERNET`**, nothing on the forbidden list; storage permissions capped
+- [ ] `bun run check:no-read:apk` (reads the built APK with aapt2) → clean: **`play` holds no
+      `android.permission.INTERNET`**, `foss` holds it for updates alone, nothing on the forbidden list; storage permissions capped
       at `maxSdkVersion="32"`
 - [ ] Play Console pre-launch report shows no network access
 - [ ] Settings → "What leaves this device" renders and reads correctly
@@ -460,7 +460,8 @@ products in App Store Connect; never on the owner's everyday iPhone build):
 Every build, on a real phone with the Play Store, using the **minified** QA or release build:
 
 - [ ] `node scripts/check-no-read.mjs --flavour play --apk …` and `--flavour foss --apk …` are clean: play
-      adds only `com.android.vending.BILLING`; neither holds `INTERNET` or Google's uploader
+      adds only `com.android.vending.BILLING`, foss only `INTERNET` and `REQUEST_INSTALL_PACKAGES` (updates from
+      GitHub); neither holds Google's uploader
 - [ ] Cold start, then `adb logcat` for the app's process. Expected: one `BillingLogger` line saying it is
       skipping logging. Not expected: `FATAL EXCEPTION`, `NoClassDefFoundError`, or any line from
       `TransportRuntime` or `CctTransportBackend`

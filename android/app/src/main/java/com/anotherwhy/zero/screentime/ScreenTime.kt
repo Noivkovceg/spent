@@ -22,7 +22,7 @@ import org.json.JSONObject
 /**
  * Screen time (Spent): Android's own log of which app was in front, the one Digital Wellbeing reads too.
  * It says which app and when, never what was in it. The user allows it on the phone's "Usage access" page;
- * no dialog can. Nothing leaves the phone: the app has no internet permission.
+ * no dialog can. Nothing of it leaves the phone.
  */
 object ScreenTime {
   /** The log is read from this long before the day asked for, to know what was in front as it began. */

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A week of habits: 4×3 to begin with, down to 3×2. No periodic update: the app,
+     a tap on it and midnight redraw it. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/habit_week_description"
+    android:initialLayout="@layout/spent_habit_week"
+    android:maxResizeHeight="420dp"
+    android:maxResizeWidth="530dp"
+    android:minHeight="180dp"
+    android:minResizeHeight="92dp"
+    android:minResizeWidth="180dp"
+    android:minWidth="250dp"
+    android:previewLayout="@layout/spent_habit_week_preview"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellHeight="3"
+    android:targetCellWidth="4"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

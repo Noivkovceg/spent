@@ -31,7 +31,9 @@ import './src/platform/globalErrorHandler';
 import {getReportMeta} from './src/platform/reportMeta';
 import {startWidgetPublisher} from './src/features/widgets/publish';
 import {startHabitTicks} from './src/features/habits/habitTicks';
+import {startBudgetWidget} from './src/features/widgets/budgetPublish';
 import {startHabitWidget} from './src/features/widgets/habitPublish';
+import {startPlanWidgets} from './src/features/widgets/planPublish';
 import {startStatsWidget} from './src/features/widgets/statsPublish';
 import {startPhotoKeeping} from './src/features/diary/photoKeeping';
 import {startTimerWidget} from './src/features/widgets/timerPublish';
@@ -46,6 +48,7 @@ import {followSession} from './src/store/followSession';
 import {deepLinking} from './src/navigation/linking';
 import {usePreference} from './src/ui/hooks/usePreference';
 import {isOnboardedPreference} from './src/platform/onboarding';
+import {startUpdates} from './src/data/updates';
 
 // Deliberately renders outside every provider (like ErrorBoundary): plain
 // Text + Appearance, because ThemeProvider is unavailable when the DB fails.
@@ -249,6 +252,11 @@ const App = () => {
   useEffect(() => (initState === 'ready' ? startHabitTicks() : undefined), [initState]);
   useEffect(() => (initState === 'ready' ? startHabitWidget() : undefined), [initState]);
   useEffect(() => (initState === 'ready' ? startStatsWidget() : undefined), [initState]);
+  // The tasks, the schedule, the month and the diary; and what is left to spend.
+  useEffect(() => (initState === 'ready' ? startPlanWidgets() : undefined), [initState]);
+  useEffect(() => (initState === 'ready' ? startBudgetWidget() : undefined), [initState]);
+  // A look for a newer version once a day, only for a user who turned it on.
+  useEffect(() => (initState === 'ready' ? startUpdates() : undefined), [initState]);
   // Photos no diary entry has any more are cleared away.
   useEffect(() => (initState === 'ready' ? startPhotoKeeping() : undefined), [initState]);
   // The app's icon on the home screen wears the accent colour.

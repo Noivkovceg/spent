@@ -35,6 +35,9 @@ interface Snapshot {
   days: Array<{day: string; habits: Array<{id: string; title: string; done: boolean; over: boolean; number: string}>}>;
   light: object;
   dark: object;
+  all: Array<{id: string; title: string; number: boolean}>;
+  before: Array<{day: string; marks: Record<string, string>}>;
+  letters: string[];
   words: Record<string, string> & {left: string[]};
 }
 const last = (): Snapshot => JSON.parse(mockWritten.at(-1) ?? 'null') as Snapshot; // the publisher's own JSON
@@ -126,6 +129,39 @@ it('says why it is empty: no habits yet, or none today', async () => {
   await services.deleteAllData();
   await settle();
   expect(last().days[0]?.habits).toEqual([]);
+});
+
+it('tells every habit, also one not due today, with how each stood on the six days before', async () => {
+  const read = await make('Read');
+  const water = await make('Water', {kind: 'number', target: 8});
+  const tidy = await make('Tidy', {times: 1, perDays: 7});
+  await setHabitEntry(read, '2026-11-05', {state: 'done', value: 1});
+  await setHabitEntry(read, '2026-11-03', {state: 'skipped', value: 0});
+  await setHabitEntry(water, '2026-11-05', {state: 'done', value: 3});
+  await setHabitEntry(tidy, '2026-11-04', {state: 'done', value: 1});
+  await begin();
+  const {all, before, letters, words} = last();
+  expect(all).toEqual([
+    {id: read, title: 'Read', number: false},
+    {id: water, title: 'Water', number: true},
+    {id: tidy, title: 'Tidy', number: false},
+  ]);
+  expect(before.map(({day}) => day)).toEqual([
+    '2026-10-31',
+    '2026-11-01',
+    '2026-11-02',
+    '2026-11-03',
+    '2026-11-04',
+    '2026-11-05',
+  ]);
+  const marksOf = (id: string) => before.map(({marks}) => marks[id]);
+  expect(marksOf(read).at(-1)).toBe('done');
+  expect(marksOf(read)[0]).toBe('none');
+  expect(marksOf(read)[3]).not.toBe('done');
+  expect(marksOf(water).at(-1)).not.toBe('done');
+  expect(marksOf(tidy).slice(-2)).toEqual(['done', 'between']);
+  expect(letters).toEqual(['S', 'M', 'T', 'W', 'T', 'F', 'S']);
+  expect(words).toMatchObject({ofLastDays: '{n} of the last 7 days', choose: 'Choose a habit'});
 });
 
 it('sends a new one when the accent or the language changes', async () => {

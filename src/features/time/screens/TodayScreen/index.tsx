@@ -28,6 +28,7 @@ import {logRejection} from '../../../../platform/errorLog';
 import {navigate} from '../../../../platform/navigationUtils';
 import {DayTitle} from '../../../../ui/molecules/DayTitle';
 import {BackupReminder} from '../../components/BackupReminder';
+import {UpdateNotice} from '../../components/UpdateNotice';
 import {EntryRow} from '../../components/EntryRow';
 import {GettingStarted} from '../../components/GettingStarted';
 import {GapRow} from '../../components/GapRow';
@@ -53,6 +54,7 @@ const openTasks = () => navigate('TasksScreen');
 const openDiary = () => navigate('DiaryScreen');
 const openSearch = () => navigate('SearchScreen');
 const openAutoBackup = () => navigate('AutoBackupScreen');
+const openUpdates = () => navigate('UpdatesScreen');
 
 /** Other features' parts of this page, handed over because no feature imports another. */
 interface TodayScreenProps {
@@ -171,6 +173,7 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({parts}) => {
           <parts.blocks day={day} />
           <parts.review day={day} />
           {isToday ? <BackupReminder onTurnOn={openAutoBackup} /> : null}
+          {isToday ? <UpdateNotice onOpen={openUpdates} /> : null}
 
           {isToday && again.length > 0 ? (
             <>

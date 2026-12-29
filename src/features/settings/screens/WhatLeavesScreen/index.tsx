@@ -10,6 +10,7 @@ import type {IconName} from '../../../../ui/atoms/IconRegistry';
 import {useThemeColors} from '../../../../ui/hooks/useThemeColors';
 import {usePreference} from '../../../../ui/hooks/usePreference';
 import {appLockPreference} from '../../../../platform/appLockPreference';
+import {useUpdates} from '../../../../ui/hooks/useUpdates';
 import {goBack} from '../../../../platform/navigationUtils';
 import {gs} from '../../../../ui/globalStyles';
 import type {ParseKeys} from 'i18next';
@@ -32,7 +33,10 @@ export const WhatLeavesScreen = () => {
   const {t} = useTranslation();
   const colors = useThemeColors();
   const locked = usePreference(appLockPreference);
+  const {here} = useUpdates();
   const outside: typeof OUTSIDE = [
+    // The one thing the app itself asks the internet, and only when it is told to.
+    ...(here === 'none' ? [] : [{icon: 'refresh-cw', text: 'settings.whatLeavesRowUpdates'} as const]),
     ...OUTSIDE,
     {icon: 'eye-off', text: locked ? 'settings.whatLeavesRowAccessLocked' : 'settings.whatLeavesRowAccess'},
   ];

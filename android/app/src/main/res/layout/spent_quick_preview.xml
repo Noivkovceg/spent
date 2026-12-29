@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The quick buttons in the widget picker (Android 12+): made up, never the user's own. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    style="@style/ZeroWidget.Root"
+    android:background="@drawable/timer_card">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:baselineAligned="false"
+        android:orientation="horizontal"
+        android:padding="4dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:layout_weight="1"
+            android:gravity="center">
+
+            <FrameLayout
+                android:layout_width="40dp"
+                android:layout_height="40dp">
+
+                <ImageView
+                    style="@style/SpentBoard.Round"
+                    android:src="@drawable/timer_round"
+                    android:tint="#8EE0B2" />
+
+                <ImageView
+                    style="@style/SpentBoard.TargetIcon"
+                    android:src="@drawable/ic_board_spend"
+                    android:tint="#1C4D35" />
+            </FrameLayout>
+
+            <TextView
+                style="@style/SpentBoard.Letter"
+                android:text="@string/board_preview_expense"
+                android:textColor="#FFFFFF" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:layout_weight="1"
+            android:gravity="center">
+
+            <FrameLayout
+                android:layout_width="40dp"
+                android:layout_height="40dp">
+
+                <ImageView
+                    style="@style/SpentBoard.Round"
+                    android:src="@drawable/timer_round"
+                    android:tint="#335C49" />
+
+                <ImageView
+                    style="@style/SpentBoard.TargetIcon"
+                    android:src="@drawable/ic_timer_play"
+                    android:tint="#FFFFFF" />
+            </FrameLayout>
+
+            <TextView
+                style="@style/SpentBoard.Letter"
+                android:text="@string/timer_widget_name"
+                android:textColor="#FFFFFF" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:layout_weight="1"
+            android:gravity="center">
+
+            <FrameLayout
+                android:layout_width="40dp"
+                android:layout_height="40dp">
+
+                <ImageView
+                    style="@style/SpentBoard.Round"
+                    android:src="@drawable/timer_round"
+                    android:tint="#335C49" />
+
+                <ImageView
+                    style="@style/SpentBoard.TargetIcon"
+                    android:src="@drawable/ic_board_task"
+                    android:tint="#FFFFFF" />
+            </FrameLayout>
+
+            <TextView
+                style="@style/SpentBoard.Letter"
+                android:text="@string/board_preview_task"
+                android:textColor="#FFFFFF" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:layout_weight="1"
+            android:gravity="center">
+
+            <FrameLayout
+                android:layout_width="40dp"
+                android:layout_height="40dp">
+
+                <ImageView
+                    style="@style/SpentBoard.Round"
+                    android:src="@drawable/timer_round"
+                    android:tint="#335C49" />
+
+                <ImageView
+                    style="@style/SpentBoard.TargetIcon"
+                    android:src="@drawable/ic_board_pen"
+                    android:tint="#FFFFFF" />
+            </FrameLayout>
+
+            <TextView
+                style="@style/SpentBoard.Letter"
+                android:text="@string/board_diary_name"
+                android:textColor="#FFFFFF" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

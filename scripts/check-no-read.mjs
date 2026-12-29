@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * The no-read gate (2.8, design §14). zero never reads SMS, call logs,
- * contacts, notifications, other apps or the clipboard, and has no network.
+ * contacts, notifications, other apps or the clipboard, and uses the network
+ * for one thing, in one build (ALLOWED_BY_FLAVOUR).
  * This proves it from the files the stores read, not from intentions:
  *
  *   source (default, CI): every Android manifest that ships (the app's, minus
@@ -57,7 +58,7 @@ const ALLOWED_ANDROID = {
   'android.permission.USE_BIOMETRIC': {},
   // Spent's screen time (screentime/ScreenTime.kt), asked for by its owner: which app was in front and when,
   // never what was in it. It is the one permission here that reads anything about the user, so it is off
-  // until they allow it on the phone's own "Usage access" page, and with no INTERNET it stays on the phone.
+  // until they allow it on the phone's own "Usage access" page, and it stays on the phone.
   'android.permission.PACKAGE_USAGE_STATS': {},
 };
 
@@ -66,12 +67,20 @@ const ALLOWED_ANDROID = {
  * `play` holds Google Play Billing's own permission and nothing else: the billing library
  * talks to the Play Store app over IPC, and the two libraries that would add INTERNET and
  * ACCESS_NETWORK_STATE (Google's usage uploader) are left out of the build
- * (android/app/build.gradle). `foss` stays empty for good: it is the build that proves
- * zero needs no store code and no network.
+ * (android/app/build.gradle). `foss` is the build published on GitHub, where no store brings
+ * a newer version, so Spent can look there itself (asked for by its owner). Nothing else may
+ * use the network: one Kotlin class does (updates/GitHub.kt), it knows one address, and
+ * __tests__/arch/networkInOnePlace.test.ts fails when any other code tries.
  */
 const ALLOWED_BY_FLAVOUR = {
   play: {'com.android.vending.BILLING': {}},
-  foss: {},
+  foss: {
+    // Asks GitHub which version is the newest and fetches its file: when the user presses the button, or
+    // once a day if they turned that on. Sends nothing about them.
+    'android.permission.INTERNET': {},
+    // Hands that file to the phone's installer, which asks the user each time. Reads nothing.
+    'android.permission.REQUEST_INSTALL_PACKAGES': {},
+  },
 };
 
 /**
@@ -218,7 +227,9 @@ const checkSource = () => {
   for (const file of manifestsUnder(path.join(root, 'android/app/src'))) {
     const declared = manifestPermissions(fs.readFileSync(file, 'utf8'));
     declared.forEach((max, name) => appDeclared.set(name, max));
-    checkAndroidPermissions(declared, rel(file), undefined);
+    // src/foss/AndroidManifest.xml reaches the foss build alone, so it is judged by that build's list.
+    const [flavour] = path.relative(path.join(root, 'android/app/src'), file).split(path.sep);
+    checkAndroidPermissions(declared, rel(file), undefined, {...ALLOWED_ANDROID, ...ALLOWED_BY_FLAVOUR[flavour]});
   }
 
   // Dependencies: their manifests are merged into the release build. Where the

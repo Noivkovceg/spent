@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One habit: 1×1 to begin with. HabitChooseActivity asks which. No periodic update: the app,
+     a tap on it and midnight redraw it. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/habit_one_description"
+    android:configure="com.anotherwhy.zero.boards.HabitChooseActivity"
+    android:initialLayout="@layout/spent_habit_one"
+    android:maxResizeHeight="220dp"
+    android:maxResizeWidth="300dp"
+    android:minHeight="40dp"
+    android:minResizeHeight="40dp"
+    android:minResizeWidth="40dp"
+    android:minWidth="40dp"
+    android:previewLayout="@layout/spent_habit_one_preview"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellHeight="1"
+    android:targetCellWidth="1"
+    android:updatePeriodMillis="0"
+    android:widgetFeatures="reconfigurable|configuration_optional"
+    android:widgetCategory="home_screen" />

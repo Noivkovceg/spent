@@ -15,6 +15,8 @@ const SCRIPT = fromRoot('scripts', 'check-no-read.mjs');
 interface Tree {
   dependencies?: Record<string, string>;
   appManifest?: string;
+  /** The manifest of the build published on GitHub. */
+  fossManifest?: string;
   depManifests?: Record<string, string>;
   infoPlistKeys?: string[];
   entitlements?: string[];
@@ -39,6 +41,9 @@ const run = (tree: Tree): {status: number | null; output: string} => {
   );
   write('android/app/src/main/AndroidManifest.xml', tree.appManifest ?? CLEAN_APP);
   write('android/app/src/debug/AndroidManifest.xml', manifest(permission('INTERNET'))); // Metro; never ships
+  if (tree.fossManifest !== undefined) {
+    write('android/app/src/foss/AndroidManifest.xml', tree.fossManifest);
+  }
   for (const [dep, xml] of Object.entries(tree.depManifests ?? {})) {
     write(`node_modules/${dep}/android/src/main/AndroidManifest.xml`, xml);
   }
@@ -57,6 +62,14 @@ it('passes a clean tree (the debug manifest’s INTERNET never ships)', () => {
   const result = run({depManifests: {'react-native-fs': manifest(permission('WRITE_EXTERNAL_STORAGE'))}});
   expect(result.output).toContain('check-no-read: clean');
   expect(result.status).toBe(0);
+});
+
+it('lets the build from GitHub look for its own updates, and nothing more', () => {
+  const updates = [permission('INTERNET'), permission('REQUEST_INSTALL_PACKAGES')];
+  expect(run({fossManifest: manifest(...updates)}).status).toBe(0);
+  const more = run({fossManifest: manifest(...updates, permission('READ_CONTACTS'))});
+  expect(more.status).toBe(1);
+  expect(more.output).toContain('READ_CONTACTS');
 });
 
 it.each([

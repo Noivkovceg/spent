@@ -44,6 +44,36 @@ it('zero://stats opens a page of Stats: money, or the week a day is in, and neve
   jest.useRealTimers();
 });
 
+describe('the links of the widgets about plans', () => {
+  /** The tab inside TabStack, or the screen above the tabs. */
+  const opened = (path: string) => {
+    const routes = resolve(path)?.routes;
+    return routes?.[1] ?? routes?.[0]?.state?.routes[0];
+  };
+
+  it.each([
+    ['tasks', 'TasksScreen'],
+    ['money', 'HomeScreen'],
+    ['diary', 'DiaryScreen'],
+    ['diary/write', 'DiaryEntryScreen'],
+  ])('zero://%s opens %s', (path, screen) => {
+    expect(opened(path)?.name).toBe(screen);
+  });
+
+  it('zero://calendar opens a day of it, and today for anything that is no day', () => {
+    jest.useFakeTimers({now: new Date('2026-11-06T12:00:00')});
+    const day = (path: string) => (opened(path)?.params as {day?: string} | undefined)?.day; // the screen's own param shape
+    expect(opened('calendar')?.name).toBe(opened('calendar?day=2026-11-20')?.name);
+    expect(day('calendar?day=2026-11-20')).toBe('2026-11-20');
+    expect(day('calendar?day=2026-13-40')).not.toBe('2026-13-40');
+    jest.useRealTimers();
+  });
+
+  it('zero://stats?view=phone opens the time on the phone', () => {
+    expect(opened('stats?view=phone')).toMatchObject({name: 'ReportsScreen', params: {view: 'phone'}});
+  });
+});
+
 describe('zero://quick filled in ("Add again" from the iPhone Home Screen quick actions)', () => {
   it('carries the amount and title to the sheet', () => {
     const state = resolve('quick?kind=expense&categoryId=cat_food&amount=20&title=Chai%20%26%20bun');

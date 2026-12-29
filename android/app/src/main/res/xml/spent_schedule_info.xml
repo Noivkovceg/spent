@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The schedule: 4×3 to begin with, down to 2×1 and up to the whole screen. No periodic update: the app,
+     a tap on it and midnight redraw it. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/board_schedule_description"
+    android:initialLayout="@layout/spent_board_list"
+    android:maxResizeHeight="800dp"
+    android:maxResizeWidth="530dp"
+    android:minHeight="180dp"
+    android:minResizeHeight="40dp"
+    android:minResizeWidth="110dp"
+    android:minWidth="250dp"
+    android:previewLayout="@layout/spent_schedule_preview"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellHeight="3"
+    android:targetCellWidth="4"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

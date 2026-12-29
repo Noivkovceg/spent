@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The week of habits in the widget picker (Android 12+): made up, never the user's own. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    style="@style/ZeroWidget.Root"
+    android:background="@drawable/timer_card">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:gravity="center_vertical"
+        android:paddingStart="14dp"
+        android:paddingEnd="4dp">
+
+        <TextView
+            style="@style/SpentBoard.Note"
+            android:text="@string/habit_widget_name" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/widget_touch"
+            android:baselineAligned="false"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <TextView
+                style="@style/SpentBoard.Name"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:text="@string/habit_widget_preview_1" />
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="18dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_habit_done"
+                android:tint="#8EE0B2" />
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="18dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_habit_done"
+                android:tint="#8EE0B2" />
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="18dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_habit_open"
+                android:tint="#335C49" />
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="18dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_habit_done"
+                android:tint="#8EE0B2" />
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="18dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_habit_done"
+                android:tint="#8EE0B2" />
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="18dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_habit_done"
+                android:tint="#8EE0B2" />
+
+            <FrameLayout
+                android:layout_width="44dp"
+                android:layout_height="match_parent">
+
+                <ImageView
+                    style="@style/SpentBoard.Mark"
+                    android:src="@drawable/ic_habit_done"
+                    android:tint="#8EE0B2" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/widget_touch"
+            android:baselineAligned="false"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <TextView
+                style="@style/SpentBoard.Name"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:text="@string/habit_widget_preview_2" />
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="18dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_habit_done"
+                android:tint="#8EE0B2" />
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="18dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_habit_open"
+                android:tint="#335C49" />
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="18dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_habit_done"
+                android:tint="#8EE0B2" />
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="18dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_habit_done"
+                android:tint="#8EE0B2" />
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="18dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_habit_open"
+                android:tint="#335C49" />
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="18dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_habit_done"
+                android:tint="#8EE0B2" />
+
+            <FrameLayout
+                android:layout_width="44dp"
+                android:layout_height="match_parent">
+
+                <ImageView
+                    style="@style/SpentBoard.Mark"
+                    android:src="@drawable/ic_habit_open"
+                    android:tint="#CCFFFFFF" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/widget_touch"
+            android:baselineAligned="false"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <TextView
+                style="@style/SpentBoard.Name"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:text="@string/habit_widget_preview_3" />
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="18dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_habit_open"
+                android:tint="#335C49" />
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="18dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_habit_done"
+                android:tint="#8EE0B2" />
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="18dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_habit_open"
+                android:tint="#335C49" />
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="18dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_habit_open"
+                android:tint="#335C49" />
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="18dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_habit_done"
+                android:tint="#8EE0B2" />
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="18dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_habit_open"
+                android:tint="#335C49" />
+
+            <FrameLayout
+                android:layout_width="44dp"
+                android:layout_height="match_parent">
+
+                <ImageView
+                    style="@style/SpentBoard.Mark"
+                    android:src="@drawable/ic_habit_open"
+                    android:tint="#CCFFFFFF" />
+            </FrameLayout>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Updates from GitHub (Spent), in the build that is published there and in no other. INTERNET is used by
+         one class, updates/GitHub.kt, which knows one address: asked for the number of the newest version when
+         the user presses "Check for updates" (or once a day, if they switched that on), and for the file when
+         they press "Download". scripts/check-no-read.mjs allows both permissions to this build alone, and
+         __tests__/arch/networkInOnePlace.test.ts keeps the rest of the app away from the network. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Lets the phone's own installer take the downloaded file from Spent. It still asks the user, each time. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <application>
+      <!-- The downloaded file, for the installer alone: content:// with a one-time grant. -->
+      <provider
+          android:name="com.anotherwhy.zero.updates.UpdateFiles"
+          android:authorities="${applicationId}.updates"
+          android:exported="false"
+          android:grantUriPermissions="true">
+        <meta-data
+            android:name="android.support.FILE_PROVIDER_PATHS"
+            android:resource="@xml/update_paths" />
+      </provider>
+    </application>
+</manifest>

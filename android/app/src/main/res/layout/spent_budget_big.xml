@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What is left to spend where there is much room: a large ring, and the words beside it. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    style="@style/ZeroWidget.Root"
+    android:background="@drawable/timer_card">
+
+    <ImageView
+        android:id="@+id/board_card"
+        style="@style/SpentBoard.Card" />
+
+    <TextView
+        android:id="@+id/board_message"
+        style="@style/SpentBoard.Message"
+        android:text="@string/timer_widget_open" />
+
+    <LinearLayout
+        android:id="@+id/board_body"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:baselineAligned="false"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:visibility="gone">
+
+        <FrameLayout
+            android:id="@+id/budget_ring_box"
+            android:layout_width="104dp"
+            android:layout_height="104dp"
+            android:layout_marginEnd="16dp">
+
+            <ImageView
+                android:id="@+id/budget_track"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no"
+                android:src="@drawable/board_ring" />
+
+            <ImageView
+                android:id="@+id/budget_ring"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no"
+                android:src="@drawable/board_ring" />
+
+            <TextView
+                android:id="@+id/budget_part"
+                style="@style/SpentBoard.Part" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:id="@+id/budget_words"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_weight="1">
+
+            <TextView
+                android:id="@+id/budget_title"
+                style="@style/SpentBoard.Fit"
+                android:gravity="center_vertical|start" />
+
+            <TextView
+                android:id="@+id/budget_figure"
+                style="@style/SpentBoard.Figure"
+                android:gravity="center_vertical|start" />
+
+            <TextView
+                android:id="@+id/budget_note"
+                style="@style/SpentBoard.Fit"
+                android:gravity="center_vertical|start" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

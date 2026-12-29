@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What is planned for a day: the date beside the first of that day, and a tile in its colour. A task has a round to tick. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:baselineAligned="false"
+    android:orientation="horizontal"
+    android:paddingStart="8dp"
+    android:paddingEnd="8dp"
+    android:paddingBottom="4dp">
+
+    <LinearLayout
+        android:id="@+id/plan_date"
+        android:layout_width="44dp"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_horizontal"
+        android:minHeight="@dimen/widget_touch">
+
+        <TextView
+            android:id="@+id/plan_weekday"
+            style="@style/SpentBoard.Letter" />
+
+        <FrameLayout
+            android:layout_width="28dp"
+            android:layout_height="28dp">
+
+            <ImageView
+                android:id="@+id/plan_today"
+                style="@style/SpentBoard.Round"
+                android:src="@drawable/timer_round" />
+
+            <TextView
+                android:id="@+id/plan_number"
+                style="@style/SpentBoard.Number"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp" />
+        </FrameLayout>
+    </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="4dp"
+        android:layout_weight="1">
+
+        <ImageView
+            android:id="@+id/plan_tile"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="fitXY"
+            android:src="@drawable/board_tile" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <FrameLayout
+                android:id="@+id/task_tick"
+                android:layout_width="40dp"
+                android:layout_height="@dimen/widget_touch"
+                android:clickable="true"
+                android:focusable="true"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/task_mark"
+                    style="@style/SpentBoard.Mark"
+                    android:src="@drawable/ic_habit_open" />
+            </FrameLayout>
+
+            <FrameLayout
+                android:id="@+id/plan_gap"
+                android:layout_width="10dp"
+                android:layout_height="match_parent" />
+
+            <LinearLayout
+                android:id="@+id/plan_open"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="@dimen/widget_touch"
+                android:paddingEnd="10dp">
+
+                <TextView
+                    android:id="@+id/plan_title"
+                    style="@style/SpentBoard.Name" />
+
+                <TextView
+                    android:id="@+id/plan_time"
+                    style="@style/SpentBoard.Note" />
+            </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
+</LinearLayout>

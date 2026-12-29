@@ -1,12 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- No INTERNET permission. Zero has no servers and makes no network
-         calls, so the release build is declared without it: the Play listing
-         shows no network access and `aapt dump permissions` on the shipped
-         APK proves the claim. Metro needs it in development, so it is
-         declared in src/debug/AndroidManifest.xml instead.
-         Store/GitHub links open in the browser and do not require it here. -->
+    <!-- No INTERNET permission here. Spent has no servers, and nothing in it needs the network but
+         one thing: the build published on GitHub can look there for a newer version of itself, so
+         src/foss/AndroidManifest.xml adds the permission to that build, and says who may use it.
+         Metro needs it in development, so src/debug/AndroidManifest.xml has it too.
+         Store/GitHub links open in the browser and do not require it. -->
 
     <!-- Backup import/export on API <= 32; PermissionsAndroid auto-denies
          runtime requests for permissions that are not declared here. -->
@@ -367,6 +366,144 @@
             android:name="android.appwidget.provider"
             android:resource="@xml/spent_stats_all_info" />
       </receiver>
+      <!-- The widgets of one thing each (Spent): tasks, the schedule, the month, the diary, quick buttons, what is
+           left to spend, a week of habits, one habit, the phone. Not exported, as the others. -->
+      <receiver
+        android:name=".boards.TasksWidget"
+        android:label="@string/board_tasks_name"
+        android:exported="false">
+        <intent-filter>
+            <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            <action android:name="android.intent.action.TIME_SET" />
+            <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+        </intent-filter>
+        <meta-data
+            android:name="android.appwidget.provider"
+            android:resource="@xml/spent_tasks_info" />
+      </receiver>
+      <receiver
+        android:name=".boards.ScheduleWidget"
+        android:label="@string/board_schedule_name"
+        android:exported="false">
+        <intent-filter>
+            <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            <action android:name="android.intent.action.TIME_SET" />
+            <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+        </intent-filter>
+        <meta-data
+            android:name="android.appwidget.provider"
+            android:resource="@xml/spent_schedule_info" />
+      </receiver>
+      <receiver
+        android:name=".boards.MonthWidget"
+        android:label="@string/board_month_name"
+        android:exported="false">
+        <intent-filter>
+            <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            <action android:name="android.intent.action.TIME_SET" />
+            <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+        </intent-filter>
+        <meta-data
+            android:name="android.appwidget.provider"
+            android:resource="@xml/spent_month_info" />
+      </receiver>
+      <receiver
+        android:name=".boards.DiaryWidget"
+        android:label="@string/board_diary_name"
+        android:exported="false">
+        <intent-filter>
+            <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            <action android:name="android.intent.action.TIME_SET" />
+            <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+        </intent-filter>
+        <meta-data
+            android:name="android.appwidget.provider"
+            android:resource="@xml/spent_diary_info" />
+      </receiver>
+      <receiver
+        android:name=".boards.QuickWidget"
+        android:label="@string/board_quick_name"
+        android:exported="false">
+        <intent-filter>
+            <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            <action android:name="android.intent.action.TIME_SET" />
+            <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+        </intent-filter>
+        <meta-data
+            android:name="android.appwidget.provider"
+            android:resource="@xml/spent_quick_info" />
+      </receiver>
+      <receiver
+        android:name=".boards.BudgetWidget"
+        android:label="@string/board_budget_name"
+        android:exported="false">
+        <intent-filter>
+            <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            <action android:name="android.intent.action.TIME_SET" />
+            <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+        </intent-filter>
+        <meta-data
+            android:name="android.appwidget.provider"
+            android:resource="@xml/spent_budget_info" />
+      </receiver>
+      <receiver
+        android:name=".boards.HabitWeekWidget"
+        android:label="@string/habit_week_name"
+        android:exported="false">
+        <intent-filter>
+            <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            <action android:name="android.intent.action.TIME_SET" />
+            <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+        </intent-filter>
+        <meta-data
+            android:name="android.appwidget.provider"
+            android:resource="@xml/spent_habit_week_info" />
+      </receiver>
+      <receiver
+        android:name=".boards.HabitOneWidget"
+        android:label="@string/habit_one_name"
+        android:exported="false">
+        <intent-filter>
+            <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            <action android:name="android.intent.action.TIME_SET" />
+            <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+        </intent-filter>
+        <meta-data
+            android:name="android.appwidget.provider"
+            android:resource="@xml/spent_habit_one_info" />
+      </receiver>
+      <receiver
+        android:name=".boards.ScreenWidget"
+        android:label="@string/board_screen_name"
+        android:exported="false">
+        <intent-filter>
+            <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            <action android:name="android.intent.action.TIME_SET" />
+            <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+        </intent-filter>
+        <meta-data
+            android:name="android.appwidget.provider"
+            android:resource="@xml/spent_screen_info" />
+      </receiver>
+      <!-- A tap on a row of the task list or the schedule: ticks the task, or opens it. -->
+      <activity
+        android:name=".boards.BoardTapActivity"
+        android:exported="false"
+        android:excludeFromRecents="true"
+        android:noHistory="true"
+        android:taskAffinity=""
+        android:theme="@android:style/Theme.NoDisplay" />
+      <!-- Which habit a widget of one habit is for. The system opens it when one is placed. -->
+      <activity
+        android:name=".boards.HabitChooseActivity"
+        android:exported="false"
+        android:excludeFromRecents="true"
+        android:taskAffinity=""
+        android:theme="@android:style/Theme.Translucent.NoTitleBar">
+        <intent-filter>
+            <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+        </intent-filter>
+      </activity>
       <!-- "Still doing this?" about a timer that has run for hours: its alarm, and its "Yes". -->
       <receiver android:name=".timer.TimerNoticeReceiver" android:exported="false" />
       <!-- Start and stop from the pull-down panel. Exported because the system draws the panel: the

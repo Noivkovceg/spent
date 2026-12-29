@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A heading with a button over a list: the task list and the schedule. From Android 12 on the list
+     scrolls (board_list); before that ListBoard puts in as many rows as fit (board_rows). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    style="@style/ZeroWidget.Root"
+    android:background="@drawable/timer_card">
+
+    <ImageView
+        android:id="@+id/board_card"
+        style="@style/SpentBoard.Card" />
+
+    <TextView
+        android:id="@+id/board_message"
+        style="@style/SpentBoard.Message"
+        android:text="@string/timer_widget_open" />
+
+    <LinearLayout
+        android:id="@+id/board_body"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:gravity="center_vertical"
+        android:visibility="gone">
+
+        <FrameLayout
+            android:id="@+id/board_top"
+            android:layout_width="match_parent"
+            android:layout_height="6dp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/widget_touch"
+            android:baselineAligned="false"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="16dp"
+            android:paddingEnd="4dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_weight="1">
+
+                <TextView
+                    android:id="@+id/board_title"
+                    style="@style/SpentBoard.Heading" />
+
+                <TextView
+                    android:id="@+id/board_note"
+                    style="@style/SpentBoard.Fit" />
+            </LinearLayout>
+
+            <FrameLayout
+                android:id="@+id/board_add"
+                style="@style/SpentBoard.Target">
+
+                <ImageView
+                    android:id="@+id/board_add_face"
+                    style="@style/SpentBoard.TargetFace" />
+
+                <ImageView
+                    android:id="@+id/board_add_icon"
+                    style="@style/SpentBoard.TargetIcon"
+                    android:src="@drawable/ic_board_add" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <FrameLayout
+            android:id="@+id/board_room"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <ListView
+                android:id="@+id/board_list"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:divider="@null"
+                android:dividerHeight="0dp"
+                android:listSelector="@android:color/transparent"
+                android:paddingBottom="8dp"
+                android:scrollbars="none" />
+
+            <LinearLayout
+                android:id="@+id/board_rows"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical" />
+
+            <TextView
+                android:id="@+id/board_empty"
+                style="@style/SpentBoard.Message"
+                android:layout_height="match_parent" />
+        </FrameLayout>
+    </LinearLayout>
+</FrameLayout>

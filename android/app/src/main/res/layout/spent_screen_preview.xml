@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Screen time in the widget picker (Android 12+): made up, never the user's own. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    style="@style/ZeroWidget.Root"
+    android:background="@drawable/timer_card">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:gravity="center_vertical"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp">
+
+        <TextView
+            style="@style/SpentBoard.Fit"
+            android:text="@string/board_screen_name" />
+
+        <TextView
+            style="@style/SpentBoard.Figure"
+            android:text="@string/board_preview_screen_total" />
+
+        <TextView
+            style="@style/SpentBoard.Fit"
+            android:text="@string/board_preview_screen_unlocks" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="34dp"
+            android:orientation="vertical"
+            android:gravity="center_vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:baselineAligned="false"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <TextView
+                    style="@style/SpentBoard.Name"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="@string/board_preview_app_1"
+                    android:textSize="13sp" />
+
+                <TextView
+                    style="@style/SpentBoard.Note"
+                    android:layout_width="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/board_preview_app_1_time" />
+            </LinearLayout>
+
+            <ProgressBar
+                style="@android:style/Widget.ProgressBar.Horizontal"
+                android:layout_width="match_parent"
+                android:layout_height="4dp"
+                android:layout_marginTop="4dp"
+                android:importantForAccessibility="no"
+                android:max="1000"
+                android:progressDrawable="@drawable/spent_all_progress"
+                android:progress="1000" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="34dp"
+            android:orientation="vertical"
+            android:gravity="center_vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:baselineAligned="false"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <TextView
+                    style="@style/SpentBoard.Name"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="@string/board_preview_app_2"
+                    android:textSize="13sp" />
+
+                <TextView
+                    style="@style/SpentBoard.Note"
+                    android:layout_width="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/board_preview_app_2_time" />
+            </LinearLayout>
+
+            <ProgressBar
+                style="@android:style/Widget.ProgressBar.Horizontal"
+                android:layout_width="match_parent"
+                android:layout_height="4dp"
+                android:layout_marginTop="4dp"
+                android:importantForAccessibility="no"
+                android:max="1000"
+                android:progressDrawable="@drawable/spent_all_progress"
+                android:progress="640" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A ring, as full as its level says (0 to 10000), from the top. White, tinted by BudgetRenderer. -->
+<rotate xmlns:android="http://schemas.android.com/apk/res/android"
+    android:fromDegrees="270"
+    android:toDegrees="270">
+    <shape
+        android:innerRadiusRatio="2.55"
+        android:shape="ring"
+        android:thicknessRatio="10"
+        android:useLevel="true">
+        <size
+            android:width="100dp"
+            android:height="100dp" />
+        <solid android:color="#FFFFFF" />
+    </shape>
+</rotate>

@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The diary: a button for an empty page, and the last seven days, each written on or not. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    style="@style/ZeroWidget.Root"
+    android:background="@drawable/timer_card">
+
+    <ImageView
+        android:id="@+id/board_card"
+        style="@style/SpentBoard.Card" />
+
+    <TextView
+        android:id="@+id/board_message"
+        style="@style/SpentBoard.Message"
+        android:text="@string/timer_widget_open" />
+
+    <LinearLayout
+        android:id="@+id/board_body"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:gravity="center_vertical"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/widget_touch"
+            android:baselineAligned="false"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="16dp"
+            android:paddingEnd="4dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_weight="1">
+
+                <TextView
+                    android:id="@+id/diary_title"
+                    style="@style/SpentBoard.Heading" />
+
+                <TextView
+                    android:id="@+id/diary_note"
+                    style="@style/SpentBoard.Fit" />
+            </LinearLayout>
+
+            <FrameLayout
+                android:id="@+id/diary_write"
+                style="@style/SpentBoard.Target">
+
+                <ImageView
+                    android:id="@+id/diary_write_face"
+                    style="@style/SpentBoard.TargetFace" />
+
+                <ImageView
+                    android:id="@+id/diary_write_icon"
+                    style="@style/SpentBoard.TargetIcon"
+                    android:src="@drawable/ic_board_pen" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/diary_days"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:orientation="horizontal"
+            android:layout_marginTop="4dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_weight="1"
+                android:gravity="center_horizontal">
+
+                <ImageView
+                    android:id="@+id/diary_mark_1"
+                    style="@style/SpentBoard.Day"
+                    android:src="@drawable/ic_habit_open" />
+
+                <TextView
+                    android:id="@+id/diary_letter_1"
+                    style="@style/SpentBoard.Letter" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_weight="1"
+                android:gravity="center_horizontal">
+
+                <ImageView
+                    android:id="@+id/diary_mark_2"
+                    style="@style/SpentBoard.Day"
+                    android:src="@drawable/ic_habit_open" />
+
+                <TextView
+                    android:id="@+id/diary_letter_2"
+                    style="@style/SpentBoard.Letter" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_weight="1"
+                android:gravity="center_horizontal">
+
+                <ImageView
+                    android:id="@+id/diary_mark_3"
+                    style="@style/SpentBoard.Day"
+                    android:src="@drawable/ic_habit_open" />
+
+                <TextView
+                    android:id="@+id/diary_letter_3"
+                    style="@style/SpentBoard.Letter" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_weight="1"
+                android:gravity="center_horizontal">
+
+                <ImageView
+                    android:id="@+id/diary_mark_4"
+                    style="@style/SpentBoard.Day"
+                    android:src="@drawable/ic_habit_open" />
+
+                <TextView
+                    android:id="@+id/diary_letter_4"
+                    style="@style/SpentBoard.Letter" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_weight="1"
+                android:gravity="center_horizontal">
+
+                <ImageView
+                    android:id="@+id/diary_mark_5"
+                    style="@style/SpentBoard.Day"
+                    android:src="@drawable/ic_habit_open" />
+
+                <TextView
+                    android:id="@+id/diary_letter_5"
+                    style="@style/SpentBoard.Letter" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_weight="1"
+                android:gravity="center_horizontal">
+
+                <ImageView
+                    android:id="@+id/diary_mark_6"
+                    style="@style/SpentBoard.Day"
+                    android:src="@drawable/ic_habit_open" />
+
+                <TextView
+                    android:id="@+id/diary_letter_6"
+                    style="@style/SpentBoard.Letter" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_weight="1"
+                android:gravity="center_horizontal">
+
+                <ImageView
+                    android:id="@+id/diary_mark_7"
+                    style="@style/SpentBoard.Day"
+                    android:src="@drawable/ic_habit_open" />
+
+                <TextView
+                    android:id="@+id/diary_letter_7"
+                    style="@style/SpentBoard.Letter" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

@@ -13,7 +13,7 @@
 import en from '../../../src/i18n/locales/en.json';
 
 /** Acronyms and units that are written in capitals. */
-const ACRONYMS: ReadonlySet<string> = new Set(['OK', 'PDF', 'CSV', 'ATM', 'SD', 'MB', 'JSON', 'GNU', 'PIN']);
+const ACRONYMS: ReadonlySet<string> = new Set(['OK', 'PDF', 'CSV', 'ATM', 'SD', 'MB', 'JSON', 'GNU', 'PIN', 'VPN']);
 
 /** Capitalised words allowed inside a label: brands and platforms (D-K: no "India" label is left). */
 // 'Free' and 'Pro' are the two plans' names ("No net worth in Free"); Google Play and the App Store are the stores (U1).
