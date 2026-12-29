@@ -48,6 +48,10 @@ const ALLOWED_ANDROID = {
   // 3.0 (plan P9): alarms are cleared by a restart; this lets zero's own receiver arm its stored
   // reminders again (reminders/RearmReceiver.kt). Reads nothing; it only hears that the phone started.
   'android.permission.RECEIVE_BOOT_COMPLETED': {},
+  // Reminders and the timer's own alarm to the minute (reminders/ExactAlarm.kt): an inexact one may come
+  // an hour late. Android 13+ knows USE_EXACT_ALARM, 12 and 12L only the other. Neither reads anything.
+  'android.permission.USE_EXACT_ALARM': {},
+  'android.permission.SCHEDULE_EXACT_ALARM': {maxSdk: 32},
 };
 
 /**

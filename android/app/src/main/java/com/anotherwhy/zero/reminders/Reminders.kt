@@ -206,7 +206,7 @@ object Reminders {
     val alarms = context.getSystemService(AlarmManager::class.java) ?: return
     for (reminder in reminders) {
       val intent = alarmIntent(context, reminder.id, PendingIntent.FLAG_UPDATE_CURRENT) ?: continue
-      alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, reminder.fireAtMs, intent)
+      alarms.wakeAt(reminder.fireAtMs, intent)
     }
   }
 

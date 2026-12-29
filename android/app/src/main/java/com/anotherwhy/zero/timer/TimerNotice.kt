@@ -12,6 +12,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.anotherwhy.zero.R
+import com.anotherwhy.zero.reminders.wakeAt
 import kotlin.math.max
 
 /**
@@ -19,7 +20,7 @@ import kotlin.math.max
  * itself, with Stop on it; a word when the time planned for a task is used up; and after some hours the
  * question "Still doing this?". They follow what the
  * widget follows (TimerStore), so they are right with the app closed. No service is kept alive: the
- * system draws the clock, and one inexact alarm wakes the phone for the next of the two.
+ * system draws the clock, and one alarm wakes the phone for the next of the two.
  */
 internal object TimerNotice {
   private const val CHANNEL_RUNNING = "timer_running"
@@ -114,7 +115,7 @@ internal object TimerNotice {
   private fun alarm(context: Context, at: Long?) {
     val alarms = context.getSystemService(AlarmManager::class.java) ?: return
     val intent = broadcast(context, REQUEST_ASK_STOP + 10, TimerNoticeReceiver.askAction(context))
-    if (at == null) alarms.cancel(intent) else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
+    if (at == null) alarms.cancel(intent) else alarms.wakeAt(at, intent)
   }
 
   private fun runningNotice(context: Context, state: TimerState, running: TimerState.Running): Notification {
