@@ -8,6 +8,7 @@ import React from 'react';
 import {act, fireEvent, screen} from '@testing-library/react-native';
 import {Q} from '@nozbe/watermelondb';
 import {database} from '../../../../../src/data/database/database';
+import type {Income} from '../../../../../src/data/database/models/Income';
 import {IncomeEntry} from '../../../../../src/features/money/components/IncomeEntry';
 import {getRules} from '../../../../../src/data/services/recurringService';
 import {todayIsoDay} from '../../../../../src/domain/dates';
@@ -67,4 +68,20 @@ it('with Pro, Into names the account, and Month saves a rule whose first occurre
       .query(Q.where('recurring_id', rule?.id ?? ''))
       .fetchCount(),
   ).toBe(1);
+});
+
+it('money in made in dollars carried from the Spent side: converted, and saved with the dollars', async () => {
+  const seed = await seedAccounts();
+  const now = {amount: '100', text: 'Site', date: `${todayIsoDay()}T10:00:00`, currency: 'USD', rate: '19.4'};
+  const opened = {...now, amount: '', text: '', currency: '', rate: ''};
+  await renderInApp(<IncomeEntry carried={{now, opened}} />);
+  await settle();
+  expect(screen.getByLabelText('transaction.amountLabel').props['value']).toBe('100');
+  expect(screen.getByTestId('paid-in-rate')).toBeTruthy();
+  await fireEvent.press(screen.getByText('transaction.addAmount'));
+  await settle();
+  const saved = await database.get<Income>('incomes').query(Q.where('note', 'Site')).fetch();
+  expect(saved.map(i => [i.userId, i.amount, i.paidCurrency, i.paidAmount, i.paidRate])).toEqual([
+    [seed.userId, 1940, 'USD', 100, 19.4],
+  ]);
 });

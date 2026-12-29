@@ -1,7 +1,7 @@
 /**
  * Tickets: M12. O6 (design audit 2026-12): the device's currency first, then A–Z by name.
  */
-import {filterCurrencies, orderCurrencies} from '../../../src/domain/currencySearch';
+import {currenciesFirst, filterCurrencies, orderCurrencies} from '../../../src/domain/currencySearch';
 
 const list = [
   {code: 'INR', name: 'Indian Rupee', symbol: '₹'},
@@ -20,6 +20,13 @@ describe('filterCurrencies (one filter for the onboarding grid and the Settings 
     expect(filterCurrencies(list, ' rupee ').map(c => c.code)).toEqual(['INR']);
     expect(filterCurrencies(list, '€').map(c => c.code)).toEqual(['EUR']);
     expect(filterCurrencies(list, 'u').map(c => c.code)).toEqual(['INR', 'USD', 'EUR']);
+  });
+});
+
+describe('currenciesFirst', () => {
+  it('puts the codes it is given first, in their order, each once, and passes over one it lacks', () => {
+    expect(currenciesFirst(list, ['EUR', 'XYZ', 'USD', 'EUR']).map(c => c.code)).toEqual(['EUR', 'USD', 'INR']);
+    expect(currenciesFirst(list, []).map(c => c.code)).toEqual(list.map(c => c.code));
   });
 });
 

@@ -300,6 +300,14 @@
     "unarchiveNameTaken": "Another category is already called {{name}}. Rename or merge that one first.",
     "unarchiveFailed": "That category couldn't be brought back. Nothing was changed."
   },
+  "paidIn": {
+    "pickTitle": "Which currency?",
+    "pickSpoken": "Currency: {{code}}. Tap to change it",
+    "rateLabel": "1 {{code}} in {{own}}",
+    "rateHint": "Type your own rate. Spent remembers it for next time.",
+    "countedAs": "Counted as {{amount}}",
+    "repeatsAs": "Repeats as {{amount}}, at this rate"
+  },
   "transaction": {
     "addAmount": "Add {{amount}}",
     "titleOptionalLabel": "Title (optional)",

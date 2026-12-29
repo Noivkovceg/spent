@@ -24,6 +24,10 @@ export class Expense extends Model {
   @text('recurring_id') recurringId!: string | null;
   /** v7: what the user was doing when they paid (a time entry), or null. */
   @text('time_entry_id') timeEntryId!: string | null;
+  /** v9: what was handed over when it was another currency (domain/types PaidIn); null otherwise. */
+  @text('paid_currency') paidCurrency!: string | null;
+  @field('paid_amount') paidAmount!: number | null;
+  @field('paid_rate') paidRate!: number | null;
   @readonly @date('created_at') createdAt!: Date;
   @date('updated_at') updatedAt!: Date;
 

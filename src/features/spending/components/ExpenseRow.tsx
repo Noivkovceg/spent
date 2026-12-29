@@ -10,6 +10,8 @@ import {SwipeableRow} from '../../../ui/atoms/SwipeableRow';
 import type {RowExtraAction} from '../../../ui/hooks/useRowActions';
 import {navigate} from '../../../platform/navigationUtils';
 import {refundableRemainder} from '../../../domain/periodMath';
+import {samePaidIn} from '../../../domain/paidIn';
+import {formatAmountWithSymbol} from '../../../platform/numberFormat';
 import type {ExpenseWithCategory} from '../../../domain/types';
 import type {ExpenseListRow} from '../listRows';
 
@@ -48,7 +50,8 @@ const sameRow = (a: ExpenseListRow, b: ExpenseListRow): boolean =>
     a.category?.name === b.category?.name &&
     a.category?.icon === b.category?.icon &&
     a.category?.color === b.category?.color &&
-    a.recurringId === b.recurringId);
+    a.recurringId === b.recurringId &&
+    samePaidIn(a.paidIn, b.paidIn));
 
 const sameProps = (a: ExpenseRowProps, b: ExpenseRowProps): boolean =>
   sameRow(a.expense, b.expense) &&
@@ -81,6 +84,8 @@ export const ExpenseRow: React.FC<ExpenseRowProps> = React.memo(
     accountName,
   }) => {
     const amount = formatAmount(expense.amount);
+    // "$20" under what it came to, when it was paid in another currency.
+    const paidIn = expense.paidIn ? formatAmountWithSymbol(expense.paidIn.amount, expense.paidIn.currency) : '';
     const repeats = showRepeat && Boolean(expense.recurringId);
     const categoryName = expense.category?.name ? displayCategoryName(expense.category.name, t) : undefined;
 
@@ -125,6 +130,7 @@ export const ExpenseRow: React.FC<ExpenseRowProps> = React.memo(
             expense.title,
             repeats ? t('recurring.repeats') : '',
             amount,
+            paidIn,
             refundedLabel,
             categoryName,
             accountName,
@@ -147,8 +153,8 @@ export const ExpenseRow: React.FC<ExpenseRowProps> = React.memo(
             titleAccessory={repeats ? <Icon name="repeat" size={12} color={colors.secondaryText} /> : undefined}
             subtitle={[categoryName, accountName].filter(Boolean).join(' · ') || undefined}
             amount={amount}
-            amountNote={refundedLabel || undefined}
-            amountNoteColor={colors.positive}
+            amountNote={refundedLabel || paidIn || undefined}
+            amountNoteColor={refundedLabel ? colors.positive : colors.secondaryText}
           />
         </SwipeableRow>
       </View>

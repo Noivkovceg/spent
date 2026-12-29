@@ -1,4 +1,4 @@
-import React, {forwardRef, useCallback, useId, useMemo, useRef, useState} from 'react';
+import React, {forwardRef, useCallback, useId, useMemo, useRef, useState, type ReactNode} from 'react';
 import {
   InputAccessoryView,
   Keyboard,
@@ -18,7 +18,7 @@ import {useThemeColors} from '../hooks/useThemeColors';
 import {useCurrency} from '../hooks/useCurrency';
 import {useFormatAmount} from '../hooks/useFormatAmount';
 import {usePreference} from '../hooks/usePreference';
-import {formatNumber, isCurrencySymbolSuffix} from '../../platform/numberFormat';
+import {formatAmountWithSymbol, formatNumber, isCurrencySymbolSuffix} from '../../platform/numberFormat';
 import {typeStyle} from '../typeScale';
 import {getCurrencyDecimals, getEffectiveLocaleForCurrency} from '../../platform/currencyLocale';
 import {normalizeAmountExpression, type AmountOperator} from '../../domain/amountExpression';
@@ -57,6 +57,12 @@ interface AmountInputProps {
   allowNegative?: boolean;
   /** The field; its box is `${testID}-box`. */
   testID?: string;
+  /** The currency the amount is in, when it is not the user's own. */
+  currency?: {code: string; symbol: string};
+  /** How many decimals it takes, when not the currency's own (an exchange rate). */
+  decimals?: number;
+  /** At the box's end: the button that picks the currency. */
+  trailing?: ReactNode;
 }
 
 /** U+2212, the minus every figure is shown with. A keystroke on the display maps it back to "-". */
@@ -149,6 +155,9 @@ const AmountInputComponent = forwardRef<TextInputHandle, AmountInputProps>(
       error,
       allowNegative = false,
       testID,
+      currency,
+      decimals: ownDecimals,
+      trailing,
     },
     ref,
   ) => {
@@ -156,11 +165,12 @@ const AmountInputComponent = forwardRef<TextInputHandle, AmountInputProps>(
     const {t} = useTranslation();
     const formatAmount = useFormatAmount();
     const calculator = usePreference(calculatorPreference);
-    const {symbol: currencySymbol, code: currencyCode} = useCurrency();
+    const own = useCurrency();
+    const {symbol: currencySymbol, code: currencyCode} = currency ?? own;
     const suffix = isCurrencySymbolSuffix(currencyCode);
     // The currency's own precision: a yen has no decimals, a dinar has three.
     // Extra digits are dropped as they are typed so what is shown is storable.
-    const decimals = getCurrencyDecimals(currencyCode);
+    const decimals = ownDecimals ?? getCurrencyDecimals(currencyCode);
 
     // A minus is also an operator: a field that takes a sign below zero has no calculator.
     const sums = calculator && !allowNegative;
@@ -307,7 +317,9 @@ const AmountInputComponent = forwardRef<TextInputHandle, AmountInputProps>(
     const errorKey = result?.kind === 'error' ? CALCULATOR_ERROR[result.reason] : null;
     const resultLine =
       result?.kind === 'value'
-        ? t('calculator.result', {amount: formatAmount(result.value)})
+        ? t('calculator.result', {
+            amount: currency ? formatAmountWithSymbol(result.value, currency.code) : formatAmount(result.value),
+          })
         : errorKey
           ? t(errorKey)
           : '';
@@ -336,7 +348,14 @@ const AmountInputComponent = forwardRef<TextInputHandle, AmountInputProps>(
           error={shownError}
           testID={testID}
           leading={suffix ? undefined : symbol}
-          trailing={suffix ? symbol : undefined}>
+          trailing={
+            suffix || trailing ? (
+              <>
+                {suffix ? symbol : null}
+                {trailing}
+              </>
+            ) : undefined
+          }>
           <TextInput
             ref={ref}
             style={[gs.flex1, gs.noFontPadding, styles.input, styles.text, {color: colors.primaryText}]}

@@ -97,6 +97,13 @@ const refundSchema = z.object({
   account: field.optional(),
 });
 
+/** v9: what was handed over when it was not the user's own currency; `amount` beside it is what that came to. */
+const paidInSchema = z.object({
+  currency: field,
+  amount: positiveAmount,
+  rate: z.number({error: 'must be a number'}).positive().max(MAX_AMOUNT),
+});
+
 const expenseSchema = z.object({
   title: field,
   amount,
@@ -114,6 +121,8 @@ const expenseSchema = z.object({
   settlement: field.optional(),
   // v7. The `ref` of the time entry it was paid during; omitted when there was none.
   timeEntry: field.optional(),
+  // v9. Omitted when it was paid in the user's own currency.
+  paidIn: paidInSchema.optional(),
 });
 
 /** v5: money that came in. `category` names a category of kind 'income'. */
@@ -129,6 +138,8 @@ const incomeSchema = z.object({
   recurring: field.optional(),
   // v6 (D-M): a let-go settlement's handle, as for expenses.
   settlement: field.optional(),
+  // v9, as for expenses.
+  paidIn: paidInSchema.optional(),
 });
 
 const currencySchema = z.object({

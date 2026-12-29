@@ -208,7 +208,7 @@ describe('exportJson', () => {
     expect(deps.calls).toEqual([true]);
     expect(share).toHaveBeenCalledTimes(1);
     const path = writeFile.mock.calls[0]?.[0];
-    expect(path).toMatch(/^\/tmp\/temporary\/spent_v8_\d{14}\.json$/); // single slash despite the trailing-slash constant
+    expect(path).toMatch(/^\/tmp\/temporary\/spent_v9_\d{14}\.json$/); // single slash despite the trailing-slash constant
     expect(share).toHaveBeenCalledWith({url: `file://${path}`, title: 'Export Zero Data'});
     expect(unlink).toHaveBeenCalledWith(path);
   });

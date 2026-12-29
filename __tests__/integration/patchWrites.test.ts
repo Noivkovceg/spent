@@ -108,6 +108,11 @@ interface Writer {
   seed: () => Promise<Seeded>;
 }
 
+/** What a seeded entry was made in, and another: every one of the three columns differs. */
+const DOLLARS = {currency: 'USD', amount: 20, rate: 12.5};
+const EUROS = {currency: 'EUR', amount: 10, rate: 25};
+const PAID_IN = ['paid_currency', 'paid_amount', 'paid_rate'];
+const LEFT_AS_IT_IS = [undefined, undefined, undefined, undefined, undefined, undefined, undefined] as const;
 const WHEN = '2026-11-05T10:00:00';
 const LATER = '2026-11-06T11:30:00';
 /** A moment of 5 November, as time entries store it. */
@@ -362,7 +367,7 @@ const WRITERS: Writer[] = [
       const savings = await seedAccount(userId, 'Savings');
       const timeEntryId = await createTimeEntry(userId, {title: 'Out', startAt: AT('09:30'), endAt: AT('11:00')});
       const otherEntryId = await createTimeEntry(userId, {title: 'Work', startAt: AT('12:00'), endAt: AT('13:00')});
-      const id = await createExpense(userId, 'Lunch', 250, 'with Ravi', food, WHEN, {timeEntryId});
+      const id = await createExpense(userId, 'Lunch', 250, 'with Ravi', food, WHEN, {timeEntryId, paidIn: DOLLARS});
       await linkToRule('expenses', id, await seedRule(userId, food, savings));
       return {
         id,
@@ -370,7 +375,8 @@ const WRITERS: Writer[] = [
         patches: {
           category: {apply: () => updateExpenseById(id, travel), columns: ['category_id']},
           title: {apply: () => updateExpenseById(id, undefined, 'Dinner'), columns: ['title']},
-          amount: {apply: () => updateExpenseById(id, undefined, undefined, 300), columns: ['amount']},
+          // A new amount with no word on its currency is the user's own: the dollars go with the old one.
+          amount: {apply: () => updateExpenseById(id, undefined, undefined, 300), columns: ['amount', ...PAID_IN]},
           description: {
             apply: () => updateExpenseById(id, undefined, undefined, undefined, 'alone'),
             columns: ['description'],
@@ -388,6 +394,11 @@ const WRITERS: Writer[] = [
               updateExpenseById(id, undefined, undefined, undefined, undefined, undefined, undefined, otherEntryId),
             columns: ['time_entry_id'],
           },
+          paidIn: {
+            // Every argument but the last is left as it is.
+            apply: () => updateExpenseById(id, ...LEFT_AS_IT_IS, EUROS),
+            columns: PAID_IN,
+          },
         },
       };
     },
@@ -402,14 +413,21 @@ const WRITERS: Writer[] = [
       await seedCategory(database, 'bonus', {userId, kind: 'income', name: 'Bonus'});
       const bonus = 'bonus';
       const savings = await seedAccount(userId, 'Savings');
-      const id = await createIncome(userId, {categoryId: salary, amount: 40_000, date: '2026-11-01', note: 'November'});
+      const id = await createIncome(userId, {
+        categoryId: salary,
+        amount: 40_000,
+        date: '2026-11-01',
+        note: 'November',
+        paidIn: DOLLARS,
+      });
       await linkToRule('incomes', id, await seedRule(userId, food, savings));
       return {
         id,
         empty: () => updateIncome(id, {}),
         patches: {
           category: {apply: () => updateIncome(id, {categoryId: bonus}), columns: ['category_id']},
-          amount: {apply: () => updateIncome(id, {amount: 41_000}), columns: ['amount']},
+          amount: {apply: () => updateIncome(id, {amount: 41_000}), columns: ['amount', ...PAID_IN]},
+          paidIn: {apply: () => updateIncome(id, {paidIn: EUROS}), columns: PAID_IN},
           date: {apply: () => updateIncome(id, {date: '2026-11-02'}), columns: ['date']},
           note: {apply: () => updateIncome(id, {note: 'late'}), columns: ['note']},
           account: {apply: () => updateIncome(id, {accountId: savings}), columns: ['account_id']},
@@ -530,8 +548,8 @@ const WRITERS: Writer[] = [
     // REC-1: an edit of "the recurring entry" opened from an entry the rule made reaches that entry.
     fn: 'updateRule',
     table: 'expenses',
-    // No timer runs when a rule adds its entry.
-    mayBeEmpty: ['time_entry_id'],
+    // No timer runs when a rule adds its entry, and a rule knows only the user's own currency.
+    mayBeEmpty: ['time_entry_id', ...PAID_IN],
     seed: async () => {
       const {userId, food, travel} = await seedUser();
       const savings = await seedAccount(userId, 'Savings');

@@ -18,7 +18,7 @@ import {TimeOfDateField} from '../../../ui/molecules/TimeOfDateField';
 import {expenseDescriptionSchema, optionalTitleSchema, type FieldRules} from '../../../i18n/validationSchema';
 import {logRejection} from '../../../platform/errorLog';
 import {SPACE, gs} from '../../../ui/globalStyles';
-import {AmountInput} from '../../../ui/atoms/AmountInput';
+import {MoneyField} from '../../../ui/molecules/MoneyField';
 import {useExpenseForm, type EditedExpense} from '../hooks/useExpenseForm';
 import {ExpenseRefunds} from './ExpenseRefunds';
 import {useDailyAllowanceHint} from '../hooks/useDailyAllowanceHint';
@@ -63,6 +63,8 @@ const ExpenseEntryComponent: React.FC<ExpenseEntryProps> = ({editing, draft, car
   const {
     account,
     during,
+    paidIn,
+    ownAmount,
     repeat,
     categories,
     quickCategories,
@@ -88,7 +90,7 @@ const ExpenseEntryComponent: React.FC<ExpenseEntryProps> = ({editing, draft, car
   // F143 (A4): Back asks before dropping a change; ready once an edit's or a draft's category has arrived.
   const openingCategoryId = editing?.category?.id ?? draft?.categoryId;
   // The fields the add screen's switch carries across (owner walk 2026-12-12).
-  const shared: EntryFields = {amount: expenseAmount, text: expenseTitle, date: createdAt};
+  const shared: EntryFields = {amount: expenseAmount, text: expenseTitle, date: createdAt, ...paidIn.fields};
   const [openedShared] = useState(() => carried?.opened ?? shared);
   useDiscardGuard(
     {
@@ -107,7 +109,7 @@ const ExpenseEntryComponent: React.FC<ExpenseEntryProps> = ({editing, draft, car
   // Not on board a-add; kept so the budget's daily figure still answers "can I spend this today".
   const dailyBudgetInfo = useDailyAllowanceHint({
     createdAt,
-    amount: expenseAmount,
+    amount: String(ownAmount),
     original: editing ? {amount: editing.amount, date: editing.date} : undefined,
   });
 
@@ -115,7 +117,7 @@ const ExpenseEntryComponent: React.FC<ExpenseEntryProps> = ({editing, draft, car
   const buttonTitle = editing
     ? t('common.update')
     : amountIsValid
-      ? t('transaction.addAmount', {amount: formatAmount(Number(expenseAmount))})
+      ? t('transaction.addAmount', {amount: formatAmount(ownAmount)})
       : t('common.add');
   const category = selectedCategories[0];
   const showCategoryError = categoryAsked && category === undefined;
@@ -163,7 +165,7 @@ const ExpenseEntryComponent: React.FC<ExpenseEntryProps> = ({editing, draft, car
         {/* D-G (owner, 2026-12-04): the amount first, focused when adding; then the title
           (optional: an empty one is saved as the category's name), the date and the category.
           Account, Repeat and the description follow (F6), so the chips are never under the fold. */}
-        <AmountInput
+        <MoneyField
           ref={amountRef}
           value={expenseAmount}
           onChangeText={setExpenseAmount}
@@ -171,9 +173,9 @@ const ExpenseEntryComponent: React.FC<ExpenseEntryProps> = ({editing, draft, car
           autoFocus={!editing}
           returnKeyType="next"
           onSubmitEditing={() => titleRef.current?.focus()}
-          label={t('transaction.amountLabel')}
           error={expenseAmountError[0]?.message}
-          style={gs.mb10}
+          paidIn={paidIn}
+          repeats={repeat.repeats}
         />
 
         {dailyBudgetInfo ? (

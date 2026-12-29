@@ -17,6 +17,7 @@ import {compareDateKeys} from '../../domain/dates';
 import type {ExportDraft} from '../backup/export/format';
 import {inFixedOrder} from '../backup/export/fixedOrder';
 import {readPlanRows} from './planRowsExport';
+import {paidInOfRow, type RawPaidIn} from './paidInService';
 import {REPEAT_UNITS} from '../../domain/time';
 import {appendErrorLog} from '../../platform/errorLog';
 import {UNKNOWN_NAME} from '../../i18n/displayNames';
@@ -31,7 +32,10 @@ export type {ExportDraft} from '../backup/export/format';
  * objects (FIX_PLAN L4; not measured in-repo).
  * Keep in step with schema.ts / models/Expense.ts / models/Debt.ts.
  */
-interface RawExpenseRow {
+/** What the paid-in columns must be there as (v9). */
+const PAID_IN = ['paid_currency', 'paid_amount', 'paid_rate'] as const;
+
+interface RawExpenseRow extends RawPaidIn {
   id: string;
   recurring_id: string | null;
   title: string;
@@ -85,7 +89,7 @@ interface RawRefundRow {
   created_at: number;
   updated_at: number;
 }
-interface RawIncomeRow {
+interface RawIncomeRow extends RawPaidIn {
   id: string;
   recurring_id: string | null;
   category_id: string;
@@ -167,8 +171,8 @@ export const getAllData = async (): Promise<ExportDraft | null> => {
     assertColumns(refunds[0], ['expense_id', 'account_id', 'amount', 'date', 'note', 'created_at'], 'refunds');
     assertColumns(incomes[0], ['category_id', 'account_id', 'amount', 'date', 'note', 'created_at'], 'incomes');
     assertColumns(debts[0], ['account_id'], 'debts');
-    assertColumns(expenses[0], ['recurring_id', 'time_entry_id'], 'expenses');
-    assertColumns(incomes[0], ['recurring_id'], 'incomes');
+    assertColumns(expenses[0], ['recurring_id', 'time_entry_id', ...PAID_IN], 'expenses');
+    assertColumns(incomes[0], ['recurring_id', ...PAID_IN], 'incomes');
     assertColumns(transfers[0], ['recurring_id'], 'transfers');
     assertColumns(debts[0], ['flow_id'], 'debts');
     assertColumns(incomes[0], ['id'], 'incomes');
@@ -348,6 +352,7 @@ export const getAllData = async (): Promise<ExportDraft | null> => {
           recurring: ruleRef(e.recurring_id),
           settlement: settlementRef(e.id),
           timeEntry: e.time_entry_id ? entryRefById.get(e.time_entry_id) : undefined,
+          paidIn: paidInOfRow(e) ?? undefined,
         };
       }),
       currencies: currencies.map(c => ({
@@ -410,6 +415,7 @@ export const getAllData = async (): Promise<ExportDraft | null> => {
         updatedAt: i.updated_at,
         recurring: ruleRef(i.recurring_id),
         settlement: settlementRef(i.id),
+        paidIn: paidInOfRow(i) ?? undefined,
       })),
       transfers: transfers.map(t => ({
         fromAccount: accountName(t.from_account_id),

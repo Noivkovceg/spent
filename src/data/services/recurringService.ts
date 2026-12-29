@@ -33,6 +33,7 @@ import {
   type RuleTarget,
 } from '../../domain/recurrence';
 import type {IsoDay} from '../../domain/types';
+import {setPaidIn} from './paidInService';
 
 /**
  * Recurring rules (3.0, plan P9): rent, a salary, an SIP. A rule makes
@@ -352,6 +353,7 @@ const prepareMadeRowsFollow = async (
           if (title !== undefined) e.title = title;
           if (patch.categoryId !== undefined) e.categoryId = patch.categoryId;
           if (patch.accountId !== undefined) e.accountId = patch.accountId;
+          if (amount !== undefined && amount !== e.amount) setPaidIn(e, null); // the rule's amount is the user's own currency
           if (amount !== undefined) e.amount = amount;
         }),
       );
@@ -361,6 +363,7 @@ const prepareMadeRowsFollow = async (
           if (title !== undefined) i.note = title;
           if (patch.categoryId !== undefined) i.categoryId = patch.categoryId;
           if (patch.accountId !== undefined) i.accountId = patch.accountId;
+          if (amount !== undefined && amount !== i.amount) setPaidIn(i, null);
           if (amount !== undefined) i.amount = amount;
         }),
       );

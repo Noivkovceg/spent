@@ -6,6 +6,7 @@ import {Icon} from '../../../ui/atoms/Icons';
 import {Row, rowCardGap} from '../../../ui/molecules/Row';
 import {SwipeableRow} from '../../../ui/atoms/SwipeableRow';
 import {displayCategoryName} from '../../../i18n/displayNames';
+import {formatAmountWithSymbol} from '../../../platform/numberFormat';
 import type {IncomeListItemRow} from '../listRows';
 
 interface IncomeRowProps {
@@ -82,6 +83,10 @@ export const IncomeRow: React.FC<IncomeRowProps> = React.memo(
               .join(' · ')}
             amount={t('money.inAmount', {amount})}
             amountColor={colors.positive}
+            amountNote={
+              income.paidIn ? formatAmountWithSymbol(income.paidIn.amount, income.paidIn.currency) : undefined
+            }
+            amountNoteColor={colors.secondaryText}
           />
         </SwipeableRow>
       </View>

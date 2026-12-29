@@ -21,6 +21,8 @@ import {primaryIncomeCategory} from '../../../domain/incomeCategories';
  * - An `Account` column (3.0), last so 2.8's columns keep their places, and
  *   only when the user has more than one account: with one, every row would
  *   say the same thing. Names as stored (the default is "Cash" in every language).
+ * - `Paid` and `Paid in`: the amount handed over and its currency, only when some entry was made in
+ *   another one (v9). `Amount` is always the user's own currency.
  * - What the reader's tier shows, and nothing more (owner decision 4, audit
  *   2026-11-29; ENTITLEMENT §6 "Exports": CSV is a document for people). The
  *   caller says which (`CsvView`): this module is tier-blind data code (L1).
@@ -34,6 +36,7 @@ const CRLF = '\r\n';
 // `Type` is appended so spreadsheets built on the 2.7 columns keep working.
 const HEADER = ['Date', 'Title', 'Description', 'Category', 'Amount', 'Type'];
 const ACCOUNT_HEADER = 'Account';
+const PAID_IN_HEADERS = ['Paid', 'Paid in'];
 
 type CsvData = Pick<ExportData, 'expenses' | 'incomes'> & {
   accounts?: ExportData['accounts'];
@@ -72,6 +75,7 @@ interface CsvRow {
   amount: number;
   type: EntryType;
   account: string;
+  paidIn?: ExportData['expenses'][number]['paidIn'];
 }
 
 /**
@@ -118,6 +122,7 @@ const rowsOf = (data: CsvData, defaultAccount: string, oneIncome: string | null)
         amount: expense.amount,
         type: 'expense' as const,
         account: paidFrom,
+        paidIn: expense.paidIn,
       },
       ...(expense.refunds ?? []).map(refund => ({
         date: refund.date,
@@ -138,6 +143,7 @@ const rowsOf = (data: CsvData, defaultAccount: string, oneIncome: string | null)
     amount: income.amount,
     type: 'income' as const,
     account: income.account ?? defaultAccount,
+    paidIn: income.paidIn,
   })),
 ];
 
@@ -147,7 +153,8 @@ export const entriesToCsv = (data: CsvData, view: CsvView = FREE_VIEW): string =
   // Null with Pro: each row keeps its own category.
   const oneIncome = view.incomeCategories ? null : oneIncomeCategory(data.categories);
   const defaultAccount = accounts.find(account => account.isDefault)?.name ?? '';
-  const header = withAccounts ? [...HEADER, ACCOUNT_HEADER] : HEADER;
+  const withPaidIn = [...data.expenses, ...data.incomes].some(entry => entry.paidIn !== undefined);
+  const header = [...HEADER, ...(withAccounts ? [ACCOUNT_HEADER] : []), ...(withPaidIn ? PAID_IN_HEADERS : [])];
   const rows = rowsOf(data, defaultAccount, oneIncome)
     // The local day (toDayKey), as every screen shows it; the time part is noise in a spreadsheet.
     .map(row => ({...row, day: toDayKey(row.date)}))
@@ -163,6 +170,7 @@ export const entriesToCsv = (data: CsvData, view: CsvView = FREE_VIEW): string =
         String(row.amount),
         row.type,
         ...(withAccounts ? [escapeField(row.account)] : []),
+        ...(withPaidIn ? [String(row.paidIn?.amount ?? ''), escapeField(row.paidIn?.currency ?? '')] : []),
       ].join(','),
     );
 

@@ -17,9 +17,9 @@
  * install. Runs under `bun test` only.
  *
  * Schema 6 (3.0.0) is CLOSED (launch item A-01): the toVersion 6 migration
- * block must equal its frozen copy. Schemas 7 (tasks and time) and 8 (blocks,
- * habits, goals and reviews) are Spent's: they only add, so 3.0.0's frozen
- * schema plus the toVersion 7 and 8 blocks is today's.
+ * block must equal its frozen copy. Schemas 7 (tasks and time), 8 (blocks,
+ * habits, goals and reviews) and 9 (another currency) are Spent's: they only add,
+ * so 3.0.0's frozen schema plus the toVersion 7 to 9 blocks is today's.
  */
 // describe/it/expect are bun globals, typed here through @types/jest.
 import {Database} from 'bun:sqlite';
@@ -33,6 +33,7 @@ import {migrations} from '../../src/data/database/migrations';
 import {V6_TABLES} from '../../src/data/database/v6Tables';
 import {V7_TABLES} from '../../src/data/database/v7Tables';
 import {TASK_PLAN_COLUMNS, V8_TABLES} from '../../src/data/database/v8Tables';
+import {PAID_IN_COLUMNS} from '../../src/data/database/v9Tables';
 import {epochFromIsoDate} from '../../src/domain/isoEpoch';
 import {positionSumsArgs, positionSumsSql} from '../../src/data/services/positionSumsQuery';
 
@@ -42,6 +43,10 @@ interface SchemaRow {
 }
 
 type Historic = 1 | 2 | 3 | 4 | 5 | 6;
+
+/** The paid-in columns as every entry from before v9 has them: in the user's own currency. */
+const PAID_IN_NAMES = PAID_IN_COLUMNS.map(column => column.name);
+const OWN_CURRENCY = Object.fromEntries(PAID_IN_NAMES.map(name => [name, null]));
 
 /** The tables made after 2.8: they start empty in every upgrade. */
 const NEW_TABLE_NAMES = [...V6_TABLES, ...V7_TABLES, ...V8_TABLES].map(t => t.name);
@@ -176,7 +181,7 @@ describe('schema upgrade paths', () => {
   it('covers every shipped generation: migrations start at schema 1 and end at the current version', () => {
     expect(migrations.minVersion).toBe(1);
     expect(migrations.maxVersion).toBe(schema.version);
-    expect(schema.version).toBe(8);
+    expect(schema.version).toBe(9);
   });
 
   it.each([1, 2, 3, 4, 5, 6] as const)('schema %i → current, with the SQL the adapter runs, keeps every row', from => {
@@ -339,8 +344,8 @@ describe('schema v6 (3.0): additive, and every debt row stamped with its account
     expect(
       snapshot(db, tables, {
         debts: ['account_id', 'flow_id'],
-        expenses: ['recurring_id', 'time_entry_id'],
-        incomes: ['recurring_id'],
+        expenses: ['recurring_id', 'time_entry_id', ...PAID_IN_NAMES],
+        incomes: ['recurring_id', ...PAID_IN_NAMES],
         users: ['month_start_day'],
         accounts: ['kind'],
       }),
@@ -491,7 +496,12 @@ describe('schema v7 (Spent): additive, tasks and time', () => {
     const before = rows() as Record<string, Array<Record<string, unknown>>>; // the shape built just above
     upgrade(db, 6);
     // No expense paid before Spent was paid during anything it knows of.
-    expect(rows()).toEqual({...before, expenses: before['expenses']?.map(row => ({...row, time_entry_id: null}))});
+    const own = (row: Record<string, unknown>) => ({...row, ...OWN_CURRENCY});
+    expect(rows()).toEqual({
+      ...before,
+      expenses: before['expenses']?.map(row => ({...own(row), time_entry_id: null})),
+      incomes: before['incomes']?.map(own),
+    });
     expect(userTables(db).filter(table => !tables.includes(table))).toEqual(
       [...V7_TABLES, ...V8_TABLES].map(table => table.name).sort(),
     );
@@ -538,6 +548,25 @@ describe('schema v8 (Spent): additive; a phone already on Spent’s first build 
     db.exec(encodeMigrationSteps(stepsForMigration({migrations, fromVersion: 7, toVersion: 8}) ?? []));
     const unsaid = Object.fromEntries(TASK_PLAN_COLUMNS.map(column => [column.name, null]));
     expect(rows()).toEqual({...before, tasks: before['tasks']?.map(row => ({...row, ...unsaid}))});
+    db.close();
+  });
+
+  it('v9 on top changes no value either: every payment from before was in the user’s own currency', () => {
+    const db = onSchema7();
+    db.exec(encodeMigrationSteps(stepsForMigration({migrations, fromVersion: 7, toVersion: 8}) ?? []));
+    const tables = userTables(db);
+    const rows = (): Record<string, Array<Record<string, unknown>>> =>
+      Object.fromEntries(
+        tables.map(table => [table, db.query<Record<string, unknown>>(`select * from ${table} order by id`).all()]),
+      );
+    const before = rows();
+    expect(before['expenses']?.length).toBeGreaterThan(0);
+    db.exec(encodeMigrationSteps(stepsForMigration({migrations, fromVersion: 8, toVersion: 9}) ?? []));
+    expect(rows()).toEqual({
+      ...before,
+      expenses: before['expenses']?.map(row => ({...row, ...OWN_CURRENCY})),
+      incomes: before['incomes']?.map(row => ({...row, ...OWN_CURRENCY})),
+    });
     expect(structure(db)).toEqual(structure(fresh));
     db.close();
   });

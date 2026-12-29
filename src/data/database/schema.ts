@@ -17,6 +17,7 @@ import {
 } from './v6Tables';
 import {EXPENSES_TIME_ENTRY_COLUMN, V7_TABLES} from './v7Tables';
 import {TASK_PLAN_COLUMNS, V8_TABLES} from './v8Tables';
+import {PAID_IN_COLUMNS} from './v9Tables';
 
 /**
  * What v6 adds to a v5 table for fresh installs, after the table's own v5 SQL, so a fresh
@@ -27,9 +28,9 @@ const V6_INDEXES_ON_V5_TABLES: Record<string, string> = {
   incomes: INCOMES_ACCOUNT_DATE_INDEX_SQL,
 };
 
-/** v6 columns on v5 tables, appended last, as the migration's addColumns appends them. */
+/** v6 columns on v5 tables, then v9's, appended last, as the migrations' addColumns append them. */
 const V6_COLUMNS_ON_V5_TABLES: Record<string, ReadonlyArray<TableDefinition['columns'][number]>> = {
-  incomes: [RECURRING_ID_COLUMN],
+  incomes: [RECURRING_ID_COLUMN, ...PAID_IN_COLUMNS],
   accounts: [ACCOUNT_KIND_COLUMN],
 };
 
@@ -47,7 +48,7 @@ const withV6Indexes = (table: TableDefinition): TableDefinition => {
  * table says what it is, so no query can count the wrong kind of money.
  */
 export const schema = appSchema({
-  version: 8,
+  version: 9,
   tables: [
     tableSchema({
       name: 'users',
@@ -87,8 +88,9 @@ export const schema = appSchema({
         ...TIMESTAMP_COLUMNS,
         // v6 (P9), last: an upgraded table gets it appended (addColumns), so a fresh one must match.
         RECURRING_ID_COLUMN,
-        // v7, after it for the same reason.
+        // v7 and v9, after it for the same reason.
         EXPENSES_TIME_ENTRY_COLUMN,
+        ...PAID_IN_COLUMNS,
       ],
       // v4: the composite index the month/day range queries need (see indexes.ts); v6: by account.
       unsafeSql: sql =>

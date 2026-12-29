@@ -17,6 +17,7 @@ import type {IncomeData, IsoDay} from '../../../domain/types';
 import {saveRepeating, useRepeat} from '../../../ui/hooks/useRepeat';
 import {useIncomeCategories} from '../../../ui/hooks/useIncomeCategories';
 import {useEntryAccount} from '../../../ui/hooks/useEntryAccount';
+import {usePaidIn} from '../../../ui/hooks/usePaidIn';
 import type {EntryFields, IncomeDraft} from '../../../ui/quickAddDraft';
 import {currentPeriodFor} from '../../../pro/monthStart';
 
@@ -65,7 +66,13 @@ export const useIncomeForm = (
     }
     return draft ? `${draft.date}T09:00:00` : (carried?.date ?? initialPickerDate(yearMonth));
   });
-  const [amount, setAmount] = useState(editing ? String(editing.amount) : (draft?.amount ?? carried?.amount ?? ''));
+  const paidIn = usePaidIn(editing?.paidIn, carried);
+  const [amount, setAmount] = useState(
+    // An edit shows what was typed, in the currency it came in.
+    editing
+      ? String(paidIn.currency && editing.paidIn ? editing.paidIn.amount : editing.amount)
+      : (draft?.amount ?? carried?.amount ?? ''),
+  );
   const [note, setNote] = useState(editing?.note ?? carried?.text ?? '');
   const [hasInteracted, setHasInteracted] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -79,8 +86,13 @@ export const useIncomeForm = (
     }
   }, [categoryId, categories]);
 
-  const amountSchema = useMemo(() => createAmountSchema(currencyCode), [currencyCode]);
+  // As Spent: the user's own currency is what is counted; the amount typed may be in another.
+  const ownAmount = paidIn.inOwn(amount);
+  const typedCode = paidIn.currency?.code ?? currencyCode;
+  const amountSchema = useMemo(() => createAmountSchema(typedCode), [typedCode]);
+  const ownSchema = useMemo(() => createAmountSchema(currencyCode), [currencyCode]);
   const schemaIssues = amountSchema.issues(Number(amount));
+  const amountIsValid = schemaIssues.length === 0 && ownSchema.isValid(ownAmount);
   const amountErrors = hasInteracted ? schemaIssues.map(issue => issue.message) : [];
   const day = toDayKey(pickerDate);
   // Repeat (Pro, adding only): the rule starts on the entry's day (board a-add-in).
@@ -89,7 +101,7 @@ export const useIncomeForm = (
   /** A rule names its account: the one picked, else the one the row shows (the default). */
   const ruleAccountId = account.chosen ?? account.selected?.id;
   const isValid =
-    schemaIssues.length === 0 &&
+    amountIsValid &&
     categoryId.length > 0 &&
     isIsoDay(day) &&
     expenseDescriptionSchema.isValid(note) &&
@@ -116,7 +128,7 @@ export const useIncomeForm = (
     // A let-go money in moves its settlement row's amount, date and account: say so first (D-M).
     const moves =
       editing !== undefined &&
-      (Number(amount) !== editing.amount ||
+      (ownAmount !== editing.amount ||
         day !== editing.date ||
         (account.chosen !== undefined && account.chosen !== editing.accountId));
     if (moves && (await confirmLinked({kind: 'income', id: editing.id}, 'edit')) === 'cancelled') {
@@ -125,7 +137,14 @@ export const useIncomeForm = (
     }
     setSaving(true);
     try {
-      const input = {categoryId, amount: Number(amount), date: day, note: note.trim(), accountId: account.chosen};
+      const input = {
+        categoryId,
+        amount: ownAmount,
+        date: day,
+        note: note.trim(),
+        accountId: account.chosen,
+        paidIn: paidIn.paidIn(amount),
+      };
       if (editing) {
         await updateIncome(editing.id, input);
       } else if (repeating && repeat.cadence !== null && ruleAccountId !== undefined) {
@@ -151,6 +170,8 @@ export const useIncomeForm = (
     day,
     categoryId,
     amount,
+    ownAmount,
+    paidIn,
     note,
     account.chosen,
     editing,
@@ -223,7 +244,10 @@ export const useIncomeForm = (
     setNote,
     amountErrors,
     /** The amount is one that can be saved: the pinned button may name it ("Add ₹130", D-G). */
-    amountIsValid: schemaIssues.length === 0,
+    amountIsValid,
+    paidIn,
+    /** What the amount comes to in the user's own currency: what is saved and counted. */
+    ownAmount,
     // The amount is focused when Money in opens: leaving it empty is not an answer yet, so no error then.
     onAmountBlur: () => {
       if (amount.trim() !== '') {

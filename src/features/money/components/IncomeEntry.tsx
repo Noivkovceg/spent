@@ -11,7 +11,7 @@ import {useFormatAmount} from '../../../ui/hooks/useFormatAmount';
 import {PrimaryText} from '../../../ui/atoms/PrimaryText';
 import {PrimaryButton} from '../../../ui/atoms/PrimaryButton';
 import {CustomInput} from '../../../ui/atoms/CustomInput';
-import {AmountInput} from '../../../ui/atoms/AmountInput';
+import {MoneyField} from '../../../ui/molecules/MoneyField';
 import {DatePicker} from '../../../ui/atoms/DatePicker';
 import {CategoryContainer} from '../../../ui/molecules/CategoryContainer';
 import {EntryLine} from '../../../ui/molecules/EntryLine';
@@ -55,7 +55,12 @@ const IncomeEntryComponent: React.FC<IncomeEntryProps> = ({editing, yearMonth, d
   // F143 (A4): Back asks before dropping a change; ready once the first category is chosen for a new entry
   // (the opening values then hold it).
   // The fields the add screen's switch carries across (owner walk 2026-12-12).
-  const shared: EntryFields = {amount: form.amount, text: form.note, date: form.pickerDate};
+  const shared: EntryFields = {
+    amount: form.amount,
+    text: form.note,
+    date: form.pickerDate,
+    ...form.paidIn.fields,
+  };
   const [openedShared] = useState(() => carried?.opened ?? shared);
   useDiscardGuard(
     {
@@ -80,7 +85,7 @@ const IncomeEntryComponent: React.FC<IncomeEntryProps> = ({editing, yearMonth, d
   const buttonTitle = editing
     ? t('common.update')
     : form.amountIsValid
-      ? t('transaction.addAmount', {amount: formatAmount(Number(form.amount))})
+      ? t('transaction.addAmount', {amount: formatAmount(form.ownAmount)})
       : t('common.add');
 
   return (
@@ -115,15 +120,15 @@ const IncomeEntryComponent: React.FC<IncomeEntryProps> = ({editing, yearMonth, d
             }
           />
         ) : null}
-        <AmountInput
+        <MoneyField
           value={form.amount}
           onChangeText={form.setAmount}
           onBlur={form.onAmountBlur}
           autoFocus={!editing}
           returnKeyType="done"
-          label={t('transaction.amountLabel')}
           error={form.amountErrors[0]}
-          style={gs.mb10}
+          paidIn={form.paidIn}
+          repeats={form.repeat.repeats}
         />
 
         <CustomInput

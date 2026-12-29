@@ -211,6 +211,16 @@ describe('every backup ever written restores into the current schema unchanged',
     expect(incomes).toHaveLength(fileIncomes.length);
     expect(units(incomes)).toBe(units(fileIncomes));
 
+    // v9: what an entry was made in, whole, on as many as the file says.
+    const made = (list: ReadonlyArray<Record<string, unknown>>) =>
+      list.flatMap(row => (row['paid_currency'] ? [[row['paid_currency'], row['paid_amount'], row['paid_rate']]] : []));
+    const said = (list: readonly object[]) =>
+      list
+        // Cast: a file before v9 has no such field, and RawFile does not name it.
+        .flatMap(row => (row as {paidIn?: {currency: string; amount: number; rate: number}}).paidIn ?? [])
+        .map(({currency, amount, rate}) => [currency, amount, rate]);
+    expect([made(expenses), made(incomes)]).toEqual([said(raw.data.expenses), said(fileIncomes)]);
+
     // Every income category kept (3.0; 2.8 merged extras into one), each entry on its own.
     const fileIncomeCategories = new Set([
       ...raw.data.categories.filter(c => c.kind === 'income').map(c => c.name),

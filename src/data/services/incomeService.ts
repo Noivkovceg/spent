@@ -12,7 +12,8 @@ import {debtDateOnDay, findSettlementOf} from './settlementPair';
 import type {Period} from '../../domain/period';
 import {compareDateKeys, isCalendarDay, isIsoDay, todayIsoDay} from '../../domain/dates';
 import {toMoneyUnits} from '../../domain/money';
-import type {IncomeData, IsoDay} from '../../domain/types';
+import type {IncomeData, IsoDay, PaidIn} from '../../domain/types';
+import {paidInOfRow, setPaidIn, type RawPaidIn} from './paidInService';
 
 /**
  * Money in (schema v5): its own table, never mixed with expenses (R3, R11).
@@ -34,7 +35,7 @@ export class IncomeRuleError extends Error {
 }
 
 /** An income row as SQLite holds it (column names; keep in step with v5Tables.ts). */
-interface RawIncomeRow {
+interface RawIncomeRow extends RawPaidIn {
   id: string;
   user_id: string;
   category_id: string;
@@ -61,6 +62,7 @@ const toIncomeData = (row: RawIncomeRow): IncomeData | null =>
         createdAt: row.created_at,
         updatedAt: row.updated_at,
         recurringId: row.recurring_id ?? null,
+        paidIn: paidInOfRow(row),
       }
     : null;
 
@@ -96,6 +98,8 @@ export const createIncome = async (
     note: string;
     /** The account it came into (3.0); without one, the user's default. Must be active. */
     accountId?: string;
+    /** What came in, when it was another currency; `amount` is what it came to in the user's own. */
+    paidIn?: PaidIn | null;
   },
   /** A fixed id, as createExpense's: a replayed outside-the-app entry is saved once. */
   options: {id?: string} = {},
@@ -120,6 +124,7 @@ export const createIncome = async (
       i.amount = input.amount;
       i.date = input.date;
       i.note = input.note;
+      setPaidIn(i, input.paidIn ?? null);
       if (options.id) {
         i._raw.id = options.id;
       }
@@ -132,7 +137,15 @@ export const createIncome = async (
 
 export const updateIncome = async (
   incomeId: string,
-  patch: {categoryId?: string; amount?: number; date?: IsoDay; note?: string; accountId?: string},
+  patch: {
+    categoryId?: string;
+    amount?: number;
+    date?: IsoDay;
+    note?: string;
+    accountId?: string;
+    /** As updateExpenseById's: omitted, a new amount is the user's own currency. */
+    paidIn?: PaidIn | null;
+  },
 ): Promise<void> => {
   await database.write(async () => {
     const income = await database.get<Income>('incomes').find(incomeId);
@@ -169,6 +182,7 @@ export const updateIncome = async (
               }
             }),
           ];
+    const was = income.amount;
     const updated = income.prepareUpdate(i => {
       if (patch.categoryId !== undefined) {
         i.categoryId = patch.categoryId;
@@ -184,6 +198,11 @@ export const updateIncome = async (
       }
       if (patch.accountId !== undefined) {
         i.accountId = patch.accountId;
+      }
+      if (patch.paidIn !== undefined) {
+        setPaidIn(i, patch.paidIn);
+      } else if (patch.amount !== undefined && patch.amount !== was) {
+        setPaidIn(i, null);
       }
     });
     await database.batch(updated, ...pairedUpdate);
@@ -284,6 +303,7 @@ export const copyIncomesFromMonth = async (
         i.categoryId = row.category_id;
         i.accountId = active.has(row.account_id) ? row.account_id : defaultAccount;
         i.amount = row.amount;
+        setPaidIn(i, paidInOfRow(row));
         i.date = firstOfMonth;
         i.note = row.note ?? '';
       }),

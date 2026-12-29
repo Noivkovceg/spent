@@ -151,6 +151,12 @@ declare module 'react-native-actions-sheet' {
     'currency-picker-sheet': SheetDefinition<{
       payload: {
         selectedCurrency?: {code: string; name: string; symbol: string};
+        /** The sheet's name; left out, "Select currency" as in Settings. */
+        title?: string;
+        /** Codes listed before the rest. */
+        first?: readonly string[];
+        /** A tap picks and closes, with no Save: a choice within a form that is saved itself. */
+        closeOnPick?: boolean;
         onSelect?: (currency: {code: string; name: string; symbol: string}) => void;
       };
     }>;

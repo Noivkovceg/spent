@@ -1,4 +1,4 @@
-import type {CategoryRef, ExpenseWithCategory, IncomeData, RefundListRow} from '../../domain/types';
+import type {CategoryRef, ExpenseWithCategory, IncomeData, PaidIn, RefundListRow} from '../../domain/types';
 import {toSpendRows} from '../../domain/periodMath';
 
 /** Money in for Home's list: the entry and the category it is drawn under (as this tier shows it). */
@@ -24,6 +24,8 @@ export interface IncomeListItemRow {
   recurringId?: string | null;
   /** The account it came into, for the row's "Money in · Category · Account" line. */
   accountId: string;
+  /** What came in, when it was another currency. */
+  paidIn?: PaidIn | null;
   description?: undefined;
 }
 
@@ -54,6 +56,7 @@ const toIncomeRows = (incomes: readonly IncomeListInput[], nameOf: (category: Ca
     category,
     recurringId: income.recurringId,
     accountId: income.accountId,
+    paidIn: income.paidIn,
   }));
 
 /** Expenses (each with what came back on it), the period's refunds and its money in, as one list. */

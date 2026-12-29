@@ -18,6 +18,12 @@ export const filterCurrencies = <T extends Searchable>(currencies: T[], query: s
   );
 };
 
+/** The list with these codes first, in this order; a code it does not have is passed over. */
+export const currenciesFirst = <T extends Searchable>(currencies: readonly T[], codes: readonly string[]): T[] => {
+  const first = [...new Set(codes)].flatMap(code => currencies.find(currency => currency.code === code) ?? []);
+  return [...first, ...currencies.filter(currency => !first.includes(currency))];
+};
+
 /**
  * The currency list as the pickers show it (design audit 2026-12, O6): the
  * device's currency first, then the rest A–Z by name. A code the list does

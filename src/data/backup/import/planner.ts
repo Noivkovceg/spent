@@ -581,6 +581,7 @@ export const buildImportPlan = (data: ExportData, now: number = Date.now()): Imp
       recurringRef: ruleRefOf(expense.recurring),
       settlementRef: settlementRefOf(expense.settlement),
       timeEntryRef: expense.timeEntry !== undefined && entryRefs.has(expense.timeEntry) ? expense.timeEntry : null,
+      ...(expense.paidIn === undefined ? {} : {paidIn: expense.paidIn}),
     };
   });
 
@@ -593,6 +594,7 @@ export const buildImportPlan = (data: ExportData, now: number = Date.now()): Imp
     ...timestampsOf(income, now),
     recurringRef: ruleRefOf(income.recurring),
     settlementRef: settlementRefOf(income.settlement),
+    ...(income.paidIn === undefined ? {} : {paidIn: income.paidIn}),
   }));
 
   // Types were folded into the two the app knows by the schema, so no row can

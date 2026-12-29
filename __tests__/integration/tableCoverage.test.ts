@@ -207,7 +207,10 @@ describe('every table is in every data path', () => {
     await createCurrency('INR', '₹', 'Indian Rupee', userId);
     const food = await createCategory('Food', userId, 'pizza', '#111111', 'expense');
     await createCategory('Travel', userId, 'car', '#222222', 'expense');
-    const lunch = await createExpense(userId, 'Lunch', 250, 'with Ravi', food, '2026-11-05T10:00:00');
+    const lunch = await createExpense(userId, 'Lunch', 250, 'with Ravi', food, '2026-11-05T10:00:00', {
+      // v9: paid in another currency.
+      paidIn: {currency: 'USD', amount: 2.5, rate: 100},
+    });
     const shoes = await createExpense(userId, 'Shoes', 2000, 'online', food, '2026-11-06T18:30:00');
     await createRefund(shoes, {amount: 500, date: '2026-11-07T09:00:00', note: 'wrong size'});
     await createIncome(userId, {
@@ -215,6 +218,7 @@ describe('every table is in every data path', () => {
       amount: 40_000,
       date: '2026-11-01',
       note: 'November',
+      paidIn: {currency: 'EUR', amount: 400, rate: 100},
     });
     const debtor = await createDebtor('Rohit', userId, 'user', 'Person', '#555555');
     await createDebt(userId, 1800, 'Movie tickets', debtor, '2026-11-03T20:00:00', 'Lend');

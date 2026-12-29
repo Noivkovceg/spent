@@ -6,6 +6,7 @@ import {selectActiveCategories, selectCategoryData} from '../../../store/slices/
 import {createExpense, getExpenseAccountId, updateExpenseById} from '../../../data/services/expenseService';
 import {useEntryAccount} from '../../../ui/hooks/useEntryAccount';
 import {useDuringEntry} from '../../../ui/hooks/useDuringEntry';
+import {usePaidIn} from '../../../ui/hooks/usePaidIn';
 import type {CategoryData, ExpenseWithCategory} from '../../../domain/types';
 import {ensureYearInCache} from '../../../data/services/availableYearsCache';
 import {findCategoryIdForTitle, getExpenseRowsSince} from '../../../data/services/expenseService';
@@ -86,8 +87,12 @@ export const useExpenseForm = (
   const [createdAt, setCreatedAt] = useState(editing?.date ?? draft?.date ?? carried?.date ?? getISODateTime());
   const [expenseTitle, setExpenseTitle] = useState(editing?.title ?? draft?.title ?? carried?.text ?? '');
   const [expenseDescription, setExpenseDescription] = useState(editing?.description ?? '');
+  const paidIn = usePaidIn(editing?.paidIn, carried);
   const [expenseAmount, setExpenseAmount] = useState(
-    editing ? String(editing.amount) : (draft?.amount ?? carried?.amount ?? ''),
+    // An edit shows what was typed: the 20 dollars, not what they came to.
+    editing
+      ? String(paidIn.currency && editing.paidIn ? editing.paidIn.amount : editing.amount)
+      : (draft?.amount ?? carried?.amount ?? ''),
   );
   // Pro's account row. An edit shows the expense's own account; it is sent only if the user picks another (L6).
   const [currentAccountId, setCurrentAccountId] = useState<string | null>(null);
@@ -122,11 +127,15 @@ export const useExpenseForm = (
   /** A rule names its account: the one picked, else the one the row shows (the default). */
   const ruleAccountId = account.chosen ?? account.selected?.id;
 
+  // The user's own currency is what is counted; the amount typed may be in another.
+  const ownAmount = paidIn.inOwn(expenseAmount);
   // Limits follow the currency: a yen has no decimals, COP amounts run into
   // the millions. A flat 1,000,000 cap blocked ordinary expenses (B6).
-  const amountSchema = useMemo(() => createAmountSchema(currencyCode), [currencyCode]);
+  const typedCode = paidIn.currency?.code ?? currencyCode;
+  const amountSchema = useMemo(() => createAmountSchema(typedCode), [typedCode]);
+  const ownSchema = useMemo(() => createAmountSchema(currencyCode), [currencyCode]);
   const expenseAmountError = hasInteracted ? amountSchema.issues(Number(expenseAmount)) : [];
-  const amountIsValid = amountSchema.isValid(Number(expenseAmount));
+  const amountIsValid = amountSchema.isValid(Number(expenseAmount)) && ownSchema.isValid(ownAmount);
   // D-G: the title is optional; an empty one is saved as the category's name.
   const isValid =
     optionalTitleSchema.isValid(expenseTitle) &&
@@ -258,7 +267,7 @@ export const useExpenseForm = (
     // A let-go expense moves its settlement row's amount, date and account: say so first (D-M).
     const moves =
       editing !== undefined &&
-      (Number(expenseAmount) !== editing.amount ||
+      (ownAmount !== editing.amount ||
         createdAt !== editing.date ||
         (account.chosen !== undefined && account.chosen !== currentAccountId));
     if (moves && (await confirmLinked({kind: 'expense', id: editing.id}, 'edit')) === 'cancelled') {
@@ -271,11 +280,12 @@ export const useExpenseForm = (
           editing.id,
           category.id,
           title,
-          Number(expenseAmount),
+          ownAmount,
           expenseDescription,
           createdAt,
           account.chosen,
           during.chosen,
+          paidIn.paidIn(expenseAmount),
         );
       } else if (repeating && repeat.cadence !== null && ruleAccountId !== undefined) {
         await saveRepeating(
@@ -285,14 +295,15 @@ export const useExpenseForm = (
             title,
             categoryId: category.id,
             accountId: ruleAccountId,
-            amount: Number(expenseAmount),
+            amount: ownAmount,
           },
           {cadence: repeat.cadence, day: toDayKey(createdAt) as IsoDay, endDate: repeat.endDate}, // toDayKey gives YYYY-MM-DD
         );
       } else {
-        await createExpense(userId, title, Number(expenseAmount), expenseDescription, category.id, createdAt, {
+        await createExpense(userId, title, ownAmount, expenseDescription, category.id, createdAt, {
           accountId: account.chosen,
           timeEntryId: during.chosen,
+          paidIn: paidIn.paidIn(expenseAmount),
         });
       }
     } catch (error) {
@@ -313,6 +324,8 @@ export const useExpenseForm = (
     userId,
     expenseTitle,
     expenseAmount,
+    ownAmount,
+    paidIn,
     expenseDescription,
     createdAt,
     account.chosen,
@@ -370,6 +383,9 @@ export const useExpenseForm = (
   return {
     account,
     during,
+    paidIn,
+    /** What the amount comes to in the user's own currency: what is saved and counted. */
+    ownAmount,
     repeat,
     categories,
     /** The categories most used first, for the chips (D-G). */

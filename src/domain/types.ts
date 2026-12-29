@@ -30,6 +30,18 @@ export type BudgetData = {
   monthKey: BudgetMonthKey;
 } & BudgetScope;
 
+/**
+ * What was handed over when it was not the user's own currency (schema v9): 20 USD at 19.5. The
+ * entry's `amount` is what that came to in the user's currency, and is what everything counts.
+ */
+export interface PaidIn {
+  /** ISO 4217 code. */
+  currency: string;
+  amount: number;
+  /** What one of it was worth in the user's currency, as they typed it. */
+  rate: number;
+}
+
 interface ExpenseData {
   id: string;
   title: string;
@@ -54,6 +66,8 @@ interface ExpenseData {
   accountId?: string | null;
   /** What the user was doing when they paid: a time entry (schema v7), or null. */
   timeEntryId?: string | null;
+  /** What was handed over, when it was another currency (schema v9); absent or null otherwise. */
+  paidIn?: PaidIn | null;
 }
 
 /**
@@ -141,6 +155,8 @@ export interface IncomeData {
   updatedAt: number;
   /** 3.0 (P9): the recurring rule that made it; absent or null when entered by hand. */
   recurringId?: string | null;
+  /** What came in, when it was another currency (schema v9); absent or null otherwise. */
+  paidIn?: PaidIn | null;
 }
 
 /**

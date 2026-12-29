@@ -18,7 +18,9 @@ import {isUsersCategoryOfKind} from './categoryKind';
 import {categoryRefsOf} from './categoryRefs';
 import {toMoneyUnits} from '../../domain/money';
 import {isLocalIsoDate, parseDate, toDayKey, todayIsoDay} from '../../domain/dates';
-import type {CategoryRef, ExpenseWithCategory} from '../../domain/types';
+import {paidInOf} from '../../domain/paidIn';
+import type {CategoryRef, ExpenseWithCategory, PaidIn} from '../../domain/types';
+import {paidInOfRow, setPaidIn, type RawPaidIn} from './paidInService';
 
 const mapExpenseWithCategory = (e: Expense, categoryMap: ReadonlyMap<string, CategoryRef>): ExpenseWithCategory => ({
   id: e.id,
@@ -32,6 +34,7 @@ const mapExpenseWithCategory = (e: Expense, categoryMap: ReadonlyMap<string, Cat
   recurringId: e.recurringId,
   accountId: e.accountId,
   timeEntryId: e.timeEntryId || null,
+  paidIn: paidInOf(e.paidCurrency, e.paidAmount, e.paidRate),
 });
 
 /**
@@ -40,7 +43,7 @@ const mapExpenseWithCategory = (e: Expense, categoryMap: ReadonlyMap<string, Cat
  * ever gets plain objects, and hydrating ~170 models was most of a month read
  * on the Moto once the index fixed the SQL (2.7.1 gate).
  */
-interface RawExpenseRow {
+interface RawExpenseRow extends RawPaidIn {
   id: string;
   recurring_id?: string | null;
   account_id?: string | null;
@@ -103,6 +106,7 @@ const mapRawExpense = (row: RawExpenseRow, categoryMap: ReadonlyMap<string, Cate
   recurringId: row.recurring_id ?? null,
   accountId: row.account_id ?? null,
   timeEntryId: row.time_entry_id || null,
+  paidIn: paidInOfRow(row),
 });
 
 /** One expense with its category, or null when the id no longer exists (M19). */
@@ -217,6 +221,8 @@ export const createExpense = async (
      * when the expense is dated today. Null: nothing, the user took it off.
      */
     timeEntryId?: string | null;
+    /** What was handed over, when it was another currency; `amount` is what it came to in the user's own. */
+    paidIn?: PaidIn | null;
   } = {},
 ): Promise<string> => {
   assertUserId(userId, 'expense');
@@ -249,6 +255,7 @@ export const createExpense = async (
       exp.date = date;
       exp.accountId = accountId;
       exp.timeEntryId = timeEntryId;
+      setPaidIn(exp, options.paidIn ?? null);
       if (options.id) {
         exp._raw.id = options.id;
       }
@@ -274,6 +281,8 @@ export const updateExpenseById = async (
   newAccountId?: string,
   /** v7: ties it to another time entry; null takes it off. Omitted, it stays as it is. */
   newTimeEntryId?: string | null,
+  /** v9: what was handed over in another currency; null: the user's own. Omitted, a new amount is the user's own. */
+  newPaidIn?: PaidIn | null,
 ): Promise<void> => {
   await database.write(async () => {
     const expense = await database.get<Expense>('expenses').find(expenseId);
@@ -314,6 +323,7 @@ export const updateExpenseById = async (
               }
             }),
           ];
+    const was = expense.amount;
     const updated = expense.prepareUpdate(exp => {
       if (newTitle !== undefined) {
         exp.title = newTitle;
@@ -335,6 +345,12 @@ export const updateExpenseById = async (
       }
       if (newTimeEntryId !== undefined) {
         exp.timeEntryId = newTimeEntryId;
+      }
+      if (newPaidIn !== undefined) {
+        setPaidIn(exp, newPaidIn);
+      } else if (newAmount !== undefined && newAmount !== was) {
+        // "20 USD" beside an amount it no longer came to would be false.
+        setPaidIn(exp, null);
       }
     });
     await database.batch(updated, ...pairedUpdate);

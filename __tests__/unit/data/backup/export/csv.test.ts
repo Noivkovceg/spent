@@ -36,6 +36,18 @@ describe('entriesToCsv: expenses', () => {
     expect(lines(csv)[1]).toBe('2026-07-15,Chai,,Food,1234.56,expense');
   });
 
+  it('says what was handed over in another currency, in two last columns only such a file has', () => {
+    const csv = expensesToCsv([
+      expense({amount: 390, paidIn: {currency: 'USD', amount: 20, rate: 19.5}}),
+      expense({date: '2026-07-16T10:30:00'}),
+    ]);
+    expect(lines(csv).slice(0, 3)).toEqual([
+      'Date,Title,Description,Category,Amount,Type,Paid,Paid in',
+      '2026-07-15,Chai,,Food,390,expense,20,USD',
+      '2026-07-16,Chai,,Food,20,expense,,',
+    ]);
+  });
+
   it('quotes fields containing commas', () => {
     const csv = expensesToCsv([expense({title: 'Lunch, with friends'})]);
     expect(lines(csv)[1]).toContain('"Lunch, with friends"');

@@ -38,6 +38,8 @@ import type {ExportData} from './validate';
  *   v8          — Spent, stages 2 to 4 (DB schema v8): `blockRules`, `blocks`, `habits`,
  *                 `habitEntries`, `timeGoals`, `monthGoals`, `monthReviews`; a task may carry
  *                 its time, length, repeat, parent, reminder and star. Additions only.
+ *   v9          — Spent (DB schema v9): an expense or an income may carry `paidIn`, what was
+ *                 handed over when it was not the user's own currency. Additions only.
  *
  * RULES:
  *   - Bump when the ExportData shape or data semantics change.
@@ -46,10 +48,10 @@ import type {ExportData} from './validate';
  *
  * FILE NAMING:
  *   Exported files are named: spent_v{version}_{timestamp}.json
- *   Example: spent_v8_20261228163018.json
+ *   Example: spent_v9_20261228163018.json
  *   The version in the filename matches the version inside the JSON.
  */
-export const CURRENT_EXPORT_VERSION = 8;
+export const CURRENT_EXPORT_VERSION = 9;
 
 /**
  * A file written by a NEWER app may carry fields this version does not know

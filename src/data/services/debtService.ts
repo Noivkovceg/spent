@@ -6,6 +6,7 @@ import {assertUserId} from './assertUserId';
 import {assertEntryAccount, assertPayingAccount, isUsersActiveAccount, resolveDefaultAccount} from './accountService';
 import {assertExpenseEditKeepsRefunds, prepareDestroyRefundsOf} from './refundService';
 import {findFlowOf} from './settlementPair';
+import {setPaidIn} from './paidInService';
 import {normalizeDebtType} from '../../domain/debtType';
 import {isLocalIsoDate, toDayKey, todayIsoDay} from '../../domain/dates';
 import {toMoneyUnits} from '../../domain/money';
@@ -164,6 +165,9 @@ export const updateDebtById = async (
         await assertExpenseEditKeepsRefunds(expense.id, {amount, date});
         pairedUpdate.push(
           expense.prepareUpdate(e => {
+            if (e.amount !== amount) {
+              setPaidIn(e, null);
+            }
             e.amount = amount;
             e.date = date;
             if (through !== undefined) {
@@ -178,6 +182,9 @@ export const updateDebtById = async (
         }
         pairedUpdate.push(
           income.prepareUpdate(i => {
+            if (i.amount !== amount) {
+              setPaidIn(i, null);
+            }
             i.amount = amount;
             // Money in is a day: the debt row's time of day is not carried.
             i.date = toDayKey(date);

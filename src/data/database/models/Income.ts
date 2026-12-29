@@ -20,6 +20,10 @@ export class Income extends Model {
   @field('amount') amount!: number;
   @text('date') date!: string;
   @text('note') note!: string;
+  /** v9: what was handed over when it was another currency (domain/types PaidIn); null otherwise. */
+  @text('paid_currency') paidCurrency!: string | null;
+  @field('paid_amount') paidAmount!: number | null;
+  @field('paid_rate') paidRate!: number | null;
   @readonly @date('created_at') createdAt!: Date;
   @date('updated_at') updatedAt!: Date;
 

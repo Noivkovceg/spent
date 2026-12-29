@@ -87,6 +87,12 @@ export const upgradeExportData = (raw: RawExport): ExportData => {
     version = 8;
   }
 
+  // v8 → v9 (Spent) added what was handed over in another currency, which an older entry lacks because
+  // it was in the user's own. No row changes.
+  if (version < 9) {
+    version = 9;
+  }
+
   const upgraded: ExportData = {
     ...data,
     budgets: data.budgets ?? [],

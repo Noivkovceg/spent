@@ -65,6 +65,8 @@ it('month, day and category reads return plain rows with exactly the ExpenseWith
     accountId: defaultAccountId('u1'),
     // No timer ran when it was paid.
     timeEntryId: null,
+    // Paid in the user's own currency.
+    paidIn: null,
   };
   for (const rows of [
     await services.getAllExpensesByMonth('u1', periodFor('2026-10')),

@@ -8,7 +8,7 @@ import {PrimaryButton} from '../../../ui/atoms/PrimaryButton';
 import {CurrencySymbolPicker} from '../../../ui/molecules/CurrencySymbolPicker';
 import {CustomInput} from '../../../ui/atoms/CustomInput';
 import currencies from '../../../../assets/jsons/currencies.json';
-import {filterCurrencies, orderCurrencies} from '../../../domain/currencySearch';
+import {currenciesFirst, filterCurrencies, orderCurrencies} from '../../../domain/currencySearch';
 import {getDeviceCurrencyCode} from '../../../platform/locale';
 import {gs} from '../../../ui/globalStyles';
 
@@ -27,14 +27,27 @@ export const CurrencyPickerSheet: React.FC<SheetProps<'currency-picker-sheet'>> 
   const [selectedCurrency, setSelectedCurrency] = useState<Currency | null>(initialCurrency || null);
 
   // O6: as in onboarding, the device's currency first, then A–Z by name.
-  const ordered = useMemo(() => orderCurrencies(currencies, getDeviceCurrencyCode()), []);
+  // A form names its own first ones: the user's currency and those they have paid in.
+  const first = props.payload?.first;
+  const ordered = useMemo(
+    () => currenciesFirst(orderCurrencies(currencies, getDeviceCurrencyCode()), first ?? []),
+    [first],
+  );
   const filteredCurrencies = useMemo(() => filterCurrencies(ordered, searchText), [ordered, searchText]);
 
-  const handleCurrencySelect = useCallback((currency: Currency) => {
-    setSelectedCurrency(currency);
-    // Same as onboarding (S6, v2.7.1): picking ends the search and reveals Update.
-    Keyboard.dismiss();
-  }, []);
+  const closeOnPick = props.payload?.closeOnPick === true;
+  const handleCurrencySelect = useCallback(
+    (currency: Currency) => {
+      setSelectedCurrency(currency);
+      // Same as onboarding (S6, v2.7.1): picking ends the search and reveals Update.
+      Keyboard.dismiss();
+      if (closeOnPick) {
+        props.payload?.onSelect?.(currency);
+        void SheetManager.hide(props.sheetId);
+      }
+    },
+    [closeOnPick, props],
+  );
 
   const handleConfirm = useCallback(() => {
     if (selectedCurrency) {
@@ -51,7 +64,7 @@ export const CurrencyPickerSheet: React.FC<SheetProps<'currency-picker-sheet'>> 
     <CustomBottomSheet
       sheetId={props.sheetId}
       header={{
-        title: t('sheets.selectCurrency'),
+        title: props.payload?.title ?? t('sheets.selectCurrency'),
         showCloseButton: true,
         onClosePress: () => {
           void SheetManager.hide(props.sheetId);
@@ -83,12 +96,14 @@ export const CurrencyPickerSheet: React.FC<SheetProps<'currency-picker-sheet'>> 
           style={[gs.my10, {height: screenHeight * 0.42}]}
         />
 
-        <PrimaryButton
-          onPress={handleConfirm}
-          colors={colors}
-          buttonTitle={t('common.save')}
-          disabled={!selectedCurrency}
-        />
+        {closeOnPick ? null : (
+          <PrimaryButton
+            onPress={handleConfirm}
+            colors={colors}
+            buttonTitle={t('common.save')}
+            disabled={!selectedCurrency}
+          />
+        )}
       </View>
     </CustomBottomSheet>
   );

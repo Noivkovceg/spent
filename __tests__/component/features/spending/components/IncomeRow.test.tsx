@@ -74,3 +74,25 @@ it('offers Edit and Delete on a swipe like a spent row', async () => {
   await fireEvent.press(screen.getByText('November pay'));
   expect(onOpen).toHaveBeenCalledTimes(2);
 });
+
+it('says what came in under what it came to, when it was another currency', async () => {
+  const row = (income: IncomeListItemRow, colors: Awaited<ReturnType<typeof themeColors>>) => (
+    <IncomeRow
+      income={income}
+      colors={colors}
+      onOpen={jest.fn()}
+      onDelete={jest.fn()}
+      openSwipeableRef={{current: null}}
+      edgeToEdge={false}
+      dayLabel="3 Nov"
+      showRepeat={false}
+      t={t}
+      formatAmount={String}
+    />
+  );
+  const colors = await themeColors();
+  const {rerender} = await renderWithTheme(row(pay, colors));
+  expect(screen.queryByText('$100')).toBeNull();
+  await rerender(row({...pay, paidIn: {currency: 'USD', amount: 100, rate: 500}}, colors));
+  expect(screen.getByText('$100')).toBeTruthy();
+});

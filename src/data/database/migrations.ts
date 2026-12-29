@@ -19,6 +19,7 @@ import {
 import {V5_BACKFILL_SQL} from './v5Backfill';
 import {EXPENSES_TIME_ENTRY_COLUMN, V7_TABLES} from './v7Tables';
 import {TASK_PLAN_COLUMNS, V8_TABLES} from './v8Tables';
+import {PAID_IN_COLUMNS} from './v9Tables';
 
 /**
  * v6 data step (audit 2026-11-29 H1, owner answer 2): every debt row from
@@ -36,6 +37,12 @@ const V6_DEBT_ACCOUNT_SQL =
 
 export const migrations = schemaMigrations({
   migrations: [
+    {
+      // Spent: a payment or money in made in another currency. Additive: no existing row changes (an
+      // entry from before was in the user's own).
+      toVersion: 9,
+      steps: ['expenses', 'incomes'].map(table => addColumns({table, columns: [...PAID_IN_COLUMNS]})),
+    },
     {
       // Spent, stages 2 to 4: time blocks, habits, goals and monthly reviews, and what a task needs to
       // be planned. Additive: no existing row changes (a task from before has no time and no repeat).

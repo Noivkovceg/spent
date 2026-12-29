@@ -50,6 +50,9 @@ export interface EntryFields {
   text: string;
   /** An ISO datetime; Money in keeps only its day. */
   date: string;
+  /** The currency the amount is in and its rate; '' for the user's own (ui/hooks/usePaidIn). */
+  currency: string;
+  rate: string;
 }
 
 /**

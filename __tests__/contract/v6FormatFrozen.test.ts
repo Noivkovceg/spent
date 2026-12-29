@@ -248,7 +248,15 @@ const V8_ADDS = [
   'data.monthReviews[].finishedAt: number?',
   ...stamps('data.monthReviews[]'),
 ];
-const ADDED = [...V7_ADDS, ...V8_ADDS];
+/** All that format 9 adds to 8: what an entry was made in, when it was not the user's own currency. */
+const paidIn = (at: string): string[] => [
+  `${at}.paidIn: object?`,
+  `${at}.paidIn.currency: string`,
+  `${at}.paidIn.amount: number`,
+  `${at}.paidIn.rate: number`,
+];
+const V9_ADDS = [...paidIn('data.expenses[]'), ...paidIn('data.incomes[]')];
+const ADDED = [...V7_ADDS, ...V8_ADDS, ...V9_ADDS];
 
 /** The lists no v6 file has. */
 const LATER_LISTS = {
@@ -292,18 +300,19 @@ describe('the v6 envelope’s fields are closed', () => {
     expect(FROZEN_FIELDS).toEqual(readJson('fields.json'));
   });
 
-  it('today’s reader knows every one of those fields, each of the same type, and besides them only what v7 and v8 add', () => {
+  it('today’s reader knows every one of those fields, each of the same type, and besides them only what v7 to v9 add', () => {
     expect(TODAY_FIELDS.filter(line => !ADDED.includes(line))).toEqual(readJson('fields.json'));
     expect(sorted(TODAY_FIELDS.filter(line => !FROZEN_FIELDS.includes(line)))).toEqual(sorted(ADDED));
   });
 
-  it('today’s app writes version 8 and accepts 6 to 8, and nothing higher', () => {
-    expect(CURRENT_EXPORT_VERSION).toBe(8);
+  it('today’s app writes version 9 and accepts 6 to 9, and nothing higher', () => {
+    expect(CURRENT_EXPORT_VERSION).toBe(9);
     expect(VERSION_300).toBe(6);
     expect(isEnvelopeTooNew(6)).toBe(false);
     expect(isEnvelopeTooNew(7)).toBe(false);
     expect(isEnvelopeTooNew(8)).toBe(false);
-    expect(isEnvelopeTooNew(9)).toBe(true);
+    expect(isEnvelopeTooNew(9)).toBe(false);
+    expect(isEnvelopeTooNew(10)).toBe(true);
   });
 
   it('the values the frozen reader pins are today’s: a bound changed in src/domain is a format change too', () => {
@@ -370,7 +379,7 @@ describe('a file carrying every v6 field (frozen/v3.0.0/full-v6-file.json)', () 
     // Cast: a parsed backup file is a plain object.
     const marked = (version: number) => ({...(file as Record<string, unknown>), version});
     expect(restoreOn300(marked(7))).toBe('existingUser.newerVersion');
-    const today = validateExportEnvelope(marked(9));
+    const today = validateExportEnvelope(marked(CURRENT_EXPORT_VERSION + 1));
     expect(today.success).toBe(true);
     expect(isValidExportKey(today.data?.key)).toBe(true);
     expect(isEnvelopeTooNew(today.data?.version)).toBe(true);
@@ -533,7 +542,7 @@ describe('a file today’s export writes from a database that uses every v6 fiel
     expect(EVERY_PATH.filter(at => !pathsIn(file).includes(at))).toEqual([]);
   });
 
-  it('holds besides them only what v7 and v8 add: here, empty lists', () => {
+  it('holds besides them only what v7 to v9 add: here, empty lists', () => {
     expect(sorted(pathsIn(file)).filter(at => !EVERY_PATH.includes(at))).toEqual(
       sorted(Object.keys(LATER_LISTS).map(list => `data.${list}`)),
     );
