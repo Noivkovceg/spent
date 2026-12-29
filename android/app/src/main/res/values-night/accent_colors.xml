@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- As values/accent_colors.xml, dark: the icon on the accent's deep card, the mark in its bright tone. -->
+<resources>
+    <color name="accent_green">#58C98C</color>
+    <color name="accent_teal">#0EC7CF</color>
+    <color name="accent_blue">#7AB1FF</color>
+    <color name="accent_indigo">#9BA7FE</color>
+    <color name="accent_violet">#BE98FE</color>
+    <color name="accent_pink">#FF7CBB</color>
+    <color name="accent_copper">#F89159</color>
+    <color name="accent_graphite">#A7B3AC</color>
+    <color name="icon_green">#13452F</color>
+    <color name="icon_teal">#044346</color>
+    <color name="icon_blue">#1C3B65</color>
+    <color name="icon_indigo">#303566</color>
+    <color name="icon_violet">#422F5F</color>
+    <color name="icon_pink">#5B253F</color>
+    <color name="icon_copper">#572E18</color>
+    <color name="icon_graphite">#373C39</color>
+</resources>

@@ -35,7 +35,7 @@ describe('zero:// links from outside the app', () => {
   it('opens every link scheme the app routes, on the main activity, from any app or browser', () => {
     const schemes = deepLinking.prefixes.map(prefix => prefix.replace('://', ''));
     expect(schemes).toEqual(['zero']);
-    const view = filtersOf(activityOf('.MainActivity')).filter(f => f.includes('android.intent.action.VIEW'));
+    const view = filtersOf(activityOf('.AppActivity')).filter(f => f.includes('android.intent.action.VIEW'));
     for (const scheme of schemes) {
       const filter = view.find(f => f.includes(`android:scheme="${scheme}"`));
       expect(filter).toBeDefined();
@@ -51,7 +51,7 @@ describe('zero:// links from outside the app', () => {
 });
 
 describe('a system font-size or display-size change', () => {
-  it.each(['.MainActivity', '.quickadd.QuickAddActivity'])(
+  it.each(['.AppActivity', '.quickadd.QuickAddActivity'])(
     'leaves %s running, so the screen and what was typed stay',
     name => {
       const changes = /android:configChanges="([^"]*)"/.exec(activityOf(name))?.[1]?.split('|') ?? [];

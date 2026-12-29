@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The accent colours a user can pick, for the app's mark outside the app (AppIcon.kt): `accent_` is the
+     mark's own colour, `icon_` what stands behind it on the home screen. src/ui/accents.ts holds them;
+     __tests__/contract/appIcon.test.ts keeps the two the same. -->
+<resources>
+    <color name="accent_green">#1F7A4D</color>
+    <color name="accent_teal">#007479</color>
+    <color name="accent_blue">#2D67B5</color>
+    <color name="accent_indigo">#555CB8</color>
+    <color name="accent_violet">#7551AA</color>
+    <color name="accent_pink">#A23E70</color>
+    <color name="accent_copper">#9C5024</color>
+    <color name="accent_graphite">#616A65</color>
+    <color name="icon_green">#1F7A4D</color>
+    <color name="icon_teal">#007479</color>
+    <color name="icon_blue">#2D67B5</color>
+    <color name="icon_indigo">#555CB8</color>
+    <color name="icon_violet">#7551AA</color>
+    <color name="icon_pink">#A23E70</color>
+    <color name="icon_copper">#9C5024</color>
+    <color name="icon_graphite">#616A65</color>
+</resources>

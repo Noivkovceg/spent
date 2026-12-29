@@ -12,7 +12,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
-import com.anotherwhy.zero.MainActivity
+import com.anotherwhy.zero.AppActivity
 import com.anotherwhy.zero.R
 import com.anotherwhy.zero.habits.HabitFixtures.all
 import com.anotherwhy.zero.habits.HabitFixtures.habit
@@ -127,7 +127,7 @@ class HabitWidgetProviderTest {
     cells(view).single().performClick()
     val opened = shadowOf(app).nextStartedActivity
     assertEquals(Uri.parse("zero://habit?habitId=b%201"), opened.data)
-    assertEquals(MainActivity::class.java.name, opened.component?.className)
+    assertEquals(AppActivity::class.java.name, opened.component?.className)
   }
 
   // The presses

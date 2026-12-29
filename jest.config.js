@@ -1,3 +1,12 @@
+// The release and build scripts are shell scripts for macOS and Linux, and their tests put stub tools
+// (`#!/bin/sh`) ahead of the real ones: Windows cannot run either. CI runs them on every push.
+const posixOnly =
+  process.platform === 'win32'
+    ? [
+        '/__tests__/scripts/(archiveSymbols|buildVariant|checkNativeNotices|checkToolchain|countScreenWords|release|shortcuts)\\.test\\.ts$',
+      ].map(pattern => pattern.replaceAll('/', '[\\\\/]'))
+    : [];
+
 module.exports = {
   // Moved out of the react-native package in RN 0.85.
   preset: '@react-native/jest-preset',
@@ -12,6 +21,8 @@ module.exports = {
   // beside them are never collected as suites.
   roots: ['<rootDir>/__tests__'],
   testMatch: ['<rootDir>/__tests__/**/*.test.[jt]s?(x)'],
+  // With every core busy a first render has taken more than jest's 5 seconds; a test that hangs still ends.
+  testTimeout: 30_000,
   // M21 (v2.7.1): coverage is measured over ALL of src, so a file no test
   // touches counts as 0% instead of being left out (the old 26% was of
   // imported files only). `bun run test:coverage`.
@@ -46,7 +57,7 @@ module.exports = {
     './src/navigation/': {lines: 74, statements: 77, branches: 62, functions: 69},
   },
   // __tests__/sqlite/ needs bun's built-in SQLite (bun run test:sqlite); jest skips it.
-  testPathIgnorePatterns: ['/node_modules/', '<rootDir>/__tests__/sqlite/'],
+  testPathIgnorePatterns: ['/node_modules/', '<rootDir>/__tests__/sqlite/', ...posixOnly],
   moduleNameMapper: {
     // lucide 1.x resolves to an .mjs bundle under the RN preset's conditions,
     // which jest cannot parse. Point tests at its CommonJS build instead.

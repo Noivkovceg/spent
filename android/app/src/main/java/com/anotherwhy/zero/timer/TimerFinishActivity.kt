@@ -4,7 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import com.anotherwhy.zero.MainActivity
+import com.anotherwhy.zero.AppActivity
 
 /**
  * Stops a timer from the widget or its notification, at the moment of the press, and opens the app on
@@ -20,7 +20,7 @@ class TimerFinishActivity : Activity() {
     val asking = if (intent.getBooleanExtra(EXTRA_NAMED, false)) "" else "finish=1&"
     startActivity(
         Intent(Intent.ACTION_VIEW, Uri.parse("zero://time?${asking}entryId=${Uri.encode(entry)}"))
-            .setClass(this, MainActivity::class.java)
+            .setClass(this, AppActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     finish()
   }

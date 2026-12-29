@@ -12,7 +12,7 @@ import android.os.SystemClock
 import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
-import com.anotherwhy.zero.MainActivity
+import com.anotherwhy.zero.AppActivity
 import com.anotherwhy.zero.R
 import kotlin.math.max
 
@@ -119,7 +119,7 @@ internal object TimerRenderer {
       PendingIntent.getActivity(
           context,
           REQUEST_OPEN,
-          Intent(context, MainActivity::class.java)
+          Intent(context, AppActivity::class.java)
               .setAction(Intent.ACTION_MAIN)
               .addCategory(Intent.CATEGORY_LAUNCHER)
               .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),

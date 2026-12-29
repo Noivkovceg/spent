@@ -23,6 +23,6 @@ class WidgetBridgeModule(context: ReactApplicationContext) : NativeWidgetBridgeS
     if (WidgetStore.write(app, json)) ZeroWidgetProvider.updateAll(app)
     val snapshot = WidgetStore.read(app) ?: return
     if (snapshot.ready) WidgetPreview.publish(app, snapshot)
-    LauncherShortcuts.publish(app, if (snapshot.ready) snapshot.quick else emptyList(), snapshot.last.takeIf { snapshot.ready })
+    LauncherShortcuts.refresh(app)
   }
 }

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Before Android 8 an icon is a fixed picture (mipmap-*dpi/ic_launcher.png) and stays green under every accent. -->
+<resources>
+    <item name="ic_launcher_teal" type="mipmap">@mipmap/ic_launcher</item>
+    <item name="ic_launcher_blue" type="mipmap">@mipmap/ic_launcher</item>
+    <item name="ic_launcher_indigo" type="mipmap">@mipmap/ic_launcher</item>
+    <item name="ic_launcher_violet" type="mipmap">@mipmap/ic_launcher</item>
+    <item name="ic_launcher_pink" type="mipmap">@mipmap/ic_launcher</item>
+    <item name="ic_launcher_copper" type="mipmap">@mipmap/ic_launcher</item>
+    <item name="ic_launcher_graphite" type="mipmap">@mipmap/ic_launcher</item>
+</resources>

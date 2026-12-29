@@ -10,7 +10,8 @@ import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import com.anotherwhy.zero.MainActivity
+import com.anotherwhy.zero.AppActivity
+import com.anotherwhy.zero.AppIcon
 import com.anotherwhy.zero.R
 import com.anotherwhy.zero.habits.HabitStore
 import com.anotherwhy.zero.habits.HabitWidgetProvider
@@ -242,7 +243,7 @@ object Reminders {
       )
     }
     val open =
-        (reminder.link?.let { Intent(Intent.ACTION_VIEW, Uri.parse(it)).setClass(context, MainActivity::class.java) }
+        (reminder.link?.let { Intent(Intent.ACTION_VIEW, Uri.parse(it)).setClass(context, AppActivity::class.java) }
             ?: context.packageManager.getLaunchIntentForPackage(context.packageName))?.let {
           PendingIntent.getActivity(
               context,
@@ -254,6 +255,7 @@ object Reminders {
     val notification =
         NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_widget_logo)
+            .setColor(AppIcon.color(context))
             .setContentTitle(reminder.title)
             .setContentText(reminder.body)
             .setContentIntent(open)

@@ -2,7 +2,7 @@ package com.anotherwhy.zero.timer
 
 import android.content.Context
 import android.content.Intent
-import com.anotherwhy.zero.MainActivity
+import com.anotherwhy.zero.AppActivity
 import com.anotherwhy.zero.timer.TimerFixtures.MINUTE
 import com.anotherwhy.zero.timer.TimerFixtures.all
 import com.anotherwhy.zero.timer.TimerFixtures.running
@@ -43,7 +43,7 @@ class TimerFinishActivityTest {
     assertEquals(listOf("stop"), types())
     assertNull(TimerStore.state(context)?.running)
     assertEquals("zero://time?finish=1&entryId=e1", opened.dataString)
-    assertEquals(MainActivity::class.java.name, opened.component?.className)
+    assertEquals(AppActivity::class.java.name, opened.component?.className)
     assertEquals(context.packageName, opened.component?.packageName)
   }
 

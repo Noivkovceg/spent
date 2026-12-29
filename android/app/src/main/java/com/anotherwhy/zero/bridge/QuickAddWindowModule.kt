@@ -2,7 +2,7 @@ package com.anotherwhy.zero.bridge
 
 import android.content.Intent
 import android.net.Uri
-import com.anotherwhy.zero.MainActivity
+import com.anotherwhy.zero.AppActivity
 import com.anotherwhy.zero.quickadd.QuickAddActivity
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.UiThreadUtil
@@ -29,7 +29,7 @@ class QuickAddWindowModule(context: ReactApplicationContext) : NativeQuickAddWin
       val activity = reactApplicationContext.currentActivity
       val app = reactApplicationContext.applicationContext
       val intent =
-          Intent(Intent.ACTION_VIEW, Uri.parse(url), app, MainActivity::class.java)
+          Intent(Intent.ACTION_VIEW, Uri.parse(url), app, AppActivity::class.java)
               .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
       (activity ?: app).startActivity(intent)
       if (activity is QuickAddActivity) activity.finish()

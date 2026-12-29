@@ -11,7 +11,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 
 /**
- * A-400 (R6, a side effect of F06): with fontScale in MainActivity's
+ * A-400 (R6, a side effect of F06): with fontScale in AppActivity's
  * configChanges the activity is not recreated on a font-size change, and
  * React Native's DeviceInfo module re-reads the font scale only on a host
  * resume. Without FontScaleSync, Dimensions.fontScale (and every layout

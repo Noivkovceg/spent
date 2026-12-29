@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Spent's placeholder mark (a disc with a clock hand), in the widget's palette so it follows the
-     wallpaper on Android 12+. -->
+<!-- Spent's mark, a disc with a clock's hands cut out of it: on the money widget in the accent colour
+     (WidgetRenderer), and as a reminder's small icon, of which Android keeps the shape alone. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp"
     android:viewportWidth="24" android:viewportHeight="24">
-    <path android:pathData="M12,12m-11,0a11,11 0,1 1,22 0a11,11 0,1 1,-22 0"
+    <path android:fillType="evenOdd"
+        android:pathData="M12,12m-11,0a11,11 0,1 1,22 0a11,11 0,1 1,-22 0M10.9,5.8L13.1,5.8L13.1,11.36L16.05,13.05L14.95,14.96L10.9,12.64Z"
         android:fillColor="@color/widget_primary" />
-    <path android:pathData="M12,6.5L12,12L15.5,14"
-        android:strokeColor="@color/widget_on_primary" android:strokeWidth="2.2"
-        android:fillColor="#00000000" />
 </vector>

@@ -14,13 +14,15 @@ An offline Android app that shows where your money and your time went, and helps
 - **Stats:** money, time, screen time and trends, by week and month
 - **Monthly review:** what changed since the month before and what it had to do with, one or two goals for the next, and a "what if": the bus instead of the taxi, in money and in time
 - **Yours:** no account and no internet permission. Export and import everything, including a backup made by zero 3.0.0. If you like, Spent opens only with your phone's own lock
-- Light and dark, with eight accent colours
+- Light and dark, with eight accent colours. The app's icon on the home screen takes the colour too (Android 8 and later)
 
 Screen time comes from Android's own record of which app was open, and only once you allow it on the phone's "Usage access" page. It says which app and for how long, never what you did in it, and it stays on the phone.
 
 ## Test builds
 
-Every push builds a test APK: open the **Actions** tab, choose the latest **Build** run, and download `spent-test-apk`. Test builds are signed with a public debug key and are not releases.
+The newest one is on the [Releases](https://github.com/Noivkovceg/spent/releases) page: download the APK and open it on the phone (Android 7 or later, 64-bit).
+
+Every push also builds one: open the **Actions** tab, choose the latest **Build** run, and download `spent-test-apk`. All of them are test builds, signed with a public debug key: export your data now and then.
 
 ## Credits and licence
 

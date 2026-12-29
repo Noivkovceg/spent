@@ -12,7 +12,8 @@ import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
 import androidx.annotation.RequiresApi
-import com.anotherwhy.zero.MainActivity
+import com.anotherwhy.zero.AppActivity
+import com.anotherwhy.zero.AppIcon
 import com.anotherwhy.zero.R
 import com.anotherwhy.zero.quickadd.QuickAdd
 import java.util.Calendar
@@ -178,6 +179,7 @@ internal object WidgetRenderer {
 
   fun setup(context: Context): RemoteViews =
       RemoteViews(context.packageName, R.layout.zero_widget_setup).apply {
+        colorLogo(context)
         setOnClickPendingIntent(android.R.id.background, launch(context))
       }
 
@@ -200,6 +202,15 @@ internal object WidgetRenderer {
         .maxByOrNull { it.minWidth * it.minHeight } ?: Layout.TINY
   }
 
+  /** The mark in the accent colour picked in the app; the rest of the card is in the wallpaper's (Android 12+). */
+  private fun RemoteViews.colorLogo(context: Context) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+      setColor(R.id.widget_logo, "setColorFilter", AppIcon.chosen(context).color)
+    } else {
+      setInt(R.id.widget_logo, "setColorFilter", AppIcon.color(context))
+    }
+  }
+
   private fun bind(
       context: Context,
       layout: Layout,
@@ -208,6 +219,7 @@ internal object WidgetRenderer {
       widthDp: Float = 0f,
   ): RemoteViews =
       RemoteViews(context.packageName, layout.id).apply {
+        colorLogo(context)
         setTextViewText(R.id.month_label, s.monthLabel)
         setTextViewText(R.id.spent_month, s.spentMonth)
         // The figures are spoken only through this (their text views are importantForAccessibility
@@ -314,7 +326,7 @@ internal object WidgetRenderer {
           REQUEST_HOME,
           Intent(Intent.ACTION_MAIN)
               .addCategory(Intent.CATEGORY_LAUNCHER)
-              .setClass(context, MainActivity::class.java)
+              .setClass(context, AppActivity::class.java)
               .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED),
           PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
       )

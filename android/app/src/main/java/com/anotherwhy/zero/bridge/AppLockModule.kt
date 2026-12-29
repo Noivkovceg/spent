@@ -10,7 +10,7 @@ import android.os.Build
 import android.os.CancellationSignal
 import androidx.annotation.RequiresApi
 import com.anotherwhy.zero.AppWindow
-import com.anotherwhy.zero.MainActivity
+import com.anotherwhy.zero.AppActivity
 import com.facebook.react.bridge.ActivityEventListener
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
@@ -55,7 +55,7 @@ class AppLockModule(context: ReactApplicationContext) : NativeAppLockSpec(contex
       answer(DISMISSED) // one question at a time: the newest
       asking = promise
       // Only over the app's own window, never over the quick-add sheet.
-      val activity = reactApplicationContext.currentActivity as? MainActivity
+      val activity = reactApplicationContext.currentActivity as? AppActivity
       val keyguard = activity?.getSystemService(KeyguardManager::class.java)
       if (activity == null || keyguard == null) {
         answer(DISMISSED)

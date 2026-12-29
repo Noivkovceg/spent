@@ -32,6 +32,7 @@ import {startWidgetPublisher} from './src/features/widgets/publish';
 import {startHabitTicks} from './src/features/habits/habitTicks';
 import {startHabitWidget} from './src/features/widgets/habitPublish';
 import {startTimerWidget} from './src/features/widgets/timerPublish';
+import {startIconAccent} from './src/ui/iconAccent';
 import {startEntitlementSync} from './src/pro/entitlementSync';
 import {startRecurringProducers} from './src/pro/producers';
 import {startAutoBackup} from './src/pro/autoBackup';
@@ -233,6 +234,8 @@ const App = () => {
   // The habits: ticked by the timers, and on the home screen.
   useEffect(() => (initState === 'ready' ? startHabitTicks() : undefined), [initState]);
   useEffect(() => (initState === 'ready' ? startHabitWidget() : undefined), [initState]);
+  // The app's icon on the home screen wears the accent colour.
+  useEffect(startIconAccent, []);
   // Who is paying follows the store from the same moment (3.0): at start, on every return to
   // the foreground, and when the store reports a change. Without a store it changes nothing.
   // Recurring entries and reminders (3.0) follow it too: registered before the first sync tells them.

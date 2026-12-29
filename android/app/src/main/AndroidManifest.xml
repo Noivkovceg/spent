@@ -70,16 +70,12 @@
       android:theme="@style/AppTheme"
       android:supportsRtl="false">
       <activity
-        android:name=".MainActivity"
+        android:name=".AppActivity"
         android:label="@string/app_name"
         android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode|fontScale|density"
         android:launchMode="singleTask"
         android:windowSoftInputMode="adjustResize"
         android:exported="true">
-        <intent-filter>
-            <action android:name="android.intent.action.MAIN" />
-            <category android:name="android.intent.category.LAUNCHER" />
-        </intent-filter>
         <!-- zero:// links from outside the app (owner ruling A9): the same forms iOS opens
              (src/navigation/linking.ts). A link only fills in a form; nothing is saved without a tap. -->
         <intent-filter>
@@ -88,11 +84,131 @@
             <category android:name="android.intent.category.BROWSABLE" />
             <data android:scheme="zero" />
         </intent-filter>
-        <!-- Long-press the icon: Add expense, Money in (+ the top categories, set at run time). -->
+      </activity>
+
+      <!-- The app on the home screen, once for each accent colour: one is on at a time (AppIcon). Green, the
+           default, has the name the activity itself had, so an icon placed before 29 December 2026 stays put.
+           A long press on it: Add expense, Money in (+ the top categories, set at run time). -->
+      <activity-alias
+        android:name=".MainActivity"
+        android:targetActivity=".AppActivity"
+        android:enabled="true"
+        android:exported="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name">
+        <intent-filter>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent-filter>
         <meta-data
             android:name="android.app.shortcuts"
             android:resource="@xml/shortcuts" />
-      </activity>
+      </activity-alias>
+      <activity-alias
+        android:name=".icon.Teal"
+        android:targetActivity=".AppActivity"
+        android:enabled="false"
+        android:exported="true"
+        android:icon="@mipmap/ic_launcher_teal"
+        android:label="@string/app_name">
+        <intent-filter>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent-filter>
+        <meta-data
+            android:name="android.app.shortcuts"
+            android:resource="@xml/shortcuts" />
+      </activity-alias>
+      <activity-alias
+        android:name=".icon.Blue"
+        android:targetActivity=".AppActivity"
+        android:enabled="false"
+        android:exported="true"
+        android:icon="@mipmap/ic_launcher_blue"
+        android:label="@string/app_name">
+        <intent-filter>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent-filter>
+        <meta-data
+            android:name="android.app.shortcuts"
+            android:resource="@xml/shortcuts" />
+      </activity-alias>
+      <activity-alias
+        android:name=".icon.Indigo"
+        android:targetActivity=".AppActivity"
+        android:enabled="false"
+        android:exported="true"
+        android:icon="@mipmap/ic_launcher_indigo"
+        android:label="@string/app_name">
+        <intent-filter>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent-filter>
+        <meta-data
+            android:name="android.app.shortcuts"
+            android:resource="@xml/shortcuts" />
+      </activity-alias>
+      <activity-alias
+        android:name=".icon.Violet"
+        android:targetActivity=".AppActivity"
+        android:enabled="false"
+        android:exported="true"
+        android:icon="@mipmap/ic_launcher_violet"
+        android:label="@string/app_name">
+        <intent-filter>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent-filter>
+        <meta-data
+            android:name="android.app.shortcuts"
+            android:resource="@xml/shortcuts" />
+      </activity-alias>
+      <activity-alias
+        android:name=".icon.Pink"
+        android:targetActivity=".AppActivity"
+        android:enabled="false"
+        android:exported="true"
+        android:icon="@mipmap/ic_launcher_pink"
+        android:label="@string/app_name">
+        <intent-filter>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent-filter>
+        <meta-data
+            android:name="android.app.shortcuts"
+            android:resource="@xml/shortcuts" />
+      </activity-alias>
+      <activity-alias
+        android:name=".icon.Copper"
+        android:targetActivity=".AppActivity"
+        android:enabled="false"
+        android:exported="true"
+        android:icon="@mipmap/ic_launcher_copper"
+        android:label="@string/app_name">
+        <intent-filter>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent-filter>
+        <meta-data
+            android:name="android.app.shortcuts"
+            android:resource="@xml/shortcuts" />
+      </activity-alias>
+      <activity-alias
+        android:name=".icon.Graphite"
+        android:targetActivity=".AppActivity"
+        android:enabled="false"
+        android:exported="true"
+        android:icon="@mipmap/ic_launcher_graphite"
+        android:label="@string/app_name">
+        <intent-filter>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent-filter>
+        <meta-data
+            android:name="android.app.shortcuts"
+            android:resource="@xml/shortcuts" />
+      </activity-alias>
 
       <!-- Quick add (2.8): a sheet over the home screen, in its own task and
            out of Recents, so saving never leaves the user inside the app.

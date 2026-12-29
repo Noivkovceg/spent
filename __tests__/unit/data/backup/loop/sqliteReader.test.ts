@@ -66,3 +66,20 @@ it('refuses pages that lead out of the file, round in a circle, or to something 
 it('refuses a file that ends too early', () => {
   expect(refusal(FILE.subarray(0, FILE.length - 3 * PAGE))).toMatch(/^damaged/);
 });
+
+it('letters that are cut off read as the replacement character, and the rest still stands', () => {
+  const letter = FILE.indexOf('ё', 0, 'utf8');
+  const [first] = openSqlite(withBytes({[letter + 1]: 0x41}))('Habits') ?? [];
+  expect(first?.['name']).toBe('Read \uFFFDAлка');
+});
+
+it('reads or refuses a file with any one byte wrong, and never fails in another way', () => {
+  const answers = new Set<string>();
+  for (let offset = 0; offset < FILE.length; offset += 7) {
+    for (const value of [0x00, 0x7f, 0xff]) {
+      answers.add(refusal(withBytes({[offset]: value}))?.replace(/\d+/g, 'n') ?? 'read');
+    }
+  }
+  expect([...answers].filter(answer => !/^(read$|damaged|notSqlite)/.test(answer))).toEqual([]);
+  expect([...answers]).toEqual(expect.arrayContaining(['read', 'damaged: SQLite file: read past the end']));
+});

@@ -28,7 +28,7 @@ class MainApplication : Application(), ReactApplication {
   override fun onCreate() {
     super.onCreate()
     loadReactNative(this)
-    // zero runs two activities on its one React host (MainActivity and the
+    // zero runs two activities on its one React host (AppActivity and the
     // quick-add sheet), and React Native's check that the activity pausing is
     // the one it tracks as current throws, crashing a release build: seen
     // twice in testing (Moto and emulator, 2026-11-08/09), never reproduced

@@ -23,7 +23,7 @@ class QuickAddActivity : ReactActivity() {
   override fun getMainComponentName(): String = "zeroQuickAdd"
 
   override fun onCreate(savedInstanceState: Bundle?) {
-    // As MainActivity: no fragment restoration after a process death.
+    // As AppActivity: no fragment restoration after a process death.
     super.onCreate(null)
     AppWindow.applySecure(this)
     // In: a fade, not the platform's slide or zoom (the card's own motion is

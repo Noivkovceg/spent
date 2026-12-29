@@ -9,7 +9,11 @@ import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
 import com.facebook.react.defaults.DefaultReactActivityDelegate
 
-class MainActivity : ReactActivity() {
+/**
+ * The app's one window. On the home screen it goes by another name for each accent colour (AppIcon), and
+ * the green one is `MainActivity`, which this class was called before: an icon placed then still opens it.
+ */
+class AppActivity : ReactActivity() {
 
   override fun getMainComponentName(): String = "zero"
 
@@ -20,6 +24,7 @@ class MainActivity : ReactActivity() {
     super.onCreate(null)
     applySystemBarAppearance(resources.configuration)
     AppWindow.applySecure(this)
+    AppIcon.showInRecents(this)
   }
 
   /** The app lock asks again after a while out of sight (AppWindow). */
@@ -31,6 +36,8 @@ class MainActivity : ReactActivity() {
   override fun onStop() {
     super.onStop()
     AppWindow.onHidden()
+    AppIcon.wear(this)
+    AppIcon.showInRecents(this)
   }
 
   /**

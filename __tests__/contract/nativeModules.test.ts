@@ -62,6 +62,11 @@ const SPECS: Record<string, {android: string | string[] | null; ios: string | nu
     android: 'android/app/src/main/java/com/anotherwhy/zero/bridge/AppLockModule.kt',
     ios: null,
   },
+  // Spent: the app's icon in the accent colour. Android only, like the app.
+  NativeAppIcon: {
+    android: 'android/app/src/main/java/com/anotherwhy/zero/bridge/AppIconModule.kt',
+    ios: null,
+  },
   // Spent: which app was in front, from Android's own log. Android only, like the app.
   NativeScreenTime: {
     android: 'android/app/src/main/java/com/anotherwhy/zero/bridge/ScreenTimeModule.kt',

@@ -6,6 +6,7 @@ import android.content.pm.ShortcutManager
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.util.Log
+import com.anotherwhy.zero.AppIcon
 import com.anotherwhy.zero.R
 import com.anotherwhy.zero.widget.WidgetRenderer
 import com.anotherwhy.zero.widget.WidgetSnapshot
@@ -24,10 +25,17 @@ internal object LauncherShortcuts {
   /** Two static + two dynamic stays within what every launcher shows (four). */
   private const val DYNAMIC_SHORTCUTS = 2
 
-  fun publish(context: Context, quick: List<WidgetSnapshot.QuickCategory>, last: WidgetSnapshot.Again?) {
+  /** From what the app last told the widgets. */
+  fun refresh(context: Context) {
+    val snapshot = WidgetStore.read(context) ?: return
+    publish(context, if (snapshot.ready) snapshot.quick else emptyList(), snapshot.last.takeIf { snapshot.ready })
+  }
+
+  private fun publish(context: Context, quick: List<WidgetSnapshot.QuickCategory>, last: WidgetSnapshot.Again?) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) return
     val top = quick.take(if (last == null) DYNAMIC_SHORTCUTS else DYNAMIC_SHORTCUTS - 1)
-    val signature = listOf(last, top).toString()
+    // The icon too: Android drops what was given to the one that was switched off (AppIcon).
+    val signature = listOf(last, top, AppIcon.worn(context)).toString()
     if (WidgetStore.signature(context, WidgetStore.KEY_SHORTCUTS) == signature) return
     val manager = context.getSystemService(ShortcutManager::class.java) ?: return
     val repeat =

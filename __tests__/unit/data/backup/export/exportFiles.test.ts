@@ -13,7 +13,7 @@ import RNFS from 'react-native-fs';
 import * as errorLog from '../../../../../src/platform/errorLog';
 import {savedBackupAtPreference} from '../../../../../src/platform/backupPreferences';
 import type {ExportDraft} from '../../../../../src/data/backup/export/format';
-import {exportCsv, exportJson, type ExportDeps} from '../../../../../src/data/backup/export/exportFiles';
+import {exportCsv, exportJson, exportTimeCsv, type ExportDeps} from '../../../../../src/data/backup/export/exportFiles';
 import type {CsvView} from '../../../../../src/data/backup/export/csv';
 import {NO_PLAN_ROWS} from '../../../../harness/noPlanRows';
 
@@ -155,6 +155,28 @@ describe('exportCsv', () => {
     expect(log).toHaveBeenCalledTimes(1);
     expect(deps.calls).toEqual([false]);
     expect(writeFile).not.toHaveBeenCalled();
+  });
+});
+
+describe('exportTimeCsv', () => {
+  it('reports failure and writes nothing when the database read fails', async () => {
+    const deps = makeDeps(null);
+    await expect(exportTimeCsv(deps)).resolves.toBe('failed');
+    expect(deps.calls).toEqual([false]);
+    expect(writeFile).not.toHaveBeenCalled();
+  });
+
+  it('writes the time read NOW into a file of its own', async () => {
+    onAndroid();
+    const deps = makeDeps(sample);
+    await expect(exportTimeCsv(deps)).resolves.toBe('saved');
+    expect(writeFile).toHaveBeenCalledTimes(1);
+    expect(writeFile).toHaveBeenCalledWith(
+      expect.stringMatching(/^\/tmp\/downloads\/spent_time_\d{14}\.csv$/),
+      expect.any(String),
+      'utf8',
+    );
+    expect(deps.calls).toEqual([true]);
   });
 });
 

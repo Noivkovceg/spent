@@ -12,7 +12,7 @@ import android.os.Bundle
 import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
-import com.anotherwhy.zero.MainActivity
+import com.anotherwhy.zero.AppActivity
 import com.anotherwhy.zero.R
 import com.anotherwhy.zero.timer.TimerRenderer
 
@@ -163,7 +163,7 @@ internal object HabitRenderer {
           context,
           0,
           Intent(Intent.ACTION_VIEW, Uri.parse(link))
-              .setClass(context, MainActivity::class.java)
+              .setClass(context, AppActivity::class.java)
               .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
           FLAGS,
       )

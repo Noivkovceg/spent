@@ -81,6 +81,19 @@ it('never more than iOS keeps', () => {
   expect(planReminders(many, 0, text)).toHaveLength(MAX_PENDING_REMINDERS);
 });
 
+it.each([
+  ['ios', 60],
+  ['android', 200],
+] as const)('on %s at most %i may be pending', (os, most) => {
+  jest.isolateModules(() => {
+    const phone = jest.requireActual<typeof import('react-native')>('react-native').Platform;
+    const replaced = jest.replaceProperty(phone, 'OS', os);
+    const fresh = jest.requireActual<typeof import('../../../src/pro/reminders')>('../../../src/pro/reminders');
+    expect(fresh.MAX_PENDING_REMINDERS).toBe(most);
+    replaced.restore();
+  });
+});
+
 it('without the native module (jest, a build without it) scheduling does nothing and does not throw', async () => {
   await expect(scheduleReminders([])).resolves.toBeUndefined();
 });
