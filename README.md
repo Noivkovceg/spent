@@ -2,7 +2,7 @@
 
 An offline Android app that shows where your money and your time went, and helps you choose what to change next month.
 
-**Status: early work in progress.** Everything below is built and used on a phone; expect rough edges.
+Everything below is built and in use on a phone. Spent is young, so export your records now and then.
 
 ## What it does
 
@@ -31,7 +31,7 @@ Releases are signed with Spent's own key. Its SHA-256 fingerprint, for checking 
 BE:E7:28:27:2D:98:0C:76:B4:19:43:7F:EC:15:0D:5B:DD:B2:81:52:44:20:EF:1F:E8:1D:B6:1E:A4:69:27:C7
 ```
 
-Your records are only on your phone, so export them now and then. A diary with photos is exported as one `.zip`, with the photos in it.
+Your records are only on your phone. A diary with photos is exported as one `.zip`, with the photos in it.
 
 Every push also builds an APK for trying things: open the **Actions** tab, choose the latest **Build** run, and download `spent-apk`. It is signed with Android's public debug key and installs beside the released one, with records of its own.
 
