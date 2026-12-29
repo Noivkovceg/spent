@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The seven days of the week; StatsRenderer adds a spent_stats_bar for each. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/stats_bars"
+    android:layout_width="match_parent"
+    android:layout_height="78dp"
+    android:baselineAligned="false"
+    android:gravity="center_vertical"
+    android:importantForAccessibility="noHideDescendants"
+    android:orientation="horizontal" />

@@ -31,7 +31,7 @@
             style="@style/ZeroWidget.Figure"
             android:layout_height="28dp"
             android:autoSizeMaxTextSize="22sp"
-            android:autoSizeMinTextSize="12sp" />
+            android:autoSizeMinTextSize="9dp" />
     </LinearLayout>
 
     <FrameLayout

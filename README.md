@@ -20,9 +20,17 @@ Screen time comes from Android's own record of which app was open, and only once
 
 ## Download
 
-The newest Spent is on the [Releases](https://github.com/Noivkovceg/spent/releases) page: download the APK and open it on the phone (Android 7 or later, 64-bit). It has three home-screen widgets: this month's money, the timer and today's habits.
+The newest Spent is on the [Releases](https://github.com/Noivkovceg/spent/releases) page: download the APK and open it on the phone (Android 7 or later, 64-bit). It has eight home-screen widgets: this month's money, the timer, today's habits, and all three on one card; and the week's stats for money, for time, for habits, and all three together.
 
-Every push also builds one: open the **Actions** tab, choose the latest **Build** run, and download `spent-apk`. They are signed with Android's public debug key, so take Spent only from this page, and export your data now and then.
+Releases are signed with Spent's own key. Its SHA-256 fingerprint, for checking a download with `apksigner verify --print-certs`:
+
+```
+BE:E7:28:27:2D:98:0C:76:B4:19:43:7F:EC:15:0D:5B:DD:B2:81:52:44:20:EF:1F:E8:1D:B6:1E:A4:69:27:C7
+```
+
+Your records are only on your phone, so export them now and then.
+
+Every push also builds an APK for trying things: open the **Actions** tab, choose the latest **Build** run, and download `spent-apk`. It is signed with Android's public debug key and installs beside the released one, with records of its own.
 
 ## Credits and licence
 

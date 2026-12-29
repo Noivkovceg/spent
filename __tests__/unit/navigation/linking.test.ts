@@ -33,6 +33,17 @@ it('zero://money/add keeps a real month and drops anything else (any app can sen
   }
 });
 
+it('zero://stats opens a page of Stats: money, or the week a day is in, and never a day that is none', () => {
+  jest.useFakeTimers({now: new Date('2026-11-06T12:00:00')});
+  // The tab inside TabStack, which holds a state of its own.
+  const page = (path: string) => resolve(path)?.routes[0]?.state?.routes[0];
+  expect(page('stats?view=money')).toMatchObject({name: 'ReportsScreen', params: {view: 'money'}});
+  expect(page('stats?view=anything')).toMatchObject({params: {view: 'money'}});
+  expect(page('stats?week=2026-10-27')).toMatchObject({name: 'ReportsScreen', params: {week: '2026-10-27'}});
+  expect(page('stats?week=soon')).toMatchObject({params: {week: '2026-11-06'}});
+  jest.useRealTimers();
+});
+
 describe('zero://quick filled in ("Add again" from the iPhone Home Screen quick actions)', () => {
   it('carries the amount and title to the sheet', () => {
     const state = resolve('quick?kind=expense&categoryId=cat_food&amount=20&title=Chai%20%26%20bun');

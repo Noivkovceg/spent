@@ -72,6 +72,11 @@ const SPECS: Record<string, {android: string | string[] | null; ios: string | nu
     android: 'android/app/src/main/java/com/anotherwhy/zero/bridge/ScreenTimeModule.kt',
     ios: null,
   },
+  // Spent: the week's stats on the home screen. Android only, like the app.
+  NativeStatsWidget: {
+    android: 'android/app/src/main/java/com/anotherwhy/zero/bridge/StatsWidgetModule.kt',
+    ios: null,
+  },
   // Spent: the timer on the home screen. Android only, like the app.
   NativeTimerWidget: {
     android: 'android/app/src/main/java/com/anotherwhy/zero/bridge/TimerWidgetModule.kt',

@@ -1,6 +1,5 @@
 package com.anotherwhy.zero.habits
 
-import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -10,7 +9,9 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.util.Log
-import java.util.Calendar
+import com.anotherwhy.zero.all.AllWidgetProvider
+import com.anotherwhy.zero.stats.StatsWidgetProvider
+import com.anotherwhy.zero.widget.Midnight
 
 /**
  * The home-screen habits (Spent, stage 3): today's, each ticked with a tap. That works with the app
@@ -26,9 +27,7 @@ class HabitWidgetProvider : AppWidgetProvider() {
   override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) =
       render(context, manager, intArrayOf(id))
 
-  override fun onDisabled(context: Context) {
-    context.getSystemService(AlarmManager::class.java)?.cancel(midnightIntent(context))
-  }
+  override fun onDisabled(context: Context) = Midnight.disarm(context, midnightIntent(context))
 
   override fun onReceive(context: Context, intent: Intent) {
     super.onReceive(context, intent)
@@ -74,7 +73,10 @@ class HabitWidgetProvider : AppWidgetProvider() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
+    /** Redraws every placed list of habits, and the card with everything on it. */
     fun updateAll(context: Context) {
+      AllWidgetProvider.updateAll(context)
+      StatsWidgetProvider.updateAll(context)
       val manager = AppWidgetManager.getInstance(context) ?: return
       val ids = manager.getAppWidgetIds(ComponentName(context, HabitWidgetProvider::class.java))
       if (ids.isEmpty()) return
@@ -94,19 +96,8 @@ class HabitWidgetProvider : AppWidgetProvider() {
       }
     }
 
-    /** The next day's habits come just after midnight. Inexact: a sleeping phone redraws as it wakes. */
-    private fun scheduleMidnight(context: Context) {
-      val alarms = context.getSystemService(AlarmManager::class.java) ?: return
-      val next =
-          Calendar.getInstance().apply {
-            add(Calendar.DAY_OF_MONTH, 1)
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 5)
-            set(Calendar.MILLISECOND, 0)
-          }
-      alarms.set(AlarmManager.RTC, next.timeInMillis, midnightIntent(context))
-    }
+    /** The next day's habits come just after midnight. */
+    private fun scheduleMidnight(context: Context) = Midnight.arm(context, midnightIntent(context))
 
     private fun midnightIntent(context: Context): PendingIntent =
         PendingIntent.getBroadcast(

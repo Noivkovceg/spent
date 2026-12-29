@@ -10,7 +10,7 @@ export type TabParamList = {
   CalendarScreen: {day?: IsoDay} | undefined;
   /** `week`: a day of the week to open on Time; the page as it was left when there is none. */
   /** A week to open on Time, or the page about the phone. */
-  ReportsScreen: {week: IsoDay} | {view: 'phone'} | undefined;
+  ReportsScreen: {week: IsoDay} | {view: 'phone' | 'money'} | undefined;
   HabitsScreen: undefined;
   HomeScreen: undefined;
 };

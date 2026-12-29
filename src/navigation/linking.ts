@@ -1,6 +1,6 @@
 import type {LinkingOptions} from '@react-navigation/native';
 import type {HomeStackParamList} from './types';
-import {isYearMonth} from '../domain/dates';
+import {isIsoDay, isYearMonth, todayIsoDay} from '../domain/dates';
 import {proAwareGetStateFromPath} from './proLinks';
 
 /**
@@ -24,6 +24,8 @@ import {proAwareGetStateFromPath} from './proLinks';
  *                     it stopped a timer with no name). An id only: it can open an entry, never change one
  *   zero://task?taskId=…, zero://habit?habitId=…, zero://habits, zero://review?month=YYYY-MM
  *                     what a reminder is about, opened from its notification. Ids and a month only
+ *   zero://stats?view=money, zero://stats?week=YYYY-MM-DD
+ *                     a page of Stats, from the stats widgets: money, or the week that day is in on Time
  * Anything else opens the app where it was. So does a link to a Pro screen when Pro is not on:
  * the screen is not mounted then (law L8), and `proAwareGetStateFromPath` drops the link.
  */
@@ -72,7 +74,15 @@ export const deepLinking: LinkingOptions<HomeStackParamList> = {
         path: 'review',
         parse: {month: (value: string) => (isYearMonth(value) ? value : undefined)},
       },
-      TabStack: {screens: {HabitsScreen: 'habits'}},
+      TabStack: {
+        screens: {
+          HabitsScreen: 'habits',
+          ReportsScreen: {
+            path: 'stats',
+            parse: {view: () => 'money', week: (value: string) => (isIsoDay(value) ? value : todayIsoDay())},
+          },
+        },
+      },
     },
   },
 };

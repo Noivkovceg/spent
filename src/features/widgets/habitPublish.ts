@@ -13,8 +13,8 @@ import {afterInteractions} from '../../platform/afterInteractions';
 import {appendErrorLog} from '../../platform/errorLog';
 import {formatNumber} from '../../platform/numberFormat';
 import {whenSettled} from '../../platform/settled';
-import {ACCENTS} from '../../ui/accents';
 import {accentPreference} from '../../ui/accentPreference';
+import {widgetFaces} from './face';
 
 /**
  * Keeps the home-screen habits in step with the data (Spent, stage 3): one JSON snapshot after every
@@ -60,17 +60,9 @@ const computeHabitSnapshot = async (): Promise<string> => {
   const habits = user ? await getHabits(user.id) : [];
   const from = shiftIsoDay(today, -Math.max(1, ...habits.map(lookBack)));
   const entries = user && habits.length > 0 ? await getHabitEntries(user.id, from, today) : [];
-  const {light, dark} = ACCENTS[accentPreference.get()];
-  const face = (roles: typeof light | typeof dark) => ({
-    card: roles.hero,
-    raise: roles.heroRaise,
-    quiet: roles.onHeroQuiet,
-    mark: roles.heroAccent,
-  });
   return JSON.stringify({
     days: Array.from({length: DAYS}, (_, i) => dayOf(habits, entries, shiftIsoDay(today, i))),
-    light: face(light),
-    dark: face(dark),
+    ...widgetFaces(),
     words: {
       title: t('habits.title'),
       // By how many are left, so the widget needs no plural rules of its own.

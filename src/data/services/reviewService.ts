@@ -108,6 +108,20 @@ export const getWeekRows = async (userId: string, week: Period, before: Period):
   };
 };
 
+/** What the stats widgets count: money, time and habits over two weeks, this one and the one before. */
+export const getWeekStatRows = async (userId: string, both: Period) => {
+  const [payments, refunds, entries, habits] = await Promise.all([
+    getAllExpensesByMonth(userId, both),
+    getRefundRowsByMonth(userId, both),
+    getEntriesIn(userId, windowOf(both)),
+    getHabits(userId),
+  ]);
+  const reach = Math.max(0, ...habits.map(lookBack));
+  const habitEntries =
+    habits.length === 0 ? [] : await getHabitEntries(userId, shiftIsoDay(both.start, -reach), lastDayOf(both));
+  return {payments, refunds, entries, habits, habitEntries};
+};
+
 /** A habit's entries are read from this many days before a month, to know whether it had begun by then. */
 const HABIT_LOOK_BACK = 31;
 

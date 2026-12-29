@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One part of the week: its total, how that stands next to last week, and its days beside it. Every line
+     has a fixed height and shrinks its words to it, so large text never pushes one off the card. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/stats_part"
+    android:layout_width="match_parent"
+    android:layout_height="78dp"
+    android:baselineAligned="false"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/stats_title"
+            style="@style/SpentStats.Title" />
+
+        <TextView
+            android:id="@+id/stats_figure"
+            style="@style/SpentStats.Figure" />
+
+        <TextView
+            android:id="@+id/stats_note"
+            style="@style/SpentStats.Note" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/stats_side"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="14dp"
+        android:layout_weight="1"
+        android:visibility="gone" />
+</LinearLayout>

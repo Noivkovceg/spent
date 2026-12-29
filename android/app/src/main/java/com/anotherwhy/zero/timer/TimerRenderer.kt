@@ -95,7 +95,7 @@ internal object TimerRenderer {
       views.setChronometer(R.id.timer_clock, SystemClock.elapsedRealtime(), null, false)
       views.setImageViewResource(R.id.timer_action_icon, R.drawable.ic_timer_play)
       views.setContentDescription(R.id.timer_action, state.word("start"))
-      views.setOnClickPendingIntent(R.id.timer_action, start(context, REQUEST_ACTION, null))
+      views.setOnClickPendingIntent(R.id.timer_action, start(context))
     }
 
     val quick = if (tall) state.quick.filter { it.title != running?.title }.take(QUICK_ROWS.size) else emptyList()
@@ -126,7 +126,7 @@ internal object TimerRenderer {
           FLAGS,
       )
 
-  private fun start(context: Context, request: Int, item: TimerState.Quick?): PendingIntent =
+  fun start(context: Context, request: Int = REQUEST_ACTION, item: TimerState.Quick? = null): PendingIntent =
       PendingIntent.getBroadcast(
           context,
           request,

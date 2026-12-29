@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Everything on one home-screen card: its name in the widget picker, and its rows' looks. -->
+<resources>
+    <string name="all_widget_name">All in one</string>
+    <string name="all_widget_description">This month\'s money, the timer and today\'s habits on one card.</string>
+    <string name="all_widget_preview_total">2 h 40 min</string>
+
+    <style name="SpentAll" />
+    <style name="SpentAll.Row">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">@dimen/widget_touch</item>
+        <item name="android:baselineAligned">false</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingStart">6dp</item>
+        <item name="android:paddingEnd">6dp</item>
+    </style>
+    <style name="SpentAll.Caption" parent="ZeroWidget.Caption">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textColor">#CCFFFFFF</item>
+    </style>
+    <style name="SpentAll.Figure" parent="ZeroWidget.Figure">
+        <item name="android:layout_height">28dp</item>
+        <item name="android:autoSizeMaxTextSize">22sp</item>
+        <item name="android:textColor">#FFFFFF</item>
+    </style>
+    <!-- 42 dp drawn inside the 48 dp to touch. -->
+    <style name="SpentAll.Button">
+        <item name="android:layout_width">@dimen/widget_touch</item>
+        <item name="android:layout_height">@dimen/widget_touch</item>
+        <item name="android:layout_marginStart">12dp</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+    <style name="SpentAll.ButtonFace">
+        <item name="android:layout_width">42dp</item>
+        <item name="android:layout_height">42dp</item>
+        <item name="android:layout_gravity">center</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:src">@drawable/timer_round</item>
+    </style>
+    <style name="SpentAll.ButtonIcon">
+        <item name="android:layout_width">22dp</item>
+        <item name="android:layout_height">22dp</item>
+        <item name="android:layout_gravity">center</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+    <style name="SpentAll.Line">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">1dp</item>
+        <item name="android:layout_marginTop">4dp</item>
+        <item name="android:layout_marginBottom">4dp</item>
+        <item name="android:layout_marginStart">6dp</item>
+        <item name="android:layout_marginEnd">12dp</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:scaleType">fitXY</item>
+        <item name="android:src">@android:color/white</item>
+    </style>
+</resources>

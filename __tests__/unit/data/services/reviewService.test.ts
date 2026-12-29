@@ -6,6 +6,7 @@ import {
   getReviewRows,
   getTaskProgress,
   getWeekRows,
+  getWeekStatRows,
 } from '../../../../src/data/services/reviewService';
 import {createHabit, setHabitArchived, setHabitEntry} from '../../../../src/data/services/habitService';
 import {updateMonthReview} from '../../../../src/data/services/goalService';
@@ -85,6 +86,33 @@ it('reads a week’s habits from far enough back to know how its first days read
   expect(rows.payments.map(payment => payment.title)).toEqual(['Lunch']);
   // Two rounds of seven days and one more before the 2nd.
   expect(rows.habitEntries.map(entry => entry.day)).toEqual(['2026-10-18', '2026-11-15']);
+});
+
+it('reads the two weeks the stats widgets show, and the habits from far enough back', async () => {
+  const both = {start: '2026-10-26', next: '2026-11-09'} as const;
+  expect(await getWeekStatRows(seed.userId, both)).toEqual({
+    payments: [],
+    refunds: [],
+    entries: [],
+    habits: [],
+    habitEntries: [],
+  });
+  const taxi = await pay('Taxi', '2026-11-03T08:20:00');
+  await pay('Too early', '2026-10-25T23:50:00');
+  await pay('Too late', '2026-11-09T00:10:00');
+  await createRefund(taxi, {amount: 5, date: '2026-11-05', note: ''});
+  await timed('Commute', '2026-10-26', '08:00', '09:00');
+  await timed('Older', '2026-10-25', '08:00', '09:00');
+  // Once in thirty days: one tick before the two weeks still speaks for their first days.
+  const habit = await createHabit(seed.userId, {title: 'Tidy', color: '#112233', times: 1, perDays: 30});
+  await setHabitEntry(habit, '2026-10-10', {state: 'done', value: 1});
+  await setHabitEntry(habit, '2026-11-10', {state: 'done', value: 1});
+  const rows = await getWeekStatRows(seed.userId, both);
+  expect(rows.payments.map(({title}) => title)).toEqual(['Taxi']);
+  expect(rows.refunds.map(({amount}) => amount)).toEqual([5]);
+  expect(rows.entries.map(({title}) => title)).toEqual(['Commute']);
+  expect(rows.habits.map(({title}) => title)).toEqual(['Tidy']);
+  expect(rows.habitEntries.map(({day}) => day)).toEqual(['2026-10-10']);
 });
 
 it('counts a month by its own days, also when it begins on the 10th', async () => {

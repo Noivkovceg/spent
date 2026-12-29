@@ -1,6 +1,5 @@
 package com.anotherwhy.zero.widget
 
-import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -9,7 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
-import java.util.Calendar
+import com.anotherwhy.zero.all.AllWidgetProvider
 
 /**
  * The "This month" home-screen widget. It never reads the database: it draws
@@ -37,9 +36,7 @@ class ZeroWidgetProvider : AppWidgetProvider() {
 
   override fun onEnabled(context: Context) = scheduleMidnight(context)
 
-  override fun onDisabled(context: Context) {
-    context.getSystemService(AlarmManager::class.java)?.cancel(midnightIntent(context))
-  }
+  override fun onDisabled(context: Context) = Midnight.disarm(context, midnightIntent(context))
 
   override fun onReceive(context: Context, intent: Intent) {
     super.onReceive(context, intent)
@@ -69,8 +66,9 @@ class ZeroWidgetProvider : AppWidgetProvider() {
       }
     }
 
-    /** Redraws every placed widget from the stored snapshot. */
+    /** Redraws every placed widget from the stored snapshot, and the card with everything on it. */
     fun updateAll(context: Context) {
+      AllWidgetProvider.updateAll(context)
       val manager = AppWidgetManager.getInstance(context) ?: return
       val ids = manager.getAppWidgetIds(ComponentName(context, ZeroWidgetProvider::class.java))
       if (ids.isEmpty()) return
@@ -90,23 +88,7 @@ class ZeroWidgetProvider : AppWidgetProvider() {
       }
     }
 
-    /**
-     * Wakes the provider just after the next local midnight. Inexact on
-     * purpose (no exact-alarm permission, no wake-up): a sleeping phone
-     * redraws as soon as it wakes, before anyone can look at it.
-     */
-    private fun scheduleMidnight(context: Context) {
-      val alarms = context.getSystemService(AlarmManager::class.java) ?: return
-      val next =
-          Calendar.getInstance().apply {
-            add(Calendar.DAY_OF_MONTH, 1)
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 5)
-            set(Calendar.MILLISECOND, 0)
-          }
-      alarms.set(AlarmManager.RTC, next.timeInMillis, midnightIntent(context))
-    }
+    private fun scheduleMidnight(context: Context) = Midnight.arm(context, midnightIntent(context))
 
     private fun midnightIntent(context: Context): PendingIntent =
         PendingIntent.getBroadcast(

@@ -157,8 +157,8 @@ it('sends a new one after a start and a stop, and one for a burst of changes', a
 
 it('sends a new one when the accent or the language changes', async () => {
   await begin();
-  const {hero, heroRaise, onHeroQuiet} = ACCENTS.green.light;
-  expect(last().light).toEqual({card: hero, raise: heroRaise, quiet: onHeroQuiet});
+  const {hero, heroRaise, onHeroQuiet, heroAccent} = ACCENTS.green.light;
+  expect(last().light).toEqual({card: hero, raise: heroRaise, quiet: onHeroQuiet, mark: heroAccent});
   accentPreference.set('violet');
   await settle();
   expect(last().light).toMatchObject({card: ACCENTS.violet.light.hero});

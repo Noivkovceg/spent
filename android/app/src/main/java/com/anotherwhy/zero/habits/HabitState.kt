@@ -100,7 +100,7 @@ internal data class HabitState(
     private fun habit(o: JSONObject) =
         Habit(o.getString("id"), o.getString("title"), o.getBoolean("done"), o.getBoolean("over"), o.getString("number"))
 
-    private fun face(o: JSONObject) =
+    fun face(o: JSONObject) =
         Face(
             card = Color.parseColor(o.getString("card")),
             raise = Color.parseColor(o.getString("raise")),

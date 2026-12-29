@@ -13,8 +13,8 @@ import {afterInteractions} from '../../platform/afterInteractions';
 import {appLockPreference} from '../../platform/appLockPreference';
 import {appendErrorLog} from '../../platform/errorLog';
 import {timerAskHoursPreference, timerDuePreference, timerNoticePreference} from '../../platform/timerPreferences';
-import {ACCENTS} from '../../ui/accents';
 import {accentPreference} from '../../ui/accentPreference';
+import {widgetFaces} from './face';
 
 /**
  * Keeps the home-screen timer and the running timer's notification in step with the data (Spent,
@@ -60,12 +60,6 @@ const computeTimerSnapshot = async (now: number): Promise<string> => {
   // With two at once, the one that was there first: from its start on, every minute is counted by the widget.
   const below = going.length > 1 ? going[going.length - 1] : undefined;
   const countedFrom = (below ?? running)?.startAt ?? now;
-  const {light, dark} = ACCENTS[accentPreference.get()];
-  const face = (roles: typeof light | typeof dark) => ({
-    card: roles.hero,
-    raise: roles.heroRaise,
-    quiet: roles.onHeroQuiet,
-  });
   return JSON.stringify({
     ready: user !== undefined,
     day,
@@ -87,8 +81,7 @@ const computeTimerSnapshot = async (now: number): Promise<string> => {
       .filter(item => item.title !== running?.title)
       .slice(0, QUICK)
       .map(item => ({title: item.title, taskId: item.taskId ?? '', categoryId: item.categoryId ?? ''})),
-    light: face(light),
-    dark: face(dark),
+    ...widgetFaces(),
     words: {
       start: t('time.start'),
       stop: t('time.stop'),

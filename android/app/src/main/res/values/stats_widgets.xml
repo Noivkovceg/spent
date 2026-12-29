@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The stats widgets: their names in the widget picker, the made-up figures of their previews, and their looks. -->
+<resources>
+    <string name="stats_money_name">Money stats</string>
+    <string name="stats_money_description">What you spent this week, day by day, next to last week.</string>
+    <string name="stats_time_name">Time stats</string>
+    <string name="stats_time_description">Where this week\'s time went, day by day, next to last week.</string>
+    <string name="stats_habits_name">Habit stats</string>
+    <string name="stats_habits_description">How often you kept your habits this week, day by day, next to last week.</string>
+    <string name="stats_all_name">All stats</string>
+    <string name="stats_all_description">Money, time and habits of this week on one card, next to last week.</string>
+    <string name="stats_money_preview_title">Spent this week</string>
+    <string name="stats_money_preview_figure">1,240.50</string>
+    <string name="stats_money_preview_name_1">Food</string>
+    <string name="stats_money_preview_figure_1">610.00</string>
+    <string name="stats_money_preview_name_2">Transport</string>
+    <string name="stats_money_preview_figure_2">342.50</string>
+    <string name="stats_money_preview_name_3">Home</string>
+    <string name="stats_money_preview_figure_3">288.00</string>
+    <string name="stats_time_preview_title">Time this week</string>
+    <string name="stats_time_preview_figure">23 h 40 min</string>
+    <string name="stats_time_preview_name_1">Work</string>
+    <string name="stats_time_preview_figure_1">14 h</string>
+    <string name="stats_time_preview_name_2">Reading</string>
+    <string name="stats_time_preview_figure_2">5 h 20 min</string>
+    <string name="stats_time_preview_name_3">Exercise</string>
+    <string name="stats_time_preview_figure_3">2 h 30 min</string>
+    <string name="stats_habits_preview_title">Habits done this week</string>
+    <string name="stats_habits_preview_figure">18 times</string>
+    <string name="stats_habits_preview_name_1">Read</string>
+    <string name="stats_habits_preview_figure_1">5 times</string>
+    <string name="stats_habits_preview_name_2">Drink water</string>
+    <string name="stats_habits_preview_figure_2">5 times</string>
+    <string name="stats_habits_preview_name_3">Exercise</string>
+    <string name="stats_habits_preview_figure_3">4 times</string>
+
+    <style name="SpentStats" />
+    <!-- Every line shrinks to its own height and width; the least size is in dp, so large text can shrink too. -->
+    <style name="SpentStats.Title">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">18dp</item>
+        <item name="android:autoSizeMaxTextSize">12sp</item>
+        <item name="android:autoSizeMinTextSize">8dp</item>
+        <item name="android:autoSizeStepGranularity">1dp</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:gravity">center_vertical|start</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textAlignment">viewStart</item>
+        <item name="android:textColor">#CCFFFFFF</item>
+    </style>
+    <style name="SpentStats.Figure" parent="SpentStats.Title">
+        <item name="android:layout_height">32dp</item>
+        <item name="android:autoSizeMaxTextSize">25sp</item>
+        <item name="android:autoSizeMinTextSize">9dp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">#FFFFFF</item>
+    </style>
+    <style name="SpentStats.Note" parent="SpentStats.Title">
+        <item name="android:layout_height">28dp</item>
+        <item name="android:gravity">top|start</item>
+        <item name="android:maxLines">2</item>
+    </style>
+    <style name="SpentStats.Letter" parent="SpentStats.Title">
+        <item name="android:layout_height">18dp</item>
+        <item name="android:autoSizeMaxTextSize">11sp</item>
+        <item name="android:gravity">bottom|center_horizontal</item>
+        <item name="android:textAlignment">gravity</item>
+    </style>
+    <style name="SpentStats.Under" parent="SpentStats.Title">
+        <item name="android:layout_height">17dp</item>
+    </style>
+    <style name="SpentStats.Line" parent="ZeroWidget.Label">
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+</resources>

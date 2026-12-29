@@ -299,6 +299,74 @@
             android:name="android.appwidget.provider"
             android:resource="@xml/spent_habits_info" />
       </receiver>
+      <!-- Money, the timer and the habits on one card (Spent). Not exported, as theirs. -->
+      <receiver
+        android:name=".all.AllWidgetProvider"
+        android:label="@string/all_widget_name"
+        android:exported="false">
+        <intent-filter>
+            <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            <action android:name="android.intent.action.TIME_SET" />
+            <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            <action android:name="android.intent.action.LOCALE_CHANGED" />
+        </intent-filter>
+        <meta-data
+            android:name="android.appwidget.provider"
+            android:resource="@xml/spent_all_info" />
+      </receiver>
+      <!-- The week's stats: money, time, habits, and all three on one card (Spent). Not exported, as the others. -->
+      <receiver
+        android:name=".stats.MoneyStatsWidget"
+        android:label="@string/stats_money_name"
+        android:exported="false">
+        <intent-filter>
+            <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            <action android:name="android.intent.action.TIME_SET" />
+            <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+        </intent-filter>
+        <meta-data
+            android:name="android.appwidget.provider"
+            android:resource="@xml/spent_stats_money_info" />
+      </receiver>
+      <receiver
+        android:name=".stats.TimeStatsWidget"
+        android:label="@string/stats_time_name"
+        android:exported="false">
+        <intent-filter>
+            <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            <action android:name="android.intent.action.TIME_SET" />
+            <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+        </intent-filter>
+        <meta-data
+            android:name="android.appwidget.provider"
+            android:resource="@xml/spent_stats_time_info" />
+      </receiver>
+      <receiver
+        android:name=".stats.HabitStatsWidget"
+        android:label="@string/stats_habits_name"
+        android:exported="false">
+        <intent-filter>
+            <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            <action android:name="android.intent.action.TIME_SET" />
+            <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+        </intent-filter>
+        <meta-data
+            android:name="android.appwidget.provider"
+            android:resource="@xml/spent_stats_habits_info" />
+      </receiver>
+      <receiver
+        android:name=".stats.AllStatsWidget"
+        android:label="@string/stats_all_name"
+        android:exported="false">
+        <intent-filter>
+            <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            <action android:name="android.intent.action.TIME_SET" />
+            <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+        </intent-filter>
+        <meta-data
+            android:name="android.appwidget.provider"
+            android:resource="@xml/spent_stats_all_info" />
+      </receiver>
       <!-- "Still doing this?" about a timer that has run for hours: its alarm, and its "Yes". -->
       <receiver android:name=".timer.TimerNoticeReceiver" android:exported="false" />
       <!-- Start and stop from the pull-down panel. Exported because the system draws the panel: the

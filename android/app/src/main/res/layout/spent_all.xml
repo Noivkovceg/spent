@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Everything on one card: the month's money, the timer and today's habits. AllRenderer hides what a
+     size has no room for, and tints the white shapes. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    style="@style/ZeroWidget.Root"
+    android:background="@drawable/timer_card"
+    android:layoutDirection="ltr">
+
+    <ImageView
+        android:id="@+id/all_card"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/timer_card" />
+
+    <TextView
+        android:id="@+id/all_message"
+        style="@style/ZeroWidget.Label"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical"
+        android:maxLines="2"
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"
+        android:text="@string/timer_widget_open"
+        android:textColor="#FFFFFF" />
+
+    <LinearLayout
+        android:id="@+id/all_parts"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:orientation="vertical"
+        android:paddingStart="12dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="6dp"
+        android:paddingBottom="8dp"
+        android:visibility="gone">
+
+        <LinearLayout style="@style/SpentAll.Row">
+
+            <LinearLayout
+                android:id="@+id/all_figures"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="bottom"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="3"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/all_month_label"
+                        style="@style/SpentAll.Caption"
+                        android:importantForAccessibility="no" />
+
+                    <TextView
+                        android:id="@+id/all_month"
+                        style="@style/SpentAll.Figure"
+                        android:importantForAccessibility="no" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/all_today_group"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="2"
+                    android:layout_marginStart="12dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/all_today_label"
+                        style="@style/SpentAll.Caption"
+                        android:importantForAccessibility="no" />
+
+                    <TextView
+                        android:id="@+id/all_today"
+                        style="@style/SpentAll.Figure"
+                        android:autoSizeMaxTextSize="16sp"
+                        android:importantForAccessibility="no" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <FrameLayout
+                android:id="@+id/all_add"
+                style="@style/SpentAll.Button">
+                <ImageView style="@style/SpentAll.ButtonFace" />
+                <ImageView
+                    android:id="@+id/all_add_icon"
+                    style="@style/SpentAll.ButtonIcon"
+                    android:src="@drawable/ic_widget_add" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/all_budget"
+            android:layout_width="match_parent"
+            android:layout_height="22dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="6dp"
+            android:paddingEnd="12dp"
+            android:visibility="gone">
+
+            <ProgressBar
+                android:id="@+id/all_budget_bar"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="0dp"
+                android:layout_height="6dp"
+                android:layout_marginEnd="10dp"
+                android:layout_weight="1"
+                android:importantForAccessibility="no"
+                android:progressDrawable="@drawable/spent_all_progress" />
+
+            <TextView
+                android:id="@+id/all_budget_text"
+                style="@style/SpentAll.Caption"
+                android:layout_width="wrap_content" />
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/all_line_timer"
+            style="@style/SpentAll.Line" />
+
+        <LinearLayout style="@style/SpentAll.Row">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/all_timer_label"
+                    style="@style/SpentAll.Caption" />
+
+                <Chronometer
+                    android:id="@+id/all_clock"
+                    style="@style/SpentAll.Figure"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/all_total"
+                    style="@style/SpentAll.Figure" />
+            </LinearLayout>
+
+            <FrameLayout
+                android:id="@+id/all_timer_action"
+                style="@style/SpentAll.Button">
+                <ImageView style="@style/SpentAll.ButtonFace" />
+                <ImageView
+                    android:id="@+id/all_timer_icon"
+                    style="@style/SpentAll.ButtonIcon"
+                    android:src="@drawable/ic_timer_play" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/all_line_habits"
+            style="@style/SpentAll.Line" />
+
+        <LinearLayout
+            android:id="@+id/all_habits"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <include layout="@layout/spent_habits_list" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

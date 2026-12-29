@@ -1714,6 +1714,23 @@
     "byWeekday": "On which days",
     "sessions": "Every time"
   },
+  "statsWidget": {
+    "spent": "Spent this week",
+    "spentBrief": "Spent",
+    "time": "Time this week",
+    "timeBrief": "Time",
+    "habits": "Habits done this week",
+    "habitsBrief": "Habits",
+    "more": "{{figure}} more than last week by now",
+    "moreBrief": "{{figure}} more than last week",
+    "less": "{{figure}} less than last week by now",
+    "lessBrief": "{{figure}} less than last week",
+    "same": "The same as last week by now",
+    "sameBrief": "The same as last week",
+    "most": "Most: {{title}}, {{figure}}",
+    "hidden": "Amounts are hidden",
+    "openToSee": "Open Spent to see this week"
+  },
   "timerWidget": {
     "running": "Running",
     "startOf": "Start {{title}}",

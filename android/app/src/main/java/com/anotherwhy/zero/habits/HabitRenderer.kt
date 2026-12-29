@@ -22,11 +22,11 @@ import com.anotherwhy.zero.timer.TimerRenderer
  */
 internal object HabitRenderer {
   /** The least width, in dp, for two columns. */
-  private const val TWO_COLUMNS_DP = 240f
+  const val TWO_COLUMNS_DP = 240f
   private const val ONE_COLUMN_DP = 110f
   /** The heading with the space round it, and one row: a full touch target. */
   private const val HEAD_DP = 46f
-  private const val ROW_DP = 48f
+  const val ROW_DP = 48f
   private const val MOST_ROWS = 6
 
   /** From this text size on, the second line of a cell has no room: the figure is only spoken. */
@@ -57,10 +57,9 @@ internal object HabitRenderer {
 
   private fun bind(context: Context, state: HabitState?, columns: Int, rows: Int): RemoteViews {
     val views = RemoteViews(context.packageName, R.layout.spent_habits)
-    // Said each time: a redraw reuses the views, the rows of the last one with them.
-    views.removeAllViews(R.id.habits_rows)
     if (state == null) {
       views.setOnClickPendingIntent(android.R.id.background, TimerRenderer.openApp(context))
+      views.removeAllViews(R.id.habits_rows)
       views.setTextViewText(R.id.habits_title, context.getString(R.string.habit_widget_name))
       message(views, context.getString(R.string.habit_widget_open))
       return views
@@ -68,15 +67,23 @@ internal object HabitRenderer {
     val night =
         context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
     val face = if (night) state.dark else state.light
-    views.setOnClickPendingIntent(android.R.id.background, open(context, "zero://habits"))
+    views.setOnClickPendingIntent(android.R.id.background, openAll(context))
     views.setInt(R.id.habits_card, "setColorFilter", face.card)
+    list(context, views, state, face, columns, rows)
+    return views
+  }
+
+  /** The heading and today's habits under it (layout/spent_habits_list): on their own card, or on the one with everything. */
+  fun list(context: Context, views: RemoteViews, state: HabitState, face: HabitState.Face, columns: Int, rows: Int) {
+    // Said each time: a redraw reuses the views, the rows of the last one with them.
+    views.removeAllViews(R.id.habits_rows)
     views.setTextColor(R.id.habits_title, face.quiet)
     views.setTextViewText(R.id.habits_title, state.word("title"))
 
     val today = state.on(System.currentTimeMillis())
     if (today == null || today.habits.isEmpty()) {
       message(views, if (today == null) state.word("openToSee") else state.word("empty"))
-      return views
+      return
     }
     views.setViewVisibility(R.id.habits_message, View.GONE)
     views.setViewVisibility(R.id.habits_left, View.VISIBLE)
@@ -103,7 +110,6 @@ internal object HabitRenderer {
       }
       views.addView(R.id.habits_rows, line)
     }
-    return views
   }
 
   /** One sentence instead of the habits. */
@@ -153,12 +159,15 @@ internal object HabitRenderer {
     views.setTextViewText(R.id.habit_name, says)
     views.setTextColor(R.id.habit_name, face.quiet)
     views.setContentDescription(R.id.habit_cell, says)
-    views.setOnClickPendingIntent(R.id.habit_cell, open(context, "zero://habits"))
+    views.setOnClickPendingIntent(R.id.habit_cell, openAll(context))
     return views
   }
 
+  /** The habits' own page. */
+  fun openAll(context: Context): PendingIntent = open(context, "zero://habits")
+
   /** A page of the app; the link keeps one habit's from another's. */
-  private fun open(context: Context, link: String): PendingIntent =
+  fun open(context: Context, link: String): PendingIntent =
       PendingIntent.getActivity(
           context,
           0,

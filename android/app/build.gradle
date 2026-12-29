@@ -84,9 +84,10 @@ def enableProguardInReleaseBuilds = true
  * The QA build (audit 2026-11-08 §6.3): the release build — R8, bundled JS —
  * under its own application id and signed with the debug key, so it installs
  * beside a store build and never touches its data (its launcher shortcuts:
- * src/qa/res/xml). This is the Spent people download and use: it is named so,
- * and its id must stay, or an update would begin without their records. iOS
- * has the same split (ZERO_BUNDLE_ID, "zero QA").
+ * src/qa/res/xml). Spent began as this build, and the phones that had it then
+ * still do: its id must stay, or an update would begin without their records.
+ * The Spent on the Releases page is the foss release build, signed with Spent's
+ * own key. iOS has the same split (ZERO_BUNDLE_ID, "zero QA").
  * `./gradlew assemblePlayQa`.
  */
 def qaIdSuffix = ".qa"

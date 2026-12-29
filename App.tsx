@@ -31,6 +31,7 @@ import {getReportMeta} from './src/platform/reportMeta';
 import {startWidgetPublisher} from './src/features/widgets/publish';
 import {startHabitTicks} from './src/features/habits/habitTicks';
 import {startHabitWidget} from './src/features/widgets/habitPublish';
+import {startStatsWidget} from './src/features/widgets/statsPublish';
 import {startTimerWidget} from './src/features/widgets/timerPublish';
 import {startIconAccent} from './src/ui/iconAccent';
 import {startEntitlementSync} from './src/pro/entitlementSync';
@@ -234,6 +235,7 @@ const App = () => {
   // The habits: ticked by the timers, and on the home screen.
   useEffect(() => (initState === 'ready' ? startHabitTicks() : undefined), [initState]);
   useEffect(() => (initState === 'ready' ? startHabitWidget() : undefined), [initState]);
+  useEffect(() => (initState === 'ready' ? startStatsWidget() : undefined), [initState]);
   // The app's icon on the home screen wears the accent colour.
   useEffect(startIconAccent, []);
   // Who is paying follows the store from the same moment (3.0): at start, on every return to

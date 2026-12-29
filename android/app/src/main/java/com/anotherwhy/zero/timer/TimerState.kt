@@ -85,20 +85,23 @@ internal data class TimerState(
   }
 
   /** "3 h 20 min", in the app's language. */
-  fun length(ms: Long): String {
-    val minutes = Math.round(ms / 60_000.0)
-    val hours = minutes / 60
-    val form =
-        when {
-          hours == 0L -> word("minutes")
-          // "2 h", as the app writes it.
-          minutes % 60 == 0L -> word("hours")
-          else -> word("hoursMinutes")
-        }
-    return form.replace("{h}", hours.toString()).replace("{m}", (minutes % 60).toString())
-  }
+  fun length(ms: Long): String = length(ms, ::word)
 
   companion object {
+    /** A length in the words the app gave a widget: "hours", "minutes" and both together. */
+    fun length(ms: Long, word: (String) -> String): String {
+      val minutes = Math.round(ms / 60_000.0)
+      val hours = minutes / 60
+      val form =
+          when {
+            hours == 0L -> word("minutes")
+            // "2 h", as the app writes it.
+            minutes % 60 == 0L -> word("hours")
+            else -> word("hoursMinutes")
+          }
+      return form.replace("{h}", hours.toString()).replace("{m}", (minutes % 60).toString())
+    }
+
     fun parse(json: String?): TimerState? {
       if (json == null) return null
       return try {
