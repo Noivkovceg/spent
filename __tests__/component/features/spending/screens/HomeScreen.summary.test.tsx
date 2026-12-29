@@ -227,7 +227,7 @@ it("pads the list end by the add button's height and offset", async () => {
   await services.createExpense(seed.userId, 'Shirt', 1999.99, '', seed.snacks, `${todayIsoDay()}T10:00:00`);
   await show();
   const clearance = screen.getByTestId('home-fab-clearance', {includeHiddenElements: true});
-  // The button is 56 dp, 15 dp off the bottom (FabCorner); a row's room on top.
+  // The button is 56 dp, 15 dp off the bottom (FabSpot); a row's room on top.
   expect(StyleSheet.flatten(clearance.props['style']).height).toBeGreaterThanOrEqual(56 + 15 + 16);
 });
 

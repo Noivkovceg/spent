@@ -2,9 +2,9 @@ import React from 'react';
 import {Pressable, StyleSheet, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Icon} from './Icons';
-import {FabCorner} from './FabCorner';
+import {FabSpot} from './FabSpot';
 import type {ThemeColors} from '../hooks/useThemeColors';
-import {gs, hitSlop, RADIUS} from '../globalStyles';
+import {gs, RADIUS} from '../globalStyles';
 import {useAnySwipeOpen} from '../hooks/useSwipeOpen';
 import {useUndo} from '../context/UndoContext';
 
@@ -28,17 +28,17 @@ interface AddFabProps {
   aboveSafeArea?: boolean;
 }
 
-/** The floating add button of a screen (bottom end corner). */
+/** The floating add button of a screen (the middle of its bottom). */
 export const AddFab: React.FC<AddFabProps> = ({onPress, label, colors, hidden, scrolledAway, aboveSafeArea}) => {
   const insets = useSafeAreaInsets();
-  // A row's revealed Delete can sit in this corner: the button steps aside while one is open (HOME-1).
+  // A row's revealed actions can reach under it: the button steps aside while one is open (HOME-1).
   const rowOpen = useAnySwipeOpen();
-  // The undo strip sits in this corner (R2): the button lifts above it while it shows (owner ruling C22).
+  // The undo strip sits here too (R2): the button lifts above it while it shows (owner ruling C22).
   const {fabLift} = useUndo();
   const button = (
+    // No hit slop: it is large enough, and a tap just beside it is meant for the row there.
     <Pressable
       onPress={onPress}
-      hitSlop={hitSlop}
       accessibilityLabel={label}
       accessibilityRole="button"
       style={({pressed}) => [gs.center, styles.fab, {backgroundColor: colors.accent, opacity: pressed ? 0.7 : 1}]}>
@@ -46,9 +46,9 @@ export const AddFab: React.FC<AddFabProps> = ({onPress, label, colors, hidden, s
     </Pressable>
   );
   return (
-    <FabCorner hidden={hidden || rowOpen} faded={scrolledAway}>
+    <FabSpot hidden={hidden || rowOpen} faded={scrolledAway}>
       <View style={{marginBottom: (aboveSafeArea ? Math.max(insets.bottom - 10, 0) + 5 : 0) + fabLift}}>{button}</View>
-    </FabCorner>
+    </FabSpot>
   );
 };
 

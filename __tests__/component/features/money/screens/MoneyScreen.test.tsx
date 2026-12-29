@@ -184,7 +184,7 @@ it('Edit headings under the list opens the sheet over the held headings and thei
   showSheet.mockRestore();
 });
 
-// F150 (I-066): the add button sits in the bottom-end corner, so the link sits at the start, where it is never under it.
+// F150 (I-066): the add button floats at the bottom, so the link sits at the start, where it is never under it.
 it('keeps Edit headings clear of the add button', async () => {
   await show();
   const row = StyleSheet.flatten(screen.getByTestId('edit-headings-row').props['style']) as ViewStyle; // flatten returns the merged style object

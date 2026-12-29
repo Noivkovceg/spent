@@ -6,7 +6,7 @@ import {gs} from '../../../ui/globalStyles';
 
 /**
  * "Edit headings" under a list of the owner's headings, 48 dp tall (Money and Debts, M3). At the
- * start: the add button holds the bottom-end corner, and at the end the link sat under it (F150).
+ * start: the add button floats at the bottom, and never over a row's start (F150).
  */
 export const EditHeadingsLink: React.FC<{onPress: () => void}> = ({onPress}) => {
   const {t} = useTranslation();

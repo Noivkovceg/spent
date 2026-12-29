@@ -295,8 +295,8 @@ export const UndoProvider = ({
     };
   }, [settle]);
 
-  // C22: the strip and the add button share the bottom corner, so the button lifts above the strip.
-  // Both sit at about the same distance from the screen's bottom (tabBarLayout.undoBarBottom, FabCorner).
+  // C22: the strip and the add button share the screen's bottom, so the button lifts above the strip.
+  // Both sit at about the same distance from the screen's bottom (tabBarLayout.undoBarBottom, FabSpot).
   const fabLift = open !== null ? stripHeight + FAB_GAP : 0;
   const value = useMemo(() => ({offer, hidden, showing: open !== null, fabLift}), [offer, hidden, open, fabLift]);
 

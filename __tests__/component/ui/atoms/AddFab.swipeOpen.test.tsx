@@ -54,7 +54,7 @@ beforeEach(() => {
 });
 afterEach(() => jest.useRealTimers());
 
-/** Whether the add button's corner is drawn (FabCorner hides it with display none). */
+/** Whether the add button is drawn (FabSpot hides it with display none). */
 const fabShown = (): boolean => {
   const button = screen.getByLabelText('Add transaction', {includeHiddenElements: true});
   for (let node = button.parent; node; node = node.parent) {
@@ -126,16 +126,16 @@ it('X17 fades out while the list scrolls away, still there for a screen reader, 
     <AddFab kind="expense" onPress={jest.fn()} label="Add transaction" colors={colors} scrolledAway={away} />
   );
   const view = await renderWithTheme(fab(false));
-  const corner = () => screen.getByTestId('fab-corner', {includeHiddenElements: true});
+  const spot = () => screen.getByTestId('fab-spot', {includeHiddenElements: true});
   await act(async () => view.rerender(fab(true)));
   expect(timing).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({toValue: 0, duration: 150}));
-  expect(corner().props['pointerEvents']).toBe('none');
+  expect(spot().props['pointerEvents']).toBe('none');
   // Faded, not removed: display none is only for an open row or the undo strip.
   expect(fabShown()).toBe(true);
   expect(screen.getByLabelText('Add transaction')).toBeTruthy();
   await act(async () => view.rerender(fab(false)));
   expect(timing).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({toValue: 1, duration: 150}));
-  expect(corner().props['pointerEvents']).toBe('auto');
+  expect(spot().props['pointerEvents']).toBe('box-none');
   timing.mockRestore();
 });
 

@@ -28,6 +28,16 @@ it.each(KINDS)('the %s + button is the accent with a plus on it, 56 dp, a named 
   expect(glyph.map(node => node.props['stroke'])).toEqual([colors.onAccent]);
 });
 
+// It stood in the bottom-end corner, over what a row ends in: Start on Today, today's tick, an amount.
+it('sits in the middle of the bottom, and leaves every tap beside it to the page', async () => {
+  const colors = await themeColors();
+  await renderWithTheme(<AddFab kind="expense" onPress={jest.fn()} label="Add spent" colors={colors} />);
+  const spot = screen.getByTestId('fab-spot');
+  expect(StyleSheet.flatten(spot.props['style'])).toMatchObject({left: 0, right: 0, alignItems: 'center'});
+  expect(spot.props['pointerEvents']).toBe('box-none');
+  expect(screen.getByRole('button', {name: 'Add spent'}).props['hitSlop']).toBeUndefined();
+});
+
 // F81 (I-027, owner ruling C22): the + used to vanish for the 8 s the undo strip showed; it now lifts above it.
 it('stays reachable above the undo strip while a delete waits', async () => {
   const colors = await themeColors();

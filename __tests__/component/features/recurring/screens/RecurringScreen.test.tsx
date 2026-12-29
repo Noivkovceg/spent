@@ -334,7 +334,7 @@ it('with nothing yet, says what it is for in the one empty state, with its own a
   await show();
   expect(screen.getByTestId('empty-state')).toBeTruthy();
   expect(screen.getByText('recurring.emptyBody')).toBeTruthy();
-  // The empty state's button and the corner add button both add a rule.
+  // The empty state's button and the floating add button both add a rule.
   const adds = screen.getAllByRole('button', {name: 'recurring.add'});
   expect(adds).toHaveLength(2);
   await fireEvent.press(adds[0]!); // length checked above
@@ -363,12 +363,12 @@ it('draws every word in the app’s typeface, as every other screen', async () =
   }
 });
 
-it('adds a rule from the corner add button, as every list does, not from the header (P4-C6)', async () => {
+it('adds a rule from the floating add button, as every list does, not from the header (P4-C6)', async () => {
   await seedRule(seed, {}, '2026-08-01');
   await show();
-  // One add button, and it is the one in the corner: the header has none.
+  // One add button, and it is the floating one: the header has none.
   expect(screen.getAllByRole('button', {name: 'recurring.add'})).toHaveLength(1);
-  const add = within(screen.getByTestId('fab-corner')).getByRole('button', {name: 'recurring.add'});
+  const add = within(screen.getByTestId('fab-spot')).getByRole('button', {name: 'recurring.add'});
   await fireEvent.press(add);
   expect(navigate).toHaveBeenLastCalledWith('RuleFormScreen', {});
 });

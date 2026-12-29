@@ -235,9 +235,9 @@ it('a person with an entry through an account is refused at once too', async () 
 // F133 (A-073): Debts hands its scroll to the add button, which steps aside while the list moves down.
 it('fades the add button while the list scrolls down', async () => {
   await show();
-  expect(screen.getByTestId('fab-corner').props['pointerEvents']).toBe('auto');
+  expect(screen.getByTestId('fab-spot').props['pointerEvents']).toBe('box-none');
   await fireEvent.scroll(screen.getByTestId('debts-scroll'), {nativeEvent: {contentOffset: {x: 0, y: 200}}});
-  expect(screen.getByTestId('fab-corner').props['pointerEvents']).toBe('none');
+  expect(screen.getByTestId('fab-spot').props['pointerEvents']).toBe('none');
 });
 
 it('D18 free: nothing yet says who goes here and offers to add a person', async () => {
