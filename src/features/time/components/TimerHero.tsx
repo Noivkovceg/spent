@@ -66,6 +66,7 @@ export const TimerHero: React.FC<TimerHeroProps> = ({
           </PrimaryText>
         }
         figure={clockOf(durationOf(running, now))}
+        runs
         note={title}
         // Said once, in minutes: a screen reader must not hear a clock count.
         accessibilityLabel={[title, since, formatDuration(durationOf(running, now))].join(', ')}>

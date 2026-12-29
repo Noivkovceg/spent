@@ -2,6 +2,7 @@ import React from 'react';
 import {Platform, StyleSheet, TouchableOpacity, View} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import {PrimaryText} from '../atoms/PrimaryText';
+import {SlidingPill} from '../atoms/SlidingPill';
 import {useThemeColors} from '../hooks/useThemeColors';
 import {useLargeText} from '../hooks/useLargeText';
 import {MIN_TOUCH, RADIUS, SPACE} from '../globalStyles';
@@ -67,10 +68,22 @@ export const SegmentedControl = <K extends string | number>({
   // The text is never shrunk: the choices stack, each the full width. A corner control keeps its row.
   const stacked = useLargeText() && !content && stackAtLargeText;
   const roles = tabRoles();
+  // Choices of one width have one pill that slides between them; others are each drawn with their own.
+  const slides = !content && !stacked;
+  const at = options.findIndex(({key}) => key === value);
   return (
     <View
       accessibilityRole={tabs ? roles.list : 'radiogroup'}
       style={[styles.row, content && styles.content, stacked && styles.stack, {backgroundColor: colors.controlFill}]}>
+      {slides && at >= 0 ? (
+        <SlidingPill
+          at={at}
+          places={options.length}
+          color={colors.controlRaised}
+          radius={RADIUS.full}
+          gap={TRACK_PAD}
+        />
+      ) : null}
       {options.map(option => {
         const selected = option.key === value;
         const locked = disabled && !selected;
@@ -103,14 +116,14 @@ export const SegmentedControl = <K extends string | number>({
             accessibilityLabel={
               option.count === undefined ? spoken : t('common.fieldValue', {field: spoken, value: option.count})
             }
-            style={[styles.box, !content && !stacked && styles.fill, locked && styles.locked]}>
+            style={[styles.box, slides && styles.fill, locked && styles.locked]}>
             {/* The box is the 48 target; the pill inside it is what is drawn (F77). */}
             <View
               testID={`segment-pill-${String(option.key)}`}
               style={[
                 styles.pill,
-                !content && !stacked && options.length > 3 && styles.narrow,
-                selected && [styles.chosen, {backgroundColor: colors.controlRaised}],
+                slides && options.length > 3 && styles.narrow,
+                selected && !slides && [styles.chosen, {backgroundColor: colors.controlRaised}],
               ]}>
               {label}
             </View>

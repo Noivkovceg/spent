@@ -1,10 +1,12 @@
 import React, {memo} from 'react';
-import {StyleSheet, TouchableOpacity, View} from 'react-native';
+import {StyleSheet, TouchableOpacity} from 'react-native';
+import Animated from 'react-native-reanimated';
 import {useTranslation} from 'react-i18next';
 import {PrimaryText} from '../atoms/PrimaryText';
 import {useThemeColors} from '../hooks/useThemeColors';
 import type {UndoBarProps} from '../context/UndoContext';
 import {gs} from '../globalStyles';
+import {RISE, SINK} from '../motion';
 
 /**
  * "Deleted 'Zepto' ₹223 · Undo" (R2, owner ruling D-N): the undo host's
@@ -15,7 +17,9 @@ export const UndoBar: React.FC<UndoBarProps> = memo(({message, undoLabel, onUndo
   const {t} = useTranslation();
   const colors = useThemeColors();
   return (
-    <View
+    <Animated.View
+      entering={RISE}
+      exiting={SINK}
       testID="undo-card"
       pointerEvents="box-none"
       onLayout={onHeight ? event => onHeight(event.nativeEvent.layout.height) : undefined}
@@ -44,7 +48,7 @@ export const UndoBar: React.FC<UndoBarProps> = memo(({message, undoLabel, onUndo
           {t('common.undo')}
         </PrimaryText>
       </TouchableOpacity>
-    </View>
+    </Animated.View>
   );
 });
 

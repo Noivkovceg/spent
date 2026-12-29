@@ -1,7 +1,9 @@
 import React from 'react';
 import {StyleSheet, View, type StyleProp, type ViewStyle} from 'react-native';
+import Animated, {LayoutAnimationConfig} from 'react-native-reanimated';
 import {useThemeColors} from '../hooks/useThemeColors';
 import {gs} from '../globalStyles';
+import {APPEAR, MAKE_ROOM, VANISH} from '../motion';
 import {SectionHeader} from './SectionHeader';
 import {RowInsetContext} from '../rowInset';
 
@@ -14,6 +16,8 @@ interface ListSectionProps {
   trailingColor?: string;
   /** 'attention': the heading is amber, for a group the user has to act on (SectionHeader). */
   tone?: 'default' | 'attention';
+  /** Rows glide when one comes, goes or changes its place: for short lists that change under the finger. */
+  moves?: boolean;
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
 }
@@ -29,6 +33,7 @@ export const ListSection: React.FC<ListSectionProps> = ({
   trailing,
   trailingColor,
   tone = 'default',
+  moves = false,
   children,
   style,
 }) => {
@@ -40,17 +45,31 @@ export const ListSection: React.FC<ListSectionProps> = ({
   return (
     <View style={style}>
       {title ? <SectionHeader title={title} trailing={trailing} trailingColor={trailingColor} tone={tone} /> : null}
-      <View style={[gs.roundedCard, gs.overflowHidden, {backgroundColor: colors.containerColor}]}>
+      <Animated.View
+        layout={moves ? MAKE_ROOM : undefined}
+        style={[gs.roundedCard, gs.overflowHidden, {backgroundColor: colors.containerColor}]}>
         {/* A card: its rows are inset, also inside a form's body (RowInsetContext). */}
         <RowInsetContext.Provider value={true}>
-          {rows.map((row, index) => (
-            <React.Fragment key={React.isValidElement(row) && row.key !== null ? row.key : index}>
-              {index > 0 ? <View style={[gs.mx16, styles.divider, {backgroundColor: colors.divider}]} /> : null}
-              {row}
-            </React.Fragment>
-          ))}
+          <LayoutAnimationConfig skipEntering skipExiting>
+            {rows.map((row, index) => {
+              const key = React.isValidElement(row) && row.key !== null ? row.key : index;
+              const line = (
+                <>
+                  {index > 0 ? <View style={[gs.mx16, styles.divider, {backgroundColor: colors.divider}]} /> : null}
+                  {row}
+                </>
+              );
+              return moves ? (
+                <Animated.View key={key} layout={MAKE_ROOM} entering={APPEAR} exiting={VANISH}>
+                  {line}
+                </Animated.View>
+              ) : (
+                <React.Fragment key={key}>{line}</React.Fragment>
+              );
+            })}
+          </LayoutAnimationConfig>
         </RowInsetContext.Provider>
-      </View>
+      </Animated.View>
     </View>
   );
 };

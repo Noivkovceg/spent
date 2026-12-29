@@ -59,7 +59,7 @@ export const PhotoViewer: React.FC<PhotoViewerProps> = ({photos, start, onClose,
           <View style={[styles.bar, {paddingTop: insets.top + SPACE.xs}]}>
             <IconButton icon="arrow-left" color={INK} accessibilityLabel={t('common.goBack')} onPress={onClose} />
             <PrimaryText token="meta" variant="number" color={INK} style={styles.place}>
-              {photos.length > 1 ? t('diary.placeOf', {place: at + 1, count: photos.length}) : ''}
+              {photos.length > 1 ? t('diary.placeOf', {place: at + 1, total: photos.length}) : ''}
             </PrimaryText>
             <IconButton
               icon="share-2"

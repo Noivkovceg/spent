@@ -23,6 +23,7 @@ import {CrashReportPrompt} from './src/ui/atoms/CrashReportPrompt';
 import {DataErrorDialog} from './src/ui/atoms/DataErrorDialog';
 import {AppLockNotice} from './src/ui/atoms/AppLockNotice';
 import {AppLock} from './src/ui/molecules/AppLock';
+import {Celebration} from './src/ui/molecules/Celebration';
 import {initBackend, isSchemaUpgradePending} from './src/data/startup';
 import {appendErrorLog, formatErrorReport} from './src/platform/errorLog';
 import './src/navigation/sheets';
@@ -315,6 +316,7 @@ const App = () => {
                           <DataErrorDialog />
                           <AppLockNotice />
                           <MainStack />
+                          <Celebration />
                         </View>
                       </NavigationContainer>
                     </UndoProvider>

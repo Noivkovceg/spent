@@ -13,6 +13,7 @@ import {ListSection} from '../../../../ui/molecules/ListSection';
 import {Row} from '../../../../ui/molecules/Row';
 import {SectionHeader} from '../../../../ui/molecules/SectionHeader';
 import {useListEndSpace} from '../../../../ui/context/BottomBarContext';
+import {useCelebrateAllDone} from '../../../../ui/hooks/useCelebrateAllDone';
 import {useFabScroll} from '../../../../ui/hooks/useFabScroll';
 import {useFormatSpend} from '../../../../ui/hooks/useFormatSpend';
 import {useToday} from '../../../../ui/hooks/useFreshWhileFocused';
@@ -91,6 +92,7 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({parts}) => {
   const tickTask = useCallback((task: TaskData) => logRejection(tick(task)), [tick]);
 
   const tasks = useMemo(() => arrangeTasks(data?.tasks ?? [], today), [data?.tasks, today]);
+  useCelebrateAllDone(`tasks ${today}`, tasks.now.length, tasks.done.length);
   const progress = useTaskProgress(data?.tasks ?? [], now);
   const again = (data?.recent ?? []).filter(recent => !going.some(entry => entry.title === recent.title));
   // Newest first: the one to correct is almost always the last.
@@ -196,7 +198,7 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({parts}) => {
           ) : null}
 
           {isToday ? (
-            <ListSection title={t('tasks.title')}>
+            <ListSection title={t('tasks.title')} moves>
               {tasks.now.map(taskRow)}
               {tasks.done.map(taskRow)}
               <Row

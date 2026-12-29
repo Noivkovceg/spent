@@ -424,6 +424,7 @@ describe('every table is in every data path', () => {
       isList: true,
       color: 'blue',
       labels: ['Evenings'],
+      photos: [{name: '3f2a8c10-0b7d-4e55-9a31-6c4de1f0a2b7.jpg', width: 1600, height: 1200}],
       pinned: true,
     });
     await setDiaryArchived(written, at('21:40:00'));

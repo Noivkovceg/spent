@@ -1,6 +1,7 @@
 import React, {useCallback, useMemo, useState} from 'react';
 import {FlatList, StyleSheet, View, useWindowDimensions, type ListRenderItem} from 'react-native';
 import {useTranslation} from 'react-i18next';
+import Animated from 'react-native-reanimated';
 import {arrangeDiary, DIARY_COLORS, labelsOf, type DiaryEntry} from '../../../../domain/diary';
 import {periodFor} from '../../../../domain/period';
 import {formatDisplayDate} from '../../../../platform/dateFormat';
@@ -11,6 +12,7 @@ import {IconButton} from '../../../../ui/atoms/IconButton';
 import {PrimaryText} from '../../../../ui/atoms/PrimaryText';
 import {PrimaryView} from '../../../../ui/atoms/PrimaryView';
 import {SPACE, gs} from '../../../../ui/globalStyles';
+import {APPEAR, MAKE_ROOM} from '../../../../ui/motion';
 import {useFabScroll} from '../../../../ui/hooks/useFabScroll';
 import {usePreference} from '../../../../ui/hooks/usePreference';
 import {useThemeColors} from '../../../../ui/hooks/useThemeColors';
@@ -88,7 +90,9 @@ export const DiaryScreen = () => {
           {inColumns(item.entries, columns).map((column, i) => (
             <View key={i} style={styles.column}>
               {column.map(entry => (
-                <EntryCard key={entry.id} entry={entry} onOpen={openEntry} onDelete={remove} actionsFor={actionsFor} />
+                <Animated.View key={entry.id} layout={MAKE_ROOM} entering={APPEAR}>
+                  <EntryCard entry={entry} onOpen={openEntry} onDelete={remove} actionsFor={actionsFor} />
+                </Animated.View>
               ))}
             </View>
           ))}

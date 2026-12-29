@@ -8,6 +8,7 @@ import {
 } from '@react-navigation/bottom-tabs';
 import type {HomeStackParamList, TabParamList} from './types';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {useReducedMotion} from 'react-native-reanimated';
 import {ReportsScreen} from '../features/reports/screens/ReportsScreen';
 import {DebtsScreen} from '../features/money/screens/DebtsScreen';
 import {CategoryScreen} from '../features/categories/screens/CategoryScreen';
@@ -121,6 +122,7 @@ const tabPage = ({route, children}: React.ComponentProps<typeof TabPage>) => (
 
 const TabStack = () => {
   const running = useFollowRunningTimer();
+  const still = useReducedMotion();
 
   return (
     <RunningTimerContext.Provider value={running}>
@@ -129,6 +131,8 @@ const TabStack = () => {
         screenLayout={tabPage}
         screenOptions={{
           headerShown: false,
+          // The page comes in from the side its tab is on.
+          animation: still ? 'none' : 'shift',
           // A tab out of sight keeps its state but does not render (react-native-screens):
           // a month change or refetch on Money re-rendered Stats too, heatmap and donut
           // included (audit 2026-11-08 §8.3). It catches up when shown.

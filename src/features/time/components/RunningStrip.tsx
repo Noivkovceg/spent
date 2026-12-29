@@ -1,5 +1,6 @@
 import React from 'react';
-import {Pressable, StyleSheet, View} from 'react-native';
+import {Pressable, StyleSheet} from 'react-native';
+import Animated from 'react-native-reanimated';
 import {useTranslation} from 'react-i18next';
 import {Icon} from '../../../ui/atoms/Icons';
 import {PrimaryText} from '../../../ui/atoms/PrimaryText';
@@ -7,6 +8,7 @@ import {useFormatDuration} from '../../../ui/hooks/useFormatDuration';
 import {useNow} from '../../../ui/hooks/useNow';
 import {useThemeColors} from '../../../ui/hooks/useThemeColors';
 import {MIN_TOUCH, RADIUS, SPACE} from '../../../ui/globalStyles';
+import {RISE, SINK} from '../../../ui/motion';
 import {clockOf, durationOf, type TimeEntryData} from '../../../domain/time';
 import {logRejection} from '../../../platform/errorLog';
 import {useTimerActions} from '../hooks/useTimerActions';
@@ -27,7 +29,11 @@ export const RunningStrip: React.FC<RunningStripProps> = ({entry, onOpen}) => {
   const title = entry.title || t('time.noName');
   const lasted = durationOf(entry, now);
   return (
-    <View testID="running-strip" style={[styles.strip, {backgroundColor: colors.hero}]}>
+    <Animated.View
+      entering={RISE}
+      exiting={SINK}
+      testID="running-strip"
+      style={[styles.strip, {backgroundColor: colors.hero}]}>
       <Pressable
         onPress={onOpen}
         accessibilityRole="button"
@@ -52,7 +58,7 @@ export const RunningStrip: React.FC<RunningStripProps> = ({entry, onOpen}) => {
           {t('time.stop')}
         </PrimaryText>
       </Pressable>
-    </View>
+    </Animated.View>
   );
 };
 

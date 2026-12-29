@@ -1,9 +1,12 @@
 import React, {useMemo, useState} from 'react';
 import {StyleSheet, View} from 'react-native';
+import Animated, {LayoutAnimationConfig} from 'react-native-reanimated';
 import {useTranslation} from 'react-i18next';
 import {Row} from '../../../ui/molecules/Row';
 import {SectionHeader} from '../../../ui/molecules/SectionHeader';
 import {SPACE, gs} from '../../../ui/globalStyles';
+import {APPEAR, MAKE_ROOM, VANISH} from '../../../ui/motion';
+import {useCelebrateAllDone} from '../../../ui/hooks/useCelebrateAllDone';
 import {useToday} from '../../../ui/hooks/useFreshWhileFocused';
 import {useThemeColors} from '../../../ui/hooks/useThemeColors';
 import type {IsoDay} from '../../../domain/types';
@@ -29,11 +32,12 @@ export const HabitsToday: React.FC<{day: IsoDay}> = ({day}) => {
 
   // A habit begun later was not there yet on a day gone by.
   const due = (list?.habits ?? []).filter(item => item.onDay.due && (day === today || item.days !== null));
+  const left = due.filter(({onDay}) => onDay.left);
+  const done = due.filter(({onDay}) => !onDay.left);
+  useCelebrateAllDone(`habits ${day}`, left.length, done.length);
   if (due.length === 0) {
     return null;
   }
-  const left = due.filter(({onDay}) => onDay.left);
-  const done = due.filter(({onDay}) => !onDay.left);
   const folds = due.length > FOLD_FROM && done.length > 0;
   const shown = folds && !doneShown ? left : [...left, ...done];
   const count = {count: left.length};
@@ -45,13 +49,15 @@ export const HabitsToday: React.FC<{day: IsoDay}> = ({day}) => {
           left.length === 0 ? t('habits.allDone') : day === today ? t('habits.left', count) : t('habits.notDone', count)
         }
       />
-      <View style={[gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
-        {shown.map((item, i) => (
-          <View key={item.habit.id}>
-            {i > 0 ? <View style={[styles.divider, {backgroundColor: colors.divider}]} /> : null}
-            <HabitRow item={item} days={days} onOpen={openHabit} onTap={tap} onOpenDay={openDay} />
-          </View>
-        ))}
+      <Animated.View layout={MAKE_ROOM} style={[gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
+        <LayoutAnimationConfig skipEntering skipExiting>
+          {shown.map((item, i) => (
+            <Animated.View key={item.habit.id} layout={MAKE_ROOM} entering={APPEAR} exiting={VANISH}>
+              {i > 0 ? <View style={[styles.divider, {backgroundColor: colors.divider}]} /> : null}
+              <HabitRow item={item} days={days} onOpen={openHabit} onTap={tap} onOpenDay={openDay} />
+            </Animated.View>
+          ))}
+        </LayoutAnimationConfig>
         {folds ? (
           <Row
             icon={doneShown ? 'chevron-down' : 'check'}
@@ -61,7 +67,7 @@ export const HabitsToday: React.FC<{day: IsoDay}> = ({day}) => {
             testID="habits-done-toggle"
           />
         ) : null}
-      </View>
+      </Animated.View>
     </View>
   );
 };

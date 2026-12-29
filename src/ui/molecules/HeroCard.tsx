@@ -1,14 +1,18 @@
 import React from 'react';
 import {Pressable, StyleSheet, View} from 'react-native';
+import Animated, {LayoutAnimationConfig} from 'react-native-reanimated';
 import {PrimaryText} from '../atoms/PrimaryText';
 import {Amount} from '../atoms/Amount';
 import {useThemeColors} from '../hooks/useThemeColors';
 import {RADIUS, SPACE} from '../globalStyles';
+import {RISE} from '../motion';
 
 interface HeroCardProps {
   /** What the figure is ("Spent this month"). */
   label: string;
   figure: string;
+  /** The figure is a clock that runs: it changes every second, and just changes. */
+  runs?: boolean;
   /** A quiet sentence under the figure. */
   note?: string;
   /** Beside the label, at the end ("Today", a small button). */
@@ -28,6 +32,7 @@ interface HeroCardProps {
 export const HeroCard: React.FC<HeroCardProps> = ({
   label,
   figure,
+  runs = false,
   note,
   trailing,
   children,
@@ -39,9 +44,14 @@ export const HeroCard: React.FC<HeroCardProps> = ({
   const spoken = accessibilityLabel ?? [label, figure, note].filter(Boolean).join(', ');
   const block = (
     <>
-      <Amount token="hero" color={colors.onHero}>
-        {figure}
-      </Amount>
+      {/* A new figure comes up in the old one's place. */}
+      <LayoutAnimationConfig skipEntering>
+        <Animated.View key={runs ? 'clock' : figure} entering={RISE}>
+          <Amount token="hero" color={colors.onHero}>
+            {figure}
+          </Amount>
+        </Animated.View>
+      </LayoutAnimationConfig>
       {note ? (
         <PrimaryText token="meta" color={colors.onHeroQuiet} style={styles.note}>
           {note}
@@ -50,7 +60,7 @@ export const HeroCard: React.FC<HeroCardProps> = ({
     </>
   );
   return (
-    <View testID={testID} style={[styles.card, {backgroundColor: colors.hero}]}>
+    <Animated.View entering={RISE} testID={testID} style={[styles.card, {backgroundColor: colors.hero}]}>
       <View style={styles.head}>
         <PrimaryText token="meta" weight="medium" color={colors.onHeroQuiet} style={styles.label}>
           {label}
@@ -71,7 +81,7 @@ export const HeroCard: React.FC<HeroCardProps> = ({
         </View>
       )}
       {children ? <View style={[styles.foot, {borderTopColor: colors.heroRaise}]}>{children}</View> : null}
-    </View>
+    </Animated.View>
   );
 };
 

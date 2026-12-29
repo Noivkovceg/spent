@@ -132,7 +132,7 @@ export const TasksScreen = () => {
             />
           </>
         ) : (
-          <ListSection>{own.map(task => row(task, group === 'tomorrow'))}</ListSection>
+          <ListSection moves>{own.map(task => row(task, group === 'tomorrow'))}</ListSection>
         )}
         {group === 'late' && own.length > 1 ? (
           <View style={styles.action}>

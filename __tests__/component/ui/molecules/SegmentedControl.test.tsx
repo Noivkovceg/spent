@@ -36,14 +36,15 @@ it('is a radio group in a form: the chosen one is checked and stands on the grey
   await renderWithTheme(<SegmentedControl options={ways} value="held" onChange={onChange} />);
   expect(screen.root?.props['accessibilityRole']).toBe('radiogroup');
   expect(screen.getByRole('radio', {name: 'Held', checked: true})).toBeTruthy();
-  const fillOf = (key: string) => flat(screen.getByTestId(`segment-pill-${key}`).props['style']).backgroundColor;
+  // One pill for all of them, that slides to the one chosen.
+  const pill = screen.getByTestId('sliding-pill');
   const inkOf = (label: string) =>
     StyleSheet.flatten(screen.getByText(label).props['style'] as StyleProp<TextStyle>)?.color; // a Text's style prop
   expect(flat(screen.root?.props['style']).backgroundColor).toBe(colors.controlFill);
-  expect(fillOf('held')).toBe(colors.controlRaised);
+  expect(flat(pill.props['style']).backgroundColor).toBe(colors.controlRaised);
+  expect(flat(pill.parent?.props['style'])).toMatchObject({left: '0%', width: '50%'});
   expect(inkOf('Held')).toBe(colors.primaryText);
   const owed = screen.getByRole('radio', {name: 'Owed', checked: false});
-  expect(fillOf('owed')).toBeUndefined();
   expect(inkOf('Owed')).toBe(colors.secondaryText);
   await fireEvent.press(owed);
   expect(onChange).toHaveBeenCalledWith('owed');

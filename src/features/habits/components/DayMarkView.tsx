@@ -1,8 +1,9 @@
-import React, {useEffect, useRef} from 'react';
+import React from 'react';
 import {StyleSheet, View} from 'react-native';
-import Animated, {ReduceMotion, useAnimatedStyle, useSharedValue, withSpring} from 'react-native-reanimated';
 import {Icon} from '../../../ui/atoms/Icons';
+import {Pop} from '../../../ui/atoms/Pop';
 import {PrimaryText} from '../../../ui/atoms/PrimaryText';
+import {Sparks} from '../../../ui/atoms/Sparks';
 import {hexToRgba} from '../../../ui/colorUtils';
 import {useThemeColors} from '../../../ui/hooks/useThemeColors';
 import {RADIUS} from '../../../ui/globalStyles';
@@ -19,8 +20,6 @@ interface DayMarkViewProps {
   size?: number;
 }
 
-const POP = {damping: 14, stiffness: 320, mass: 0.5, reduceMotion: ReduceMotion.System} as const;
-
 /** As few characters as say it: it has to stand in a small round mark. */
 const short = (amount: number): string =>
   formatNumber(amount, {maximumFractionDigits: amount < 10 ? 1 : 0, useGrouping: false});
@@ -28,18 +27,6 @@ const short = (amount: number): string =>
 /** One day of a habit, drawn: a filled round tick when done, a pale one in between, a ring while it is open. */
 export const DayMarkView: React.FC<DayMarkViewProps> = ({mark, color, amount, over = false, size = 30}) => {
   const colors = useThemeColors();
-  const scale = useSharedValue(1);
-  const before = useRef(mark);
-  useEffect(() => {
-    // A fresh tick springs in; a list that opens does not.
-    if (mark === 'done' && before.current !== 'done') {
-      scale.value = 0.6;
-      scale.value = withSpring(1, POP);
-    }
-    before.current = mark;
-  }, [mark, scale]);
-  const popped = useAnimatedStyle(() => ({transform: [{scale: scale.value}]}));
-
   const glyph = Math.round(size * 0.55);
   const said = amount !== undefined && (mark === 'done' || mark === 'short');
   const fill =
@@ -54,12 +41,14 @@ export const DayMarkView: React.FC<DayMarkViewProps> = ({mark, color, amount, ov
           : 'transparent';
   const edge = mark === 'done' ? color : mark === 'none' || (mark === 'short' && !said) ? colors.inputBorder : fill;
   return (
-    <Animated.View
+    // A fresh tick springs in; a list that opens does not.
+    <Pop
+      when={mark === 'done'}
       style={[
         styles.mark,
         {minWidth: size, height: size, backgroundColor: fill, borderColor: said && over ? colors.attention : edge},
-        popped,
       ]}>
+      <Sparks when={mark === 'done'} color={color} size={size} />
       {said ? (
         <PrimaryText token="micro" weight="semibold" variant="number" maxFontSizeMultiplier={1.2} numberOfLines={1}>
           {short(amount)}
@@ -75,7 +64,7 @@ export const DayMarkView: React.FC<DayMarkViewProps> = ({mark, color, amount, ov
       ) : (
         <View />
       )}
-    </Animated.View>
+    </Pop>
   );
 };
 

@@ -13,6 +13,7 @@ import {ReorderList} from '../../../../ui/molecules/ReorderList';
 import {Row} from '../../../../ui/molecules/Row';
 import {SectionHeader} from '../../../../ui/molecules/SectionHeader';
 import {useListEndSpace} from '../../../../ui/context/BottomBarContext';
+import {useCelebrateAllDone} from '../../../../ui/hooks/useCelebrateAllDone';
 import {useFabScroll} from '../../../../ui/hooks/useFabScroll';
 import {useToday} from '../../../../ui/hooks/useFreshWhileFocused';
 import {usePreference} from '../../../../ui/hooks/usePreference';
@@ -59,6 +60,7 @@ export const HabitsScreen: React.FC<{suggestions?: React.ComponentType}> = ({sug
   const count = daysThatFit(width, fontScale);
   const days = useMemo(() => Array.from({length: count}, (_, i) => shiftIsoDay(today, i + 1 - count)), [count, today]);
   const left = habits?.filter(({onDay}) => onDay.left).length ?? 0;
+  useCelebrateAllDone(`habits ${today}`, left, habits?.filter(({onDay}) => onDay.due && !onDay.left).length ?? 0);
 
   const choose = useCallback((next: HabitsView) => {
     setReordering(false);

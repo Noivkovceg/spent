@@ -1,9 +1,10 @@
 import React from 'react';
 import {Pressable, ScrollView, StyleSheet} from 'react-native';
 import {useTranslation} from 'react-i18next';
-import Animated, {FadeIn, FadeOut, LinearTransition, ReduceMotion} from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import type {DiaryPhoto} from '../../../domain/diary';
 import {RADIUS, SPACE} from '../../../ui/globalStyles';
+import {APPEAR, MAKE_ROOM, VANISH} from '../../../ui/motion';
 import {shapeOf} from '../photoShapes';
 import {Photo} from './Photo';
 
@@ -16,7 +17,6 @@ interface PhotoStripProps {
 
 const TALL = 176;
 const SMALL = 72;
-const MOVE_MS = 200;
 
 /** An entry's photos in a row over its words. A tap shows one whole. */
 export const PhotoStrip: React.FC<PhotoStripProps> = ({photos, small, onOpen}) => {
@@ -33,15 +33,11 @@ export const PhotoStrip: React.FC<PhotoStripProps> = ({photos, small, onOpen}) =
       style={styles.strip}
       contentContainerStyle={styles.row}>
       {photos.map((photo, i) => (
-        <Animated.View
-          key={photo.name}
-          entering={FadeIn.duration(MOVE_MS).reduceMotion(ReduceMotion.System)}
-          exiting={FadeOut.duration(MOVE_MS).reduceMotion(ReduceMotion.System)}
-          layout={LinearTransition.duration(MOVE_MS).reduceMotion(ReduceMotion.System)}>
+        <Animated.View key={photo.name} entering={APPEAR} exiting={VANISH} layout={MAKE_ROOM}>
           <Pressable
             onPress={() => onOpen(i)}
             accessibilityRole="imagebutton"
-            accessibilityLabel={t('diary.photoOf', {place: i + 1, count: photos.length})}
+            accessibilityLabel={t('diary.photoOf', {place: i + 1, total: photos.length})}
             testID={`open-photo-${i}`}>
             <Photo photo={photo} style={[styles.photo, {height, width: height * shapeOf(photo)}]} />
           </Pressable>

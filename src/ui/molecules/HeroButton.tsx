@@ -1,8 +1,10 @@
 import React from 'react';
 import {Pressable, StyleSheet} from 'react-native';
+import Animated from 'react-native-reanimated';
 import {Icon} from '../atoms/Icons';
 import type {IconName} from '../atoms/IconRegistry';
 import {PrimaryText} from '../atoms/PrimaryText';
+import {usePressIn} from '../hooks/usePressIn';
 import {useThemeColors} from '../hooks/useThemeColors';
 import {MIN_TOUCH, RADIUS, SPACE} from '../globalStyles';
 
@@ -19,22 +21,26 @@ export const HeroButton: React.FC<HeroButtonProps> = ({label, icon, onPress, ton
   const colors = useThemeColors();
   const main = tone === 'main';
   const ink = main ? colors.hero : colors.onHero;
+  const {pressed: gives, onPressIn, onPressOut} = usePressIn();
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      style={({pressed}) => [
-        styles.button,
-        main && styles.main,
-        {backgroundColor: main ? colors.onHero : colors.heroRaise},
-        pressed && styles.pressed,
-      ]}>
-      <Icon name={icon} size={18} color={ink} strokeWidth={2.25} />
-      <PrimaryText token="body" weight="semibold" color={ink} style={styles.label}>
-        {label}
-      </PrimaryText>
-    </Pressable>
+    <Animated.View style={[main && styles.main, gives]}>
+      <Pressable
+        onPress={onPress}
+        onPressIn={onPressIn}
+        onPressOut={onPressOut}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        style={({pressed}) => [
+          styles.button,
+          {backgroundColor: main ? colors.onHero : colors.heroRaise},
+          pressed && styles.pressed,
+        ]}>
+        <Icon name={icon} size={18} color={ink} strokeWidth={2.25} />
+        <PrimaryText token="body" weight="semibold" color={ink} style={styles.label}>
+          {label}
+        </PrimaryText>
+      </Pressable>
+    </Animated.View>
   );
 };
 

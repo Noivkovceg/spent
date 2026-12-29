@@ -5,6 +5,8 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useTranslation} from 'react-i18next';
 import {Icon} from '../ui/atoms/Icons';
 import type {IconName} from '../ui/atoms/IconRegistry';
+import {Pop} from '../ui/atoms/Pop';
+import {SlidingPill} from '../ui/atoms/SlidingPill';
 import {PrimaryText} from '../ui/atoms/PrimaryText';
 import {useTheme} from '../ui/context/ThemeContext';
 import {RADIUS} from '../ui/globalStyles';
@@ -23,6 +25,9 @@ const FACES = {
 
 // Labels sit in a fixed-height bar: one line, grown at most 1.5×, shrunk to fit if needed (M30).
 const LABEL_TEXT = {numberOfLines: 1, maxFontSizeMultiplier: 1.5, adjustsFontSizeToFit: true} as const;
+
+/** Round the tabs, inside the capsule. */
+const PAD = 4;
 
 type TabBarProps = Pick<BottomTabBarProps, 'state' | 'navigation'>;
 
@@ -46,6 +51,13 @@ export const TabBar: React.FC<TabBarProps> = ({state, navigation}) => {
             borderColor: isDark ? colors.divider : colors.containerColor,
           },
         ]}>
+        <SlidingPill
+          at={state.index}
+          places={state.routes.length}
+          color={colors.accentSoft}
+          radius={RADIUS.hero}
+          inset={PAD}
+        />
         {state.routes.map((route, index) => {
           // The navigator holds TabParamList's routes and no others.
           const face = FACES[route.name as keyof TabParamList];
@@ -66,8 +78,10 @@ export const TabBar: React.FC<TabBarProps> = ({state, navigation}) => {
               accessibilityRole="tab"
               accessibilityState={{selected: open}}
               accessibilityLabel={label}
-              style={[styles.tab, open && {backgroundColor: colors.accentSoft}]}>
-              <Icon name={face.icon} size={23} color={ink} strokeWidth={open ? 2.25 : 2} />
+              style={styles.tab}>
+              <Pop when={open} from={0.78}>
+                <Icon name={face.icon} size={23} color={ink} strokeWidth={open ? 2.25 : 2} />
+              </Pop>
               <PrimaryText
                 {...LABEL_TEXT}
                 token="micro"
@@ -87,7 +101,7 @@ export const TabBar: React.FC<TabBarProps> = ({state, navigation}) => {
 const styles = StyleSheet.create({
   bar: {
     height: TAB_BAR_HEIGHT,
-    padding: 4,
+    padding: PAD,
     borderRadius: TAB_BAR_HEIGHT / 2,
     borderWidth: StyleSheet.hairlineWidth,
     flexDirection: 'row',
