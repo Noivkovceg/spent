@@ -1,24 +1,22 @@
 # Spent
 
-An offline Android app that will show where your money and your time went: budget, time and habit tracking in one place.
+An offline Android app that shows where your money and your time went, and helps you choose what to change next month.
 
-**Status: early work in progress.** The first stage is here: everything zero does with money, plus tasks, a timer, time reports and a home-screen timer. The calendar and habits are not built yet.
+**Status: early work in progress.** Everything below is built and used on a phone; expect rough edges.
 
 ## What it does
 
-- **Today:** start and stop a timer, name it when you finish, correct its times later, tick off tasks, and see where the day's time and money went
-- **Money:** expenses, income, debts, budgets, accounts and recurring payments. A category is remembered from the title you typed before
+- **Today:** start and stop a timer, name it when you finish, correct its times later, tick off tasks and habits, and see where the day's time and money went
+- **Calendar:** wide time blocks (work, sleep, the way there), with tasks, timed activities and expenses inside them. The time of a block is never added to the time of what you did in it
+- **Money:** expenses, income, debts, budgets, accounts and recurring payments. A payment in another currency is counted in your own at the rate you give
+- **Habits:** daily, weekly or by a number, with a strength score, reminders, and Loop Habit Tracker import. A timer can tick one off
 - **Together:** an expense paid while a timer runs belongs to that timer, and money and time share one list of categories
-- **Stats:** money, time and trends, by week and month
+- **Stats:** money, time, screen time and trends, by week and month
+- **Monthly review:** what changed since the month before and what it had to do with, and one or two goals for the next
 - **Yours:** no account and no internet permission. Export and import everything, including a backup made by zero 3.0.0
 - Light and dark, with eight accent colours
 
-## Planned
-
-1. ~~Budget, tasks with timers, time reports, widget, export and import~~
-2. Calendar with time blocks, tasks inside them, and expenses on the timeline
-3. Habits with a strength score, reminders and Loop Habit Tracker import
-4. Planned against actual time, and a monthly review
+Screen time comes from Android's own record of which app was open, and only once you allow it on the phone's "Usage access" page. It says which app and for how long, never what you did in it, and it stays on the phone.
 
 ## Test builds
 
