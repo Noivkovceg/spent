@@ -16,6 +16,7 @@ import {useCalendarDays} from '../hooks/useCalendarDays';
 import {openTasksOf, useDaySpoken} from '../hooks/useDaySpoken';
 import {BlocksReport} from './BlocksReport';
 import {DayMoney} from './DayMoney';
+import {DiaryMark} from './DiaryMark';
 import {DayPicture} from './DayPicture';
 import {SpanHead} from './SpanHead';
 
@@ -30,7 +31,7 @@ interface MonthViewProps {
 
 const GAP = 4;
 
-/** A month of small days: each a picture of how its time went, what it cost, and a mark where something is still to do. */
+/** A month of small days: each a picture of how its time went, what it cost, and marks where something is still to do and where something was written. */
 export const MonthView: React.FC<MonthViewProps> = ({
   period,
   today,
@@ -103,6 +104,7 @@ export const MonthView: React.FC<MonthViewProps> = ({
                 {openTasksOf(picture) > 0 ? (
                   <View testID={`due-${picture.day}`} style={[styles.due, {backgroundColor: colors.attention}]} />
                 ) : null}
+                <DiaryMark picture={picture} />
               </View>
               <DayPicture picture={picture} />
               <DayMoney spent={picture.spent} testID={`spent-${picture.day}`} />

@@ -30,7 +30,7 @@ const freeHourFrom = (moment: number, day: CalendarDay | null): number =>
     ...(day?.done ?? []).map(thing => thing.start).filter(start => start > moment),
   );
 
-/** What a day can be given, in words: what was done, a task, a time block. Resolves once chosen or closed. */
+/** What a day can be given, in words: what was done, a task, a time block, words. Resolves once chosen or closed. */
 export const useAddMenu = (day: IsoDay) => {
   const {t} = useTranslation();
   return useCallback(
@@ -62,6 +62,12 @@ export const useAddMenu = (day: IsoDay) => {
           label: t('schedule.addBlock'),
           icon: 'layers',
           onPress: () => navigate('BlockScreen', {day, startMinute}),
+        },
+        {
+          name: 'diary',
+          label: t('diary.write'),
+          icon: 'notebook-pen',
+          onPress: () => navigate('DiaryEntryScreen', {day, minute: startMinute}),
         },
       ];
       await SheetManager.show('row-actions-sheet', {

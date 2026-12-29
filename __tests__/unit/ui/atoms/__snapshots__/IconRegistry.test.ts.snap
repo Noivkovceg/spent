@@ -182,6 +182,7 @@ exports[`ICON_REGISTRY maps every key to the same lucide component as before (di
   "landmark": "Landmark",
   "laptop": "Laptop",
   "layers": "Layers",
+  "layout-grid": "LayoutGrid",
   "leaf": "Leaf",
   "leafy-green": "LeafyGreen",
   "lightbulb": "Lightbulb",

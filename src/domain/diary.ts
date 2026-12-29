@@ -1,4 +1,5 @@
 import type {IsoDay} from './types';
+import {periodKeyOf} from './period';
 import {holdsAll, plainWords} from './search';
 
 /**
@@ -182,7 +183,7 @@ export const arrangeDiary = (entries: readonly DiaryEntry[], filter: DiaryFilter
     if (entry.pinned) {
       continue;
     }
-    const month = entry.day.slice(0, 7);
+    const month = periodKeyOf(entry.day);
     const last = months[months.length - 1];
     if (last?.month === month) {
       last.entries.push(entry);

@@ -5,6 +5,9 @@ import {BlockRuleScreen} from '../features/calendar/screens/BlockRuleScreen';
 import {BlockScreen} from '../features/calendar/screens/BlockScreen';
 import {CalendarScreen} from '../features/calendar/screens/CalendarScreen';
 import {WeekPlanScreen} from '../features/calendar/screens/WeekPlanScreen';
+import {DiaryToday} from '../features/diary/components/DiaryToday';
+import {DiaryEntryScreen} from '../features/diary/screens/DiaryEntryScreen';
+import {DiaryScreen} from '../features/diary/screens/DiaryScreen';
 import {HabitsToday} from '../features/habits/components/HabitsToday';
 import {HabitFormScreen} from '../features/habits/screens/HabitFormScreen';
 import {HabitScreen} from '../features/habits/screens/HabitScreen';
@@ -24,7 +27,7 @@ import {TodayScreen} from '../features/time/screens/TodayScreen';
 import type {HomeStackParamList} from './types';
 
 /**
- * The calendar, the habits and the monthly review: their pages, and the parts of them that stand on
+ * The calendar, the habits, the diary and the monthly review: their pages, and the parts of them that stand on
  * Today and Stats. No feature imports another, so they meet here.
  */
 export const PLAN_SCREENS: readonly {name: keyof HomeStackParamList; component: React.ComponentType}[] = [
@@ -38,9 +41,11 @@ export const PLAN_SCREENS: readonly {name: keyof HomeStackParamList; component: 
   {name: 'MonthGoalScreen', component: MonthGoalScreen},
   {name: 'TimeGoalScreen', component: TimeGoalScreen},
   {name: 'TasksScreen', component: TasksScreen},
+  {name: 'DiaryScreen', component: DiaryScreen},
+  {name: 'DiaryEntryScreen', component: DiaryEntryScreen},
 ];
 
-const TODAY_PARTS = {blocks: BlockNow, habits: HabitsToday, review: ReviewCard};
+const TODAY_PARTS = {blocks: BlockNow, habits: HabitsToday, review: ReviewCard, diary: DiaryToday};
 const REPORT_PARTS = {blocks: BlocksReport, goals: TimeGoalsReport};
 
 export const TodayTab = () => <TodayScreen parts={TODAY_PARTS} />;

@@ -9,6 +9,7 @@ import {useNow} from '../../../ui/hooks/useNow';
 import {useThemeColors} from '../../../ui/hooks/useThemeColors';
 import {SPACE} from '../../../ui/globalStyles';
 import {calendarDay, type CalendarRows} from '../../../domain/calendarDay';
+import type {DiaryEntry} from '../../../domain/diary';
 import {MINUTE_MS, daySpan, type TaskData} from '../../../domain/time';
 import type {IsoDay} from '../../../domain/types';
 import {formatDisplayDate} from '../../../platform/dateFormat';
@@ -104,6 +105,7 @@ export const DayView: React.FC<DayViewProps> = ({
     [t, formatAmount],
   );
   const openTask = useCallback((task: TaskData) => navigate('TaskScreen', {taskId: task.id}), []);
+  const openDiary = useCallback((entry: DiaryEntry) => navigate('DiaryEntryScreen', {entryId: entry.id}), []);
   const tickTask = useCallback((task: TaskData) => logRejection(tick(task)), [tick]);
 
   const openAddMenu = useAddMenu(day);
@@ -141,9 +143,11 @@ export const DayView: React.FC<DayViewProps> = ({
         <DayStrip
           tasks={picture.untimed}
           timeless={picture.timeless}
+          diary={picture.diary}
           onOpenTask={openTask}
           onTick={tickTask}
           onOpenMoney={() => navigate('EverydayTransactionScreen', {isDate: day})}
+          onOpenDiary={openDiary}
         />
       ) : null}
       {comparing ? (

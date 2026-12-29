@@ -14,19 +14,19 @@ import type {IsoDay} from './types';
  * less refunds, time as the clock counts it, habits as their own page counts what was done. Pure.
  */
 
-export interface WeekStat {
+interface WeekStat {
   /** The week's seven days, in order; those still to come are 0. */
   days: number[];
   /** What the week before had come to by the end of each of its days; null when it had nothing. */
   before: number[] | null;
 }
 
-export interface NamedAmount {
+interface NamedAmount {
   title: string;
   amount: number;
 }
 
-export interface HabitWeek {
+interface HabitWeek {
   id: string;
   title: string;
   /** How many days it was done on this week, today left out: a tick on the widget changes that one. */

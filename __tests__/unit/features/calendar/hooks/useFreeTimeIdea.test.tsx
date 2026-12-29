@@ -28,7 +28,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-const NOTHING: CalendarRows = {rules: [], blocks: [], entries: [], tasks: [], expenses: [], refunds: []};
+const NOTHING: CalendarRows = {rules: [], blocks: [], entries: [], tasks: [], expenses: [], refunds: [], diary: []};
 const TOMORROW: IsoDay = '2026-11-07';
 const running = {
   id: 'e',

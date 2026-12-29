@@ -49,12 +49,13 @@ const startOf = (item: TimeEntryData | Span): number => ('id' in item ? item.sta
 const openEntry = (entry: TimeEntryData) => navigate('TimeEntryScreen', {entryId: entry.id});
 const openTask = (task: TaskData) => navigate('TaskScreen', {taskId: task.id});
 const openTasks = () => navigate('TasksScreen');
+const openDiary = () => navigate('DiaryScreen');
 const openSearch = () => navigate('SearchScreen');
 const openAutoBackup = () => navigate('AutoBackupScreen');
 
 /** Other features' parts of this page, handed over because no feature imports another. */
 interface TodayScreenProps {
-  parts: Record<'blocks' | 'habits' | 'review', React.ComponentType<{day: IsoDay}>>;
+  parts: Record<'blocks' | 'habits' | 'review' | 'diary', React.ComponentType<{day: IsoDay}>>;
 }
 
 /**
@@ -132,7 +133,15 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({parts}) => {
           <AppBar
             variant="tab"
             title={<DayTitle title={title} onShift={shift} canGoForward={!isToday} />}
-            actions={[<IconButton icon="search" accessibilityLabel={t('search.title')} onPress={openSearch} />]}
+            actions={[
+              <IconButton
+                icon="notebook-pen"
+                accessibilityLabel={t('diary.title')}
+                onPress={openDiary}
+                testID="diary"
+              />,
+              <IconButton icon="search" accessibilityLabel={t('search.title')} onPress={openSearch} />,
+            ]}
           />
         </View>
         <ScrollView
@@ -242,6 +251,8 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({parts}) => {
               testID="add-time"
             />
           </ListSection>
+
+          <parts.diary day={day} />
 
           <ScreenToday day={day} isToday={isToday} />
 

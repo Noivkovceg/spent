@@ -42,6 +42,10 @@ export type HomeStackParamList = {
   };
   /** Everything by a word: spending, time, tasks and money in. */
   SearchScreen: undefined;
+  /** The diary: everything written, month by month. */
+  DiaryScreen: undefined;
+  /** One entry: one to read and change, or a new one on `day` (today) at `minute`. */
+  DiaryEntryScreen: {entryId?: string; day?: IsoDay; minute?: number} | undefined;
   /** Something to do: one to change, or a new one. */
   TaskScreen: {taskId?: string; plannedDay?: IsoDay; startMinute?: number; title?: string} | undefined;
   /** Everything there is to do, by day. */

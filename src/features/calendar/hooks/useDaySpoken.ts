@@ -23,6 +23,7 @@ export const useDaySpoken = () => {
         t('schedule.timedSpoken', {length: formatDuration(picture.timedMs)}),
         t('time.spentDuring', {amount: formatAmount(picture.spent)}),
         ...(open > 0 ? [t('schedule.toDo', {count: open})] : []),
+        ...(picture.diary.length > 0 ? [t('schedule.written', {count: picture.diary.length})] : []),
       ].join(', ');
     },
     [t, formatDuration, formatAmount],

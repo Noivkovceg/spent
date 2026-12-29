@@ -1,6 +1,7 @@
 /** The words typed against what is stored, and what a word came to this month and the one before. */
 import {act, waitFor} from '@testing-library/react-native';
 import {useSearch} from '../../../../../src/features/search/hooks/useSearch';
+import {createDiaryEntry} from '../../../../../src/data/services/diaryService';
 import {createExpense} from '../../../../../src/data/services/expenseService';
 import {seedAccounts} from '../../../../harness/accountsSeed';
 import {renderHookInApp} from '../../../../harness/render';
@@ -33,4 +34,16 @@ it('finds by the category too, month by month, and hears of what is written mean
     await paid('Nuts', 7, '2026-11-05');
   });
   await waitFor(() => expect(result.current.groups[0]?.thisMonth.amount).toBe(27));
+
+  // The month by its name, and the diary with everything else.
+  await act(async () => {
+    await createDiaryEntry(userId, {day: '2026-10-12', body: 'Snack bar by the sea'});
+  });
+  await act(async () => result.current.setQuery('snack october'));
+  await waitFor(() =>
+    expect(result.current.groups.map(({kind, items}) => [kind, items.map(({day}) => day)])).toEqual([
+      ['expense', ['2026-10-31']],
+      ['diary', ['2026-10-12']],
+    ]),
+  );
 });

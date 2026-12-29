@@ -105,7 +105,7 @@ const habit = (id: string, title: string): HabitData => ({
   color: '#4588BB',
   reminderMinute: null,
   reminderDays: 127,
-  timerBy: null,
+  timerBy: 'none',
   timerTitle: '',
   timerMinutes: 0,
   takesMinutes: 0,

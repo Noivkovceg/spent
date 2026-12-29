@@ -2,6 +2,7 @@ import {useCallback, useRef, useState} from 'react';
 import {useAppSelector} from '../../../store/hooks';
 import {selectUserId} from '../../../store/slices/userIdSlice';
 import {getBlockRules, getBlocks} from '../../../data/services/blockService';
+import {getDiaryIn} from '../../../data/services/diaryService';
 import {getAllExpensesByMonth} from '../../../data/services/expenseService';
 import {getRefundRowsByMonth} from '../../../data/services/refundService';
 import {getTasksPlanned} from '../../../data/services/taskService';
@@ -15,19 +16,28 @@ import type {IsoDay} from '../../../domain/types';
 import {appendErrorLog} from '../../../platform/errorLog';
 import {useFreshWhileFocused} from '../../../ui/hooks/useFreshWhileFocused';
 
-const TABLES: readonly WatchedTable[] = ['block_rules', 'blocks', 'time_entries', 'tasks', 'expenses', 'refunds'];
+const TABLES: readonly WatchedTable[] = [
+  'block_rules',
+  'blocks',
+  'time_entries',
+  'tasks',
+  'expenses',
+  'refunds',
+  'diary_entries',
+];
 
 const readRows = async (userId: string, from: IsoDay, to: IsoDay): Promise<CalendarRows> => {
   const period = rangePeriod(from, to);
-  const [rules, blocks, entries, tasks, expenses, refunds] = await Promise.all([
+  const [rules, blocks, entries, tasks, expenses, refunds, diary] = await Promise.all([
     getBlockRules(userId),
     getBlocks(userId, from, to),
     getEntriesIn(userId, {start: daySpan(from).start, end: daySpan(to).end}),
     getTasksPlanned(userId, from, to),
     getAllExpensesByMonth(userId, period),
     getRefundRowsByMonth(userId, period),
+    getDiaryIn(userId, from, to),
   ]);
-  return {rules, blocks, entries, tasks, expenses, refunds};
+  return {rules, blocks, entries, tasks, expenses, refunds, diary};
 };
 
 /**

@@ -50,6 +50,7 @@ const rows: CalendarRows = {
   ],
   expenses: [{id: 'p1', title: 'Taxi', amount: 5, date: `${TODAY}T09:50:00`}],
   refunds: [],
+  diary: [],
 };
 const layout = async (compare: boolean) => {
   const picture = calendarDay(rows, TODAY, at('15:00'));

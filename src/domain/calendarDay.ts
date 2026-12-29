@@ -1,5 +1,6 @@
 import {momentOfMinute, placeBlocks, type BlockData, type BlockRuleData, type PlacedBlock} from './blocks';
 import type {Payment} from './blockReport';
+import type {DiaryEntry} from './diary';
 import {momentOfDate} from './dayLayout';
 import {toDayKey} from './dates';
 import {netSpent} from './periodMath';
@@ -24,6 +25,8 @@ export interface CalendarRows {
   tasks: readonly TaskData[];
   expenses: readonly Payment[];
   refunds: ReadonlyArray<{date: string; amount: number}>;
+  /** What was written in the diary about those days, in the order of the day. */
+  diary: readonly DiaryEntry[];
 }
 
 /** Something that was done, or is planned, at its time. */
@@ -61,6 +64,8 @@ export interface CalendarDay {
   timedMs: number;
   /** The day's spending, less what came back. */
   spent: number;
+  /** What was written about it. */
+  diary: readonly DiaryEntry[];
 }
 
 /** How long a task planned for a time is drawn when nobody said how long it takes. */
@@ -107,5 +112,6 @@ export const calendarDay = (rows: CalendarRows, day: IsoDay, now: number): Calen
       paid,
       rows.refunds.filter(refund => toDayKey(refund.date) === day),
     ),
+    diary: rows.diary.filter(entry => entry.day === day),
   };
 };

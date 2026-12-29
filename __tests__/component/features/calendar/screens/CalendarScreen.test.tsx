@@ -9,6 +9,7 @@ import {act, fireEvent, screen, waitFor, within} from '@testing-library/react-na
 import {SheetManager} from 'react-native-actions-sheet';
 import {DateTimePickerAndroid} from '@react-native-community/datetimepicker';
 import {CalendarScreen} from '../../../../../src/features/calendar/screens/CalendarScreen';
+import {createDiaryEntry} from '../../../../../src/data/services/diaryService';
 import {createHabit} from '../../../../../src/data/services/habitService';
 import {createTask, getTaskById, getTasksPlanned} from '../../../../../src/data/services/taskService';
 import {getRunningEntry, startTimer} from '../../../../../src/data/services/timeService';
@@ -144,6 +145,19 @@ describe('a day', () => {
     expect(navigate).toHaveBeenLastCalledWith('EverydayTransactionScreen', {isDate: TODAY});
   });
 
+  it('what was written about the day stands with it, opens, and its month has a pen beside the day', async () => {
+    const id = await createDiaryEntry(seed.userId, {day: TODAY, minute: 570, body: 'First snow\nand no gloves'});
+    await show();
+    const chip = await screen.findByRole('button', {name: 'Diary: First snow'});
+    expect(within(chip).getByText('09:30')).toBeTruthy();
+    await fireEvent.press(chip);
+    expect(navigate).toHaveBeenLastCalledWith('DiaryEntryScreen', {entryId: id});
+    await fireEvent.press(screen.getByRole('button', {name: 'Search'}));
+    expect(navigate).toHaveBeenLastCalledWith('SearchScreen');
+    await fireEvent.press(screen.getByText('Month'));
+    expect(await screen.findByLabelText(/^Friday, November 6.*1 diary entr/)).toBeTruthy();
+  });
+
   it('two timers at once are both there', async () => {
     await startTimer(seed.userId, {title: 'Film'}, {startAt: at('14:00')});
     await startTimer(seed.userId, {title: 'Ironing'}, {startAt: at('14:10'), meanwhile: true});
@@ -159,7 +173,7 @@ describe('adding', () => {
     await show();
     await screen.findByLabelText(/^Call, /);
     await tapAt('10:05');
-    expect(offered()).toMatchObject({title: '10:00', choices: [{name: 'did'}, {name: 'block'}]});
+    expect(offered()).toMatchObject({title: '10:00', choices: [{name: 'did'}, {name: 'block'}, {name: 'diary'}]});
     await choose('did');
     expect(navigate).toHaveBeenLastCalledWith('TimeEntryScreen', {
       day: TODAY,
@@ -173,11 +187,11 @@ describe('adding', () => {
   it('an empty place still to come offers a task at that time, and right now both', async () => {
     await show();
     await tapAt('16:20');
-    expect(offered().choices.map(choice => choice.name)).toEqual(['plan', 'block']);
+    expect(offered().choices.map(choice => choice.name)).toEqual(['plan', 'block', 'diary']);
     await choose('plan');
     expect(navigate).toHaveBeenLastCalledWith('TaskScreen', {plannedDay: TODAY, startMinute: 975});
     await tapAt('14:20');
-    expect(offered().choices.map(choice => choice.name)).toEqual(['did', 'plan', 'block']);
+    expect(offered().choices.map(choice => choice.name)).toEqual(['did', 'plan', 'block', 'diary']);
     await choose('did');
     // Never past now.
     expect(navigate).toHaveBeenLastCalledWith('TimeEntryScreen', {
@@ -206,7 +220,10 @@ describe('adding', () => {
       throw new Error('no add button');
     }
     await fireEvent.press(button);
-    expect(offered()).toMatchObject({title: 'Fri, Nov 6', choices: [{name: 'did'}, {name: 'plan'}, {name: 'block'}]});
+    expect(offered()).toMatchObject({
+      title: 'Fri, Nov 6',
+      choices: [{name: 'did'}, {name: 'plan'}, {name: 'block'}, {name: 'diary'}],
+    });
     await choose('did');
     expect(navigate).toHaveBeenLastCalledWith('TimeEntryScreen', {day: TODAY});
   });
@@ -223,7 +240,7 @@ describe('the plan beside the day', () => {
     expect(screen.getByTestId(`card-task ${task}`)).toBeTruthy();
     expect(screen.getByLabelText('Dentist, 10:20 – 11:30, 1 h 10 min')).toBeTruthy();
     await tapAt('07:30', 80);
-    expect(offered().choices.map(choice => choice.name)).toEqual(['plan', 'block']);
+    expect(offered().choices.map(choice => choice.name)).toEqual(['plan', 'block', 'diary']);
     await fireEvent.press(screen.getByRole('button', {name: 'Stop comparing'}));
     expect(screen.queryByText('What happened')).toBeNull();
   });

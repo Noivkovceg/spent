@@ -28,6 +28,7 @@ import type {TimeEntryData} from '../domain/time';
 import {HabitDaySheet} from '../features/habits/sheets/HabitDaySheet';
 import type {DaySaid} from '../features/habits/hooks/useHabitTicking';
 import type {HabitData, HabitEntryData} from '../domain/habits';
+import {DiaryLabelsSheet} from '../features/diary/sheets/DiaryLabelsSheet';
 import {EditHeadingsSheet} from '../features/money/sheets/EditHeadingsSheet';
 import type {EditableHeading} from '../features/money/hooks/useEditHeadings';
 import type {HeadingRows} from '../data/services/headingService';
@@ -87,6 +88,7 @@ registerSheet('pro-ended-sheet', (props: SheetProps<'pro-ended-sheet'>) => <ProE
 registerSheet('account-picker-sheet', (props: SheetProps<'account-picker-sheet'>) => <AccountPickerSheet {...props} />);
 registerSheet('during-picker-sheet', (props: SheetProps<'during-picker-sheet'>) => <DuringPickerSheet {...props} />);
 registerSheet('habit-day-sheet', (props: SheetProps<'habit-day-sheet'>) => <HabitDaySheet {...props} />);
+registerSheet('diary-labels-sheet', (props: SheetProps<'diary-labels-sheet'>) => <DiaryLabelsSheet {...props} />);
 registerSheet('edit-headings-sheet', (props: SheetProps<'edit-headings-sheet'>) => <EditHeadingsSheet {...props} />);
 registerSheet('pdf-share-sheet', (props: SheetProps<'pdf-share-sheet'>) => <PdfShareSheet {...props} />);
 
@@ -123,6 +125,15 @@ declare module 'react-native-actions-sheet' {
         /** What was said of the day so far. */
         entry: HabitEntryData | undefined;
         onSay: (said: DaySaid) => void;
+      };
+    }>;
+    'diary-labels-sheet': SheetDefinition<{
+      payload: {
+        /** The entry's own labels as the sheet opens. */
+        chosen: readonly string[];
+        /** Every label in use. */
+        known: readonly string[];
+        onChange: (labels: readonly string[]) => void;
       };
     }>;
     'icon-picker-sheet': SheetDefinition<{

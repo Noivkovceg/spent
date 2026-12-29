@@ -1098,6 +1098,9 @@ export const ICON_REGISTRY = {
   get 'arrow-right'(): LucideIcon {
     return require('lucide-react-native/icons/arrow-right').default;
   },
+  get 'layout-grid'(): LucideIcon {
+    return require('lucide-react-native/icons/layout-grid').default;
+  },
   get list(): LucideIcon {
     return require('lucide-react-native/icons/list').default;
   },

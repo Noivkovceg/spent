@@ -46,6 +46,7 @@ it('has every day, the time and the money together, and counts a timer on', asyn
     entries: [entry(at('09:00', '2026-11-04'), at('10:00', '2026-11-04')), entry(at('11:30'), null)],
     expenses: [paid('a', 0.1, '2026-11-02'), paid('b', 0.2, `${TODAY}T10:00:00`), paid('out', 9, '2026-11-09')],
     refunds: [],
+    diary: [],
   };
   const {result} = await renderHookInApp(() => useCalendarDays(rows, WEEK, TODAY));
   expect(result.current?.days.map(day => day.day.slice(8))).toEqual(['01', '02', '03', '04', '05', '06', '07']);

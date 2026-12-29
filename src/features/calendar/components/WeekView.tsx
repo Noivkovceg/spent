@@ -17,6 +17,7 @@ import {anyHourLabel} from '../timelineLook';
 import {BlocksReport} from './BlocksReport';
 import {DayColumn} from './DayColumn';
 import {DayMoney} from './DayMoney';
+import {DiaryMark} from './DiaryMark';
 import {SpanHead} from './SpanHead';
 
 interface WeekViewProps {
@@ -95,9 +96,12 @@ export const WeekView: React.FC<WeekViewProps> = ({period, today, rows, onOpenDa
               testID={`week-${picture.day}`}
               style={({pressed}) => [styles.column, pressed && styles.pressed]}>
               <View style={styles.head}>
-                <PrimaryText token="micro" color={colors.secondaryText} numberOfLines={1} maxFontSizeMultiplier={1.2}>
-                  {formatDisplayDate(picture.day, 'weekdayShort')}
-                </PrimaryText>
+                <View style={styles.name}>
+                  <PrimaryText token="micro" color={colors.secondaryText} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+                    {formatDisplayDate(picture.day, 'weekdayShort')}
+                  </PrimaryText>
+                  <DiaryMark picture={picture} />
+                </View>
                 <View style={[styles.date, current && {backgroundColor: colors.accent}]}>
                   <PrimaryText
                     token="meta"
@@ -132,6 +136,7 @@ const styles = StyleSheet.create({
   hours: {width: HOURS - GAP},
   hour: {position: 'absolute', right: 3},
   head: {height: 66, alignItems: 'center', gap: 2},
+  name: {flexDirection: 'row', alignItems: 'center', gap: 2},
   date: {
     minWidth: 28,
     height: 28,

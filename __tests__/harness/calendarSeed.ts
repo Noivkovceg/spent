@@ -17,7 +17,7 @@ export const at = (clock: string, day: IsoDay = TODAY): number => new Date(`${da
 /** The app's own English for `t`; the mock has no plurals, so the form for many stands for both. */
 export const calendarEnglish = (): Record<string, string> => {
   const words: Record<string, string> = {};
-  for (const space of ['schedule', 'time', 'timeReport', 'tasks', 'home', 'common'] as const) {
+  for (const space of ['schedule', 'time', 'timeReport', 'tasks', 'home', 'common', 'diary', 'search'] as const) {
     for (const [key, text] of Object.entries(en[space])) {
       words[`${space}.${key.replace(/_other$/, '')}`] = String(text);
     }

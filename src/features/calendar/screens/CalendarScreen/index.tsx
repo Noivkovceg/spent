@@ -26,6 +26,8 @@ import {useCalendarView, type CalendarSpan} from '../../hooks/useCalendarView';
 /** The days before and after are read along, so a step to one is there at once. */
 const AHEAD = 1;
 
+const openSearch = () => navigate('SearchScreen');
+
 /**
  * The Calendar tab (Spent, stage 2): a day on its time line, the time blocks behind and what was done
  * on them; a week of such days side by side; a month of them, small.
@@ -59,6 +61,7 @@ export const CalendarScreen = () => {
           <AppBar
             variant="tab"
             title={<CalendarTitle title={view.title} span={span} onStep={view.step} onPickDate={view.pickDate} />}
+            actions={[<IconButton icon="search" accessibilityLabel={t('search.title')} onPress={openSearch} />]}
           />
           <View style={styles.spans}>
             <View style={gs.flex1}>

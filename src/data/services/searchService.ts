@@ -5,6 +5,11 @@ import type {Income} from '../database/models/Income';
 import {formatDate, toDayKey} from '../../domain/dates';
 import type {SearchRecord} from '../../domain/search';
 import {durationOf} from '../../domain/time';
+import {nameOfEntry, wordsOfEntry} from '../../domain/diary';
+import type {IsoDay} from '../../domain/types';
+import {getBlockRules, getBlocks} from './blockService';
+import {getDiary} from './diaryService';
+import {getHabitEntries, getHabits} from './habitService';
 import {getRefundedAmounts} from './refundService';
 import {getTasks} from './taskService';
 import {getEntriesIn} from './timeService';
@@ -33,6 +38,9 @@ const toMoneyRecord = (kind: 'expense' | 'income', row: RawMoney, refunded: numb
   refunded,
 });
 
+/** Every day anything can be on. */
+const EVER: readonly [IsoDay, IsoDay] = ['1900-01-02', '9999-12-30'];
+
 /**
  * Everything of the user's that can be found by a word. Read once when the search opens (and after a
  * change), not on every letter: SQLite compares only Latin letters without their case, so the words
@@ -40,13 +48,19 @@ const toMoneyRecord = (kind: 'expense' | 'income', row: RawMoney, refunded: numb
  */
 export const getSearchRecords = async (userId: string, now: number = Date.now()): Promise<SearchRecord[]> => {
   const mine = Q.where('user_id', userId);
-  const [expenses, incomes, refunded, entries, tasks] = await Promise.all([
+  const [expenses, incomes, refunded, entries, tasks, rules, blocks, diary, habits, habitDays] = await Promise.all([
     database.get<Expense>('expenses').query(mine).unsafeFetchRaw() as Promise<RawMoney[]>,
     database.get<Income>('incomes').query(mine).unsafeFetchRaw() as Promise<RawMoney[]>,
     getRefundedAmounts(userId),
     getEntriesIn(userId, {start: 0, end: Number.MAX_SAFE_INTEGER}),
     getTasks(userId, 0),
+    getBlockRules(userId),
+    getBlocks(userId, ...EVER),
+    getDiary(userId),
+    getHabits(userId, true),
+    getHabitEntries(userId, ...EVER),
   ]);
+  const habitTitles = new Map(habits.map(({id, title}) => [id, title]));
   return [
     ...expenses.map(row => toMoneyRecord('expense', row, refunded[row.id] ?? 0)),
     ...incomes.map(row => toMoneyRecord('income', row, 0)),
@@ -70,5 +84,60 @@ export const getSearchRecords = async (userId: string, now: number = Date.now())
       order: -task.sortOrder,
       done: task.doneAt !== null,
     })),
+    ...rules
+      // One that has ended still stands on the days behind it, but there is nothing more to open.
+      .filter(({untilDay}) => untilDay === null)
+      .map((rule): SearchRecord => ({
+        kind: 'event',
+        id: rule.id,
+        opens: rule.id,
+        title: rule.title,
+        note: '',
+        categoryId: rule.categoryId,
+        day: '',
+        order: -rule.startMinute,
+      })),
+    ...blocks
+      .filter(({skipped}) => !skipped)
+      .map((block): SearchRecord => ({
+        kind: 'event',
+        id: block.id,
+        title: block.title,
+        note: '',
+        categoryId: block.categoryId,
+        day: block.day,
+        order: block.startAt,
+      })),
+    ...diary.map((entry): SearchRecord => ({
+      kind: 'diary',
+      id: entry.id,
+      title: nameOfEntry(entry),
+      note: [wordsOfEntry(entry), ...entry.labels].join('\n'),
+      categoryId: null,
+      day: entry.day,
+      order: entry.minute ?? -1,
+    })),
+    ...habits.map((habit): SearchRecord => ({
+      kind: 'habit',
+      id: habit.id,
+      title: habit.title,
+      note: [habit.question, habit.note].filter(Boolean).join('\n'),
+      categoryId: habit.categoryId,
+      day: '',
+      order: -habit.sortOrder,
+    })),
+    // A day of a habit is found by the note made on it.
+    ...habitDays
+      .filter(({note}) => note !== '')
+      .map((entry): SearchRecord => ({
+        kind: 'habit',
+        id: entry.id,
+        opens: entry.habitId,
+        title: habitTitles.get(entry.habitId) ?? '',
+        note: entry.note,
+        categoryId: null,
+        day: entry.day,
+        order: 0,
+      })),
   ];
 };

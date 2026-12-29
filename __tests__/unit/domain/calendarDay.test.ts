@@ -3,6 +3,7 @@ import {calendarDay, type CalendarRows} from '../../../src/domain/calendarDay';
 import {HOUR_MS, MINUTE_MS, PLAIN_TASK_PLAN, type TaskData, type TimeEntryData} from '../../../src/domain/time';
 import type {IsoDay} from '../../../src/domain/types';
 import {WORK_DAYS} from '../../../src/domain/weekdays';
+import {diaryEntry} from '../../harness/diaryEntry';
 
 const DAY = '2026-10-05' as const; // a Monday
 const at = (clock: string, day: IsoDay = DAY): number => new Date(`${day}T${clock}:00`).getTime();
@@ -48,6 +49,7 @@ const rows = (over: Partial<CalendarRows> = {}): CalendarRows => ({
   tasks: [],
   expenses: [],
   refunds: [],
+  diary: [],
   ...over,
 });
 const day = (over: Partial<CalendarRows>, now = NOW) => calendarDay(rows(over), DAY, now);
@@ -129,4 +131,15 @@ it('keeps the ordinary blocks beside the ones that really were', () => {
   expect(picture.usual.map(block => [block.start, block.end])).toEqual([[at('09:00'), at('18:00')]]);
   expect(picture.blocks.map(block => [block.start, block.end])).toEqual([[at('10:00'), at('17:00')]]);
   expect((picture.blocks[0]?.end ?? 0) - (picture.blocks[0]?.start ?? 0)).toBe(420 * MINUTE_MS);
+});
+
+it('has what was written about that day alone, also what was put away since', () => {
+  const picture = day({
+    diary: [
+      diaryEntry({id: 'morning', day: DAY}),
+      diaryEntry({id: 'put away', day: DAY, archivedAt: NOW}),
+      diaryEntry({id: 'before', day: '2026-10-04'}),
+    ],
+  });
+  expect(picture.diary.map(({id}) => id)).toEqual(['morning', 'put away']);
 });

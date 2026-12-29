@@ -30,6 +30,7 @@ import {UpgradeSheet} from '../../../src/features/pro/sheets/UpgradeSheet';
 import {ProEndedSheet} from '../../../src/features/pro/sheets/ProEndedSheet';
 import {AccountPickerSheet} from '../../../src/ui/sheets/AccountPickerSheet';
 import {DuringPickerSheet} from '../../../src/ui/sheets/DuringPickerSheet';
+import {DiaryLabelsSheet} from '../../../src/features/diary/sheets/DiaryLabelsSheet';
 import {HabitDaySheet} from '../../../src/features/habits/sheets/HabitDaySheet';
 import {EditHeadingsSheet} from '../../../src/features/money/sheets/EditHeadingsSheet';
 import '../../../src/navigation/sheets'; // registers, through the mock below (jest hoists it above the imports)
@@ -68,6 +69,7 @@ const EXPECTED: Record<string, unknown> = {
   'upgrade-sheet': UpgradeSheet,
   'pro-ended-sheet': ProEndedSheet,
   'account-picker-sheet': AccountPickerSheet,
+  'diary-labels-sheet': DiaryLabelsSheet,
   'during-picker-sheet': DuringPickerSheet,
   'edit-headings-sheet': EditHeadingsSheet,
   'habit-day-sheet': HabitDaySheet,
