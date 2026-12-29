@@ -8,12 +8,12 @@ An offline Android app that shows where your money and your time went, and helps
 
 - **Today:** start and stop a timer, name it when you finish, correct its times later, tick off tasks and habits, and see where the day's time and money went
 - **Calendar:** wide time blocks (work, sleep, the way there), with tasks, timed activities and expenses inside them. The time of a block is never added to the time of what you did in it
-- **Money:** expenses, income, debts, budgets, accounts and recurring payments. A payment in another currency is counted in your own at the rate you give
+- **Money:** expenses, income, debts, budgets, accounts and recurring payments. What you pay for often is one tap. A payment in another currency is counted in your own at the rate you give. The budget says so when the month is on its way past it
 - **Habits:** daily, weekly or by a number, with a strength score, reminders, and Loop Habit Tracker import. A timer can tick one off
 - **Together:** an expense paid while a timer runs belongs to that timer, and money and time share one list of categories
 - **Stats:** money, time, screen time and trends, by week and month
-- **Monthly review:** what changed since the month before and what it had to do with, and one or two goals for the next
-- **Yours:** no account and no internet permission. Export and import everything, including a backup made by zero 3.0.0
+- **Monthly review:** what changed since the month before and what it had to do with, one or two goals for the next, and a "what if": the bus instead of the taxi, in money and in time
+- **Yours:** no account and no internet permission. Export and import everything, including a backup made by zero 3.0.0. If you like, Spent opens only with your phone's own lock
 - Light and dark, with eight accent colours
 
 Screen time comes from Android's own record of which app was open, and only once you allow it on the phone's "Usage access" page. It says which app and for how long, never what you did in it, and it stays on the phone.

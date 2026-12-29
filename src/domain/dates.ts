@@ -35,7 +35,7 @@ export const daysInMonth = (year: number, monthIndex: number): number => new Dat
 export const toYearMonth = (year: number, monthIndex: number): string =>
   `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
 
-/** @internal test */
+/** How many whole `unit`s `date1` is after `date2`. */
 export const diffDates = (date1: DateInput, date2: DateInput, unit: DateUnit = 'day'): number => {
   return parseDate(date1).diff(parseDate(date2), unit);
 };

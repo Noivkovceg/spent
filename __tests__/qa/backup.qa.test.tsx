@@ -414,7 +414,7 @@ describe('SET delete all data and currency change', () => {
     const counts = await countAllRecords();
     expect(counts.total).toBe(0);
     expect(Object.values(counts.byTable).every(n => n === 0)).toBe(true);
-    expect(Object.keys(counts.byTable).length).toBe(22);
+    expect(Object.keys(counts.byTable).length).toBe(23);
     expect(await getAllUsers()).toEqual([]);
   });
 

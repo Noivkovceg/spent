@@ -19,6 +19,7 @@ import {
   type GoalRows,
 } from '../../../domain/goalProgress';
 import type {GoalKind, MonthGoalData} from '../../../domain/goals';
+import {distinctTitles} from '../../../domain/titleGroups';
 import type {Bound} from '../../../domain/habits';
 import {appTotals} from '../../../domain/screenTime';
 import {MAX_AMOUNT} from '../../../domain/limits';
@@ -136,16 +137,20 @@ export const useMonthGoalForm = (month: string, goal: MonthGoalData | null, open
       };
       return goalsNow([asGoal], list, period, read.now)[0]?.value ?? 0;
     };
+    const isRecorded = kind !== 'habit' && kind !== 'screen';
+    const recorded = kind === 'time' ? read.rows.entries : read.rows.payments;
     return {
-      facts: kind === 'habit' || kind === 'screen' ? NOTHING : factsIn(read.rows, last),
+      /** What there was of it, by name: "Taxi" counts "Taxi to the market" too, and the user should see that it does. */
+      titles: isRecorded && subject.title !== '' ? distinctTitles(recorded.filter(row => isAbout(subject, row))) : [],
+      facts: isRecorded ? factsIn(read.rows, last) : NOTHING,
       value: valueIn(read.rows, last),
       valueBefore: valueIn(read.rowsBefore, before),
     };
   }, [read, named, subject, kind, habitId, last, before]);
 
   const baseline = lately?.value ?? (kind === from.kind ? (from.baseline ?? 0) : 0);
-  // A weekly goal for the same thing already says which way the user wants it to go.
-  const weekly = kind === 'time' ? read?.timeGoals.find(one => named && isAbout(subject, one)) : undefined;
+  // A weekly goal it falls under already says which way the user wants it to go.
+  const weekly = kind === 'time' ? read?.timeGoals.find(one => named && isAbout(one, subject)) : undefined;
   const direction =
     chosenDirection ?? weekly?.kind ?? startingDirection(kind, baseline, lately?.valueBefore ?? baseline);
   const start = startingTarget(kind, direction, baseline);
@@ -304,8 +309,8 @@ export const useMonthGoalForm = (month: string, goal: MonthGoalData | null, open
     /** What the user set by hand, for the question before leaving: a starting figure that moves is no change. */
     touched: {direction: chosenDirection, target: chosenTarget, amount},
     named,
-    /** What there was last month: its days, its count, and what the goal would save. Null until it is about something. */
-    last: lately && {period: last, ...lately.facts, value: lately.value},
+    /** What there was last month: its days, its count, and under which titles. Null until it is about something. */
+    last: lately && {period: last, ...lately.facts, value: lately.value, titles: lately.titles},
     saves: lately && isComplete ? goalSaving({kind, direction, target}, lately.facts) : null,
     isComplete,
     save,

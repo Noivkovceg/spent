@@ -85,3 +85,23 @@ it('a pick made with Pro is not sent once Pro is off', async () => {
   expect(result.current.shown).toBe(false);
   expect(result.current.chosen).toBeUndefined();
 });
+
+it('filled in with a usual payment’s account: sent while money can be paid from it, and a pick replaces it', async () => {
+  await act(async () => setEntitlement({state: 'subscribed'}));
+  const {result} = await renderHookInApp(() => useEntryAccount());
+  await waitFor(() => expect(result.current.shown).toBe(true));
+  await act(async () => result.current.fill(seed.bank));
+  expect(result.current.chosen).toBe(seed.bank);
+  expect(result.current.selected?.id).toBe(seed.bank);
+  await act(async () => result.current.fill('gone'));
+  expect(result.current.chosen).toBeUndefined();
+  expect(result.current.selected?.id).toBe(seed.cash);
+
+  jest.spyOn(SheetManager, 'show').mockImplementation(async (_id, options) => {
+    (options as {payload: {onSelect: (id: string) => void}}).payload.onSelect(seed.cash); // the picker's own payload
+    return undefined;
+  });
+  await act(async () => result.current.fill(seed.bank));
+  await act(async () => result.current.pick());
+  expect(result.current.chosen).toBe(seed.cash);
+});

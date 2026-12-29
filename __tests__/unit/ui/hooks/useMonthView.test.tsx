@@ -252,3 +252,20 @@ it('leaves a delete waiting out its undo window out of Spent and Money in at onc
   await act(async () => view.result.current.undo.offer(waiting(String(bonus))));
   expect(view.result.current.month.totals.received).toBe(0);
 });
+
+it('says where the month under way is going when that is over its budget, and nothing of a past one', async () => {
+  jest.setSystemTime(NOW);
+  const [user] = await services.getAllUsers();
+  const userId = user?.id ?? '';
+  const [food] = await services.getAllCategoriesByUserId(userId, 'expense');
+  await services.upsertBudget(userId, 800, {kind: 'month', yearMonth: '2026-11'});
+  for (const day of ['04', '05', '06', '07', '08', '09', '10']) {
+    await services.createExpense(userId, 'Lunch', 40, '', food?.id ?? '', `2026-11-${day}T13:00:00`);
+  }
+  const view = await showMonth(10, 2026);
+  // 600 spent, of which the taxi of 300 was once; the other 300 in 15 days, and 15 days to come.
+  expect(view.current.totals.spent).toBe(600);
+  expect(view.current.budget).toMatchObject({exceeded: false, pace: 900});
+  await act(() => view.current.month.shift(-1));
+  expect(view.current.budget).toMatchObject({exceeded: true, pace: null});
+});

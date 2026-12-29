@@ -15,6 +15,7 @@ import {resetLocalizeMock, setMockUses24HourClock} from '../../../../harness/moc
 import {seedAccounts, type AccountsSeed} from '../../../../harness/accountsSeed';
 import {seedReviewMonths, type ReviewSeed} from '../../../../harness/reviewSeed';
 import {renderInApp} from '../../../../harness/render';
+import * as services from '../../../../harness/services';
 
 const {createMonthGoal, createTimeGoal, getMonthGoals} = goalService;
 
@@ -109,6 +110,23 @@ it('a new one offers what the money went to; the amount starts a fifth lower and
     target: 200,
     baseline: 240,
   });
+});
+
+it('"Taxi" counts every taxi, and says which it found', async () => {
+  for (const [title, day] of [
+    ['Taxi to the market', '20'],
+    ['Taxi to the office', '21'],
+    ['Taxidermy', '22'],
+  ] as const) {
+    await services.createExpense(seed.userId, title, 25, '', months.transport, `2026-11-${day}T18:20:00`);
+  }
+  await show({kind: 'count', title: 'Taxi', baseline: 14});
+  expect(
+    screen.getByText('November: 16 times, ₹148 in all. Taxi, Taxi to the market and others like them together.'),
+  ).toBeOnTheScreen();
+  await fireEvent.changeText(screen.getByPlaceholderText('Taxi, coffee, study'), 'Taxi to');
+  await settle();
+  expect(screen.getByText('November: 2 times, ₹50 in all. Taxi to the market and Taxi to the office together.')).toBeOnTheScreen();
 });
 
 it('a whole category, in money', async () => {

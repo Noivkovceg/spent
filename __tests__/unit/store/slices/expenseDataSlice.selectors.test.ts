@@ -8,7 +8,11 @@
 import type {ExpenseWithCategory} from '../../../../src/domain/types';
 import type {RefundListRow} from '../../../../src/domain/types';
 import {store} from '../../../../src/store/store';
-import {fetchExpensesByMonth, selectMonthTotals} from '../../../../src/store/slices/expenseDataSlice';
+import {
+  fetchExpensesByMonth,
+  selectEverydaySpending,
+  selectMonthTotals,
+} from '../../../../src/store/slices/expenseDataSlice';
 import {sumAmounts} from '../../../../src/domain/money';
 /** The month thunk's payload: expenses, the month's refunds, refunded per expense. */
 type SpendingPeriod = Parameters<typeof fetchExpensesByMonth.fulfilled>[0];
@@ -113,4 +117,29 @@ it('leaves out an expense waiting on the undo strip, with its refunds, and stays
   expect(selectMonthTotals(store.getState(), '2026-10', '2026-10-30', pending)).toBe(first);
   // A refund alone waiting on the strip comes off what came back.
   expect(selectMonthTotals(store.getState(), '2026-10', '2026-10-30', new Set(['fare'])).total).toBe(110);
+});
+
+it('the everyday part leaves out a delete that waits on its undo, with what came back of it', () => {
+  const refund: RefundListRow = {
+    id: 'back',
+    expenseId: 'lunch',
+    amount: 4,
+    date: '2026-10-05',
+    note: '',
+    title: 'lunch',
+    categoryId: 'c',
+  };
+  const period: SpendingPeriod = {
+    expenses: [row('lunch', 10, '2026-10-04'), row('taxi', 20, '2026-10-05'), row('rent', 900, '2026-10-02')],
+    refunds: [refund],
+    refundedByExpense: {lunch: 4},
+  };
+  store.dispatch(fetchExpensesByMonth.pending('r9', '2026-10'));
+  store.dispatch(fetchExpensesByMonth.fulfilled(period, 'r9', '2026-10'));
+  const everyday = (hidden: ReadonlySet<string>) =>
+    selectEverydaySpending(store.getState(), '2026-10', '2026-10-30', hidden, 3000);
+  const none = new Set<string>();
+  expect(everyday(none)).toEqual({spent: 26, days: 2});
+  expect(everyday(none)).toBe(everyday(none));
+  expect(everyday(new Set(['lunch']))).toEqual({spent: 20, days: 1});
 });

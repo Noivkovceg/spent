@@ -65,7 +65,7 @@ const fetchExpenseRows = (...clauses: Clause[]): Promise<RawExpenseRow[]> =>
     .query(...clauses)
     .unsafeFetchRaw();
 
-/** An expense as the widget's "quick" and "add again" pickers read it: no category join, no model. */
+/** An expense as the "quick", "add again" and usual payment pickers read it: no category join, no model. */
 interface RecentExpenseRow {
   title: string;
   amount: number;
@@ -74,6 +74,8 @@ interface RecentExpenseRow {
   date: string;
   /** The account it was paid from, so "Add again" repeats it there (manual-2026-12 F34). */
   accountId: string | null;
+  /** Made by a repeat rule. */
+  recurring: boolean;
 }
 
 /**
@@ -91,6 +93,7 @@ export const getExpenseRowsSince = async (userId: string, sinceDay: string): Pro
     categoryId: String(row.category_id ?? ''),
     date: String(row.date ?? ''),
     accountId: row.account_id ?? null,
+    recurring: Boolean(row.recurring_id),
   }));
 };
 

@@ -21,6 +21,7 @@ import {SPACE, gs} from '../../../ui/globalStyles';
 import {MoneyField} from '../../../ui/molecules/MoneyField';
 import {useExpenseForm, type EditedExpense} from '../hooks/useExpenseForm';
 import {ExpenseRefunds} from './ExpenseRefunds';
+import {UsualPayments} from './UsualPayments';
 import {useDailyAllowanceHint} from '../hooks/useDailyAllowanceHint';
 import {Amount} from '../../../ui/atoms/Amount';
 import {Icon} from '../../../ui/atoms/Icons';
@@ -61,6 +62,9 @@ const ExpenseEntryComponent: React.FC<ExpenseEntryProps> = ({editing, draft, car
   // F5: Add pressed with no category; the message stays until one is picked.
   const [categoryAsked, setCategoryAsked] = useState(false);
   const {
+    usual,
+    usualChosen,
+    fillWith,
     account,
     during,
     paidIn,
@@ -195,6 +199,18 @@ const ExpenseEntryComponent: React.FC<ExpenseEntryProps> = ({editing, draft, car
                 : t('transaction.dailyRemaining', {amount: formatAmount(Math.round(dailyBudgetInfo.dailyRemaining))})}
             </Amount>
           </View>
+        ) : null}
+
+        {usual.length > 0 ? (
+          <UsualPayments
+            payments={usual}
+            chosen={usualChosen}
+            onChoose={payment => {
+              // Filled in full: the keyboard makes way for the rest of the form and Add.
+              Keyboard.dismiss();
+              fillWith(payment);
+            }}
+          />
         ) : null}
 
         <CustomInput

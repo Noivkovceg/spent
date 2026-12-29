@@ -30,6 +30,7 @@ import {RADIUS, SPACE, gs} from '../../../../ui/globalStyles';
 import {DirectionField} from '../../components/DirectionField';
 import {SubjectField} from '../../components/SubjectField';
 import {TargetStepper} from '../../components/TargetStepper';
+import {togetherSentence} from '../../findingText';
 import {figureWords} from '../../goalText';
 import {useMonthGoalForm, type GoalOpening} from '../../hooks/useMonthGoalForm';
 import {useSay} from '../../hooks/useSay';
@@ -211,7 +212,7 @@ const GoalForm: React.FC<{month: string; goal: MonthGoalData | null; opening: Go
         {lately ? (
           <View style={[styles.lately, {backgroundColor: colors.accentSoft}]} accessible testID="goal-last">
             <PrimaryText token="body" color={colors.onAccentSoft}>
-              {lately}
+              {[lately, ...togetherSentence(last?.titles ?? [], say)].join(' ')}
             </PrimaryText>
             {form.saves === null ? null : (
               <PrimaryText token="body" weight="semibold" color={colors.onAccentSoft} style={gs.mt5}>

@@ -22,6 +22,8 @@ interface BudgetMeterProps {
     billsStillDue: number;
     free: number;
     dailyLeft: number;
+    /** What the month comes to as it goes, when that is clearly over the budget. */
+    pace: number | null;
   };
   /** A past (or future) month has no "today". */
   isCurrentMonth: boolean;
@@ -41,7 +43,8 @@ const BILLS_HIT_SLOP = {top: 12, bottom: 12, left: 12, right: 12};
  * Home's budget card (ZERO_3.0_TO_FIX_APPROVED A5): the card is the budget,
  * divided in proportion from the start edge: spent (pale), free (green, with
  * the card's largest figure) and bills still due (striped). One line under
- * it: what is left today, and the bills, which open Coming up.
+ * it: what is left today, and the bills, which open Coming up; and a last one while
+ * the month is on its way past the budget.
  *
  * One element for a screen reader, read as one sentence; the bills link is
  * its action, and stays a button of its own where the platform reaches it.
@@ -51,7 +54,7 @@ export const BudgetMeter = React.memo(({status, isCurrentMonth, onBillsPress}: B
   const colors = useThemeColors();
   const formatAmount = useFormatAmount();
   const {fontScale} = useWindowDimensions();
-  const {amount, exceeded, over, fill, billsFill, billsStillDue, free, dailyLeft} = status;
+  const {amount, exceeded, over, fill, billsFill, billsStillDue, free, dailyLeft, pace} = status;
 
   const hasBills = billsStillDue > 0;
   // Over budget the whole meter is the spent part: nothing is free, and no room is left to show bills in.
@@ -82,6 +85,7 @@ export const BudgetMeter = React.memo(({status, isCurrentMonth, onBillsPress}: B
   // F103 (owner ruling C27): one wording, "₹X left today", with money left and used up alike.
   const todayText = todaySentence;
   const billsText = formatAmount(billsStillDue);
+  const paceText = pace === null ? '' : t('home.meterPace', {amount: formatAmount(pace)});
 
   // Separate facts joined for a screen reader, each a whole sentence part of its own.
   const label = [
@@ -91,6 +95,7 @@ export const BudgetMeter = React.memo(({status, isCurrentMonth, onBillsPress}: B
     }),
     todaySentence,
     hasBills ? t('home.meterHeldForBills', {amount: billsText}) : '',
+    paceText,
   ]
     .filter(Boolean)
     .join(', ');
@@ -206,6 +211,15 @@ export const BudgetMeter = React.memo(({status, isCurrentMonth, onBillsPress}: B
               <Icon name="chevron-right" size={12} color={colors.secondaryText} />
             </TouchableOpacity>
           ) : null}
+        </View>
+      ) : null}
+
+      {paceText ? (
+        // The bills' link is 48 high: room enough above. A sentence, so it wraps where a figure would shrink.
+        <View style={[hasBills ? undefined : gs.mt6, gs.px3]} testID="budget-meter-pace">
+          <PrimaryText token="meta" color={colors.secondaryText}>
+            {paceText}
+          </PrimaryText>
         </View>
       ) : null}
     </View>

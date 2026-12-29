@@ -19,6 +19,7 @@ import {
 } from './time';
 import {screenPerDay, type ScreenDay} from './screenTime';
 import {busiestHours} from './timeReport';
+import {distinctTitles, groupTitles, titleCovers} from './titleGroups';
 import {titleKey} from './titleKey';
 import type {IsoDay} from './types';
 import {weekdayOf, type Weekday} from './weekdays';
@@ -85,6 +86,12 @@ export interface PaymentPattern {
   during: {count: number; title: string} | null;
 }
 
+/**
+ * The titles spoken of as one, the most frequent first: "Taxi to the market" and "Taxi to the office" as "Taxi".
+ * Left out for a thing that has one title.
+ */
+type Together = readonly string[];
+
 /** `before` is null when the month before was not recorded, so there is nothing to compare with. */
 export type Finding =
   | {
@@ -96,6 +103,7 @@ export type Finding =
       spent: number;
       before: {count: number; spent: number};
       pattern: PaymentPattern;
+      together?: Together;
     }
   | {
       kind: 'category';
@@ -115,6 +123,7 @@ export type Finding =
       average: number;
       before: number | null;
       pattern: PaymentPattern;
+      together?: Together;
     }
   | {kind: 'largest'; categoryId: string; spent: number; percent: number}
   | {kind: 'weekday'; weekday: Weekday; perDay: number; otherPerDay: number}
@@ -254,7 +263,9 @@ const placesIn = (entries: readonly TimeEntryData[], blocks: readonly PlacedBloc
     // A timed taxi ride is the taxi: "taxi, mostly during taxi" says nothing.
     return names.filter(
       (name, i) =>
-        titleKey(name) !== titleKey(payment.title) && names.findIndex(n => titleKey(n) === titleKey(name)) === i,
+        !titleCovers(name, payment.title) &&
+        !titleCovers(payment.title, name) &&
+        names.findIndex(n => titleKey(n) === titleKey(name)) === i,
     );
   };
 };
@@ -328,7 +339,6 @@ const spentBy = (
   );
 };
 
-const byTitle = (row: {title: string}): string | null => titleKey(row.title) || null;
 const byCategory = (row: {categoryId: string}): string => row.categoryId;
 
 const NOTHING: Spent = {payments: [], spent: 0};
@@ -366,6 +376,15 @@ const moneyFindings = (rows: ReviewRows, months: ReviewMonths, blocks: readonly 
   const placesOf = placesIn(rows.entries, blocks);
   const found: Weighed[] = [];
 
+  // Both months at once, so that a thing is the same thing in each.
+  const groupOf = groupTitles([...payments, ...paymentsBefore]);
+  const byTitle = (row: {title: string}): string | null => groupOf(row.title).key || null;
+  /** What a thing is called, and its titles when it has several. */
+  const called = (named: {title: string}, own: readonly ReviewPayment[]): {title: string; together?: Together} => {
+    const together = distinctTitles(own);
+    return {title: groupOf(named.title).name, ...(together.length > 1 ? {together} : {})};
+  };
+
   const titles = spentBy(payments, refunds, byTitle);
   const titlesBefore = spentBy(paymentsBefore, refundsBefore, byTitle);
   /** Titles already spoken of. */
@@ -398,7 +417,7 @@ const moneyFindings = (rows: ReviewRows, months: ReviewMonths, blocks: readonly 
             finding: {
               kind: 'title',
               change: change > 0 ? 'more' : 'less',
-              title: named.title.trim(),
+              ...called(named, here.payments.length > 0 ? here.payments : there.payments),
               categoryId: named.categoryId,
               count: here.payments.length,
               spent: here.spent,
@@ -446,7 +465,7 @@ const moneyFindings = (rows: ReviewRows, months: ReviewMonths, blocks: readonly 
           before: earlier,
           change,
           mostlyKey: mostly?.key ?? null,
-          mostly: mostly && named ? {title: named.title.trim(), change: mostly.change} : null,
+          mostly: mostly && named ? {title: groupOf(named.title).name, change: mostly.change} : null,
         };
       })
       .filter(
@@ -509,7 +528,7 @@ const moneyFindings = (rows: ReviewRows, months: ReviewMonths, blocks: readonly 
         found.push({
           finding: {
             kind: 'often',
-            title: named.title.trim(),
+            ...called(named, own),
             categoryId: named.categoryId,
             count: own.length,
             spent,
@@ -615,6 +634,7 @@ const moneyFindings = (rows: ReviewRows, months: ReviewMonths, blocks: readonly 
     .forEach(({place, own, spent}) => {
       const counts = groupBy(own, byTitle);
       const top = topOf(new Map([...counts].map(([key, list]): [string, number] => [key, list.length])));
+      const named = top && top.total >= LEAST_TIMES ? newestOf(counts.get(top.key) ?? []) : undefined;
       found.push({
         finding: {
           kind: 'during',
@@ -622,7 +642,7 @@ const moneyFindings = (rows: ReviewRows, months: ReviewMonths, blocks: readonly 
           count: own.length,
           spent,
           percent: Math.round((100 * spent) / total),
-          mostly: top && top.total >= LEAST_TIMES ? (newestOf(counts.get(top.key) ?? [])?.title.trim() ?? null) : null,
+          mostly: named ? groupOf(named.title).name : null,
         },
         weight: 0.08 + 0.3 * (spent / total),
       });
@@ -1029,15 +1049,21 @@ export const goalFrom = (finding: Finding): GoalSeed | null => {
   }
 };
 
-/** Whether a goal like this one is among those already set: about the same thing, in money or times, in time, on the phone, or a habit. */
+/**
+ * Whether a goal like this one is among those already set: about the same thing or one it is part of ("Taxi"
+ * for "Taxi to the market"), in money or times, or in time; a habit; the phone, or an app by its very name.
+ */
 export const isGoalSet = (seed: GoalSeed, goals: readonly MonthGoalData[]): boolean => {
   const measure = (kind: MonthGoalData['kind']) => (kind === 'count' ? 'money' : kind);
   return goals.some(goal =>
     seed.kind === 'habit'
       ? goal.kind === 'habit' && goal.habitId === seed.habitId
       : measure(goal.kind) === measure(seed.kind) &&
-        titleKey(goal.title) === titleKey(seed.title) &&
-        (seed.title !== '' || goal.categoryId === seed.categoryId),
+        (goal.title === ''
+          ? seed.title === '' && goal.categoryId === seed.categoryId
+          : seed.kind === 'screen'
+            ? goal.title === seed.title
+            : titleCovers(goal.title, seed.title)),
   );
 };
 

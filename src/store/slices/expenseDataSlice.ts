@@ -17,6 +17,7 @@ import {
 } from '../../data/services/refundService';
 import {selectUserId} from './userIdSlice';
 import type {AppDispatch} from '../store';
+import {everydaySpending} from '../../domain/budgetMath';
 import {onDay, spendingOf, toSpendRows} from '../../domain/periodMath';
 import {currentPeriodFor, monthKeyOf} from '../../pro/monthStart';
 import {monthStartChanged} from '../monthStartChanged';
@@ -235,6 +236,15 @@ export const selectRefundedByExpense = (state: RootState, yearMonth: string) =>
 
 const NOTHING_HIDDEN: ReadonlySet<string> = new Set();
 
+/** A month without the entries whose delete waits on the undo strip, and without their refunds. */
+const shownOf = ({expenses, refunds}: SpendingPeriod, hidden: ReadonlySet<string>) =>
+  hidden.size === 0
+    ? {expenses, refunds}
+    : {
+        expenses: expenses.filter(e => !hidden.has(String(e.id))),
+        refunds: refunds.filter(r => !hidden.has(r.id) && !hidden.has(r.expenseId)),
+      };
+
 /**
  * `yearMonth`'s spending (net of the refunds dated in it, R2), its expense
  * count, the part dated `today` (YYYY-MM-DD, by local day so a row stored
@@ -251,10 +261,8 @@ export const selectMonthTotals = createSelector(
     (_state: RootState, _yearMonth: string, today: string) => today,
     (_state: RootState, _yearMonth: string, _today: string, hidden: ReadonlySet<string> = NOTHING_HIDDEN) => hidden,
   ],
-  ({expenses: allExpenses, refunds: allRefunds}, today, hidden) => {
-    const expenses = hidden.size === 0 ? allExpenses : allExpenses.filter(e => !hidden.has(String(e.id)));
-    const refunds =
-      hidden.size === 0 ? allRefunds : allRefunds.filter(r => !hidden.has(r.id) && !hidden.has(r.expenseId));
+  (period, today, hidden) => {
+    const {expenses, refunds} = shownOf(period, hidden);
     // spendingOf / onDay: the same rule periodSummaryService applies to the database (audit §4.1).
     const month = spendingOf(expenses, refunds);
     return {
@@ -263,6 +271,20 @@ export const selectMonthTotals = createSelector(
       today: spendingOf(onDay(expenses, today), onDay(refunds, today)).spent,
       refunded: month.refunded,
     };
+  },
+);
+
+/** The day-to-day part of `yearMonth`'s spending up to `today`, next to its `budget`: what the budget's pace is of. */
+export const selectEverydaySpending = createSelector(
+  [
+    selectPeriod,
+    (_state: RootState, _yearMonth: string, today: string) => today,
+    (_state: RootState, _yearMonth: string, _today: string, hidden: ReadonlySet<string>) => hidden,
+    (_state: RootState, _yearMonth: string, _today: string, _hidden: ReadonlySet<string>, budget: number) => budget,
+  ],
+  (period, today, hidden, budget) => {
+    const {expenses, refunds} = shownOf(period, hidden);
+    return everydaySpending(expenses, refunds, budget, today);
   },
 );
 

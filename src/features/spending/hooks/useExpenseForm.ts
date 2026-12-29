@@ -15,6 +15,7 @@ import {appendErrorLog} from '../../../platform/errorLog';
 import {createAmountSchema, expenseDescriptionSchema, optionalTitleSchema} from '../../../i18n/validationSchema';
 import {displayCategoryName} from '../../../i18n/displayNames';
 import {formatDate, getISODateTime, toDayKey} from '../../../domain/dates';
+import {usualPayments, type UsualPayment} from '../../../domain/usualPayments';
 import type {IsoDay} from '../../../domain/types';
 import {saveRepeating, useRepeat} from '../../../ui/hooks/useRepeat';
 import {navigate} from '../../../platform/navigationUtils';
@@ -198,8 +199,9 @@ export const useExpenseForm = (
 
   // D-G: the chips are the most used categories first (the quick-add sheet's
   // order). The uses are read once; the list itself follows the store, so a
-  // category made from this form shows at once.
+  // category made from this form shows at once. What is paid for again and again comes from the same read.
   const [usedCategoryIds, setUsedCategoryIds] = useState<readonly string[]>([]);
+  const [usual, setUsual] = useState<readonly UsualPayment[]>([]);
   useEffect(() => {
     if (!userId) {
       return;
@@ -209,6 +211,7 @@ export const useExpenseForm = (
       .then(rows => {
         if (live) {
           setUsedCategoryIds(rows.map(row => row.categoryId));
+          setUsual(usualPayments(rows, new Date()));
         }
       })
       .catch((error: unknown) => appendErrorLog(error, false));
@@ -380,7 +383,36 @@ export const useExpenseForm = (
     setSelectedCategories(current => (current.some(selected => selected.id === category.id) ? [] : [category]));
   }, []);
 
+  // One tap for what is paid for again and again: offered while a new payment is empty, or still just as
+  // a tap filled it, so another can be tapped instead. A word or a figure of the person's own ends it.
+  const [filledWith, setFilledWith] = useState<UsualPayment | null>(null);
+  const isEmpty = expenseAmount === '' && expenseTitle === '';
+  const isAsFilled =
+    filledWith !== null &&
+    paidIn.currency === undefined &&
+    expenseAmount === String(filledWith.amount) &&
+    expenseTitle === filledWith.title.slice(0, TITLE_MAX);
+  const fillWith = (payment: UsualPayment) => {
+    setFilledWith(payment);
+    setExpenseAmount(String(payment.amount));
+    setExpenseTitle(payment.title.slice(0, TITLE_MAX));
+    paidIn.reset(); // a usual amount is in the user's own currency
+    account.fill(payment.accountId);
+    // An archived category is not offered: the user picks another.
+    const category = active.find(({id}) => id === payment.categoryId);
+    setCategoryChosen(category !== undefined);
+    lookup.current++;
+    suggested.current = false;
+    setFromHistory(false);
+    setSelectedCategories(category ? [category] : []);
+  };
+
   return {
+    /** What this person pays for again and again; none once the form holds something of their own. */
+    usual: !editing && (isEmpty || isAsFilled) ? usual : [],
+    /** The one the form is filled with. */
+    usualChosen: isAsFilled ? filledWith : null,
+    fillWith,
     account,
     during,
     paidIn,

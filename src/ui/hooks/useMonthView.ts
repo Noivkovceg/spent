@@ -1,6 +1,6 @@
 import {useCallback, useMemo} from 'react';
 import {useAppDispatch, useAppSelector} from '../../store/hooks';
-import {fetchExpensesByMonth, selectMonthTotals} from '../../store/slices/expenseDataSlice';
+import {fetchExpensesByMonth, selectEverydaySpending, selectMonthTotals} from '../../store/slices/expenseDataSlice';
 import {fetchIncomesByMonth, selectReceived} from '../../store/slices/incomeDataSlice';
 import {fetchBudgetsByMonth, selectCurrentBudget} from '../../store/slices/budgetDataSlice';
 import {selectUserId} from '../../store/slices/userIdSlice';
@@ -91,6 +91,12 @@ export const useMonthView = ({withCommitments = false}: {withCommitments?: boole
   const received = useAppSelector(state => selectReceived(state, yearMonth, hidden));
   const budgetAmount = useAppSelector(state => selectCurrentBudget(state, yearMonth))?.amount;
 
+  const everyday = useAppSelector(state =>
+    isCurrentMonth && budgetAmount !== undefined
+      ? selectEverydaySpending(state, yearMonth, today, hidden, budgetAmount)
+      : null,
+  );
+
   const todaySpent = isCurrentMonth ? monthTotals.today : 0;
   const totals = useMemo(
     () => ({
@@ -125,8 +131,9 @@ export const useMonthView = ({withCommitments = false}: {withCommitments?: boole
             daysInMonth: days,
             isCurrentMonth,
             billsStillDue: bills,
+            everyday,
           }),
-    [budgetAmount, totals, dayOfMonth, days, isCurrentMonth, bills],
+    [budgetAmount, totals, dayOfMonth, days, isCurrentMonth, bills, everyday],
   );
 
   const month = useMemo(

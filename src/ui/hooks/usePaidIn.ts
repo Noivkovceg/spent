@@ -82,6 +82,9 @@ export const usePaidIn = (saved?: PaidIn | null, carried?: Partial<PaidInFields>
     });
   }, [t, currency, ownCode, used]);
 
+  /** Back to the user's own currency, with no rate. */
+  const reset = useCallback(() => setFields(NONE), []);
+
   const setRate = useCallback((rate: string) => setFields(before => ({...before, rate})), []);
 
   /** What was handed over for the amount typed; null in the user's own currency, or while it is not known. */
@@ -111,11 +114,12 @@ export const usePaidIn = (saved?: PaidIn | null, carried?: Partial<PaidInFields>
       fields: currency ? fields : NONE,
       rate: fields.rate,
       setRate,
+      reset,
       pick,
       paidIn,
       inOwn,
     }),
-    [currency, ownCode, fields, setRate, pick, paidIn, inOwn],
+    [currency, ownCode, fields, setRate, reset, pick, paidIn, inOwn],
   );
 };
 

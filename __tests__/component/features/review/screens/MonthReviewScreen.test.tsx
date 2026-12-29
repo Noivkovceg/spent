@@ -108,6 +108,20 @@ describe('a month with records', () => {
     expect(screen.queryByTestId('more-findings')).toBeNull();
   });
 
+  it('a swap is offered while the next month can still be planned, and its goal is among the others', async () => {
+    const view = await show();
+    expect(screen.getByRole('button', {name: 'Instead of, Taxi'})).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText('What instead?'), 'Bus');
+    await fireEvent.changeText(screen.getByLabelText('What does one cost?'), '2');
+    await press('Taxi: at most 7 times');
+    expect(await getMonthGoals(seed.userId, '2026-12')).toMatchObject([{title: 'Taxi', target: 7, baseline: 14}]);
+    expect(screen.queryByText('No goals yet. Take one from what stood out, or add your own.')).toBeNull();
+    expect(card('Taxi cost ₹56 more').getByText('There is a goal for this')).toBeOnTheScreen();
+    await view.unmount();
+    await show('2026-10');
+    expect(screen.queryByTestId('swap')).toBeNull();
+  });
+
   it('a finding becomes a goal for the month after, filled in, and shows the records behind it', async () => {
     await show();
     const taxi = card('Taxi cost ₹56 more');

@@ -34,6 +34,7 @@ import {FindingCard} from '../../components/FindingCard';
 import {GoalRow} from '../../components/GoalRow';
 import {OwnWords} from '../../components/OwnWords';
 import {StepHeading} from '../../components/StepHeading';
+import {SwapCard} from '../../components/SwapCard';
 import {comparedIn, findingText, FINDING_ICONS, wordsForGoal} from '../../findingText';
 import {useMonthFacts} from '../../hooks/useMonthFacts';
 import {useMonthGoals} from '../../hooks/useMonthGoals';
@@ -352,6 +353,7 @@ const ReviewBody: React.FC<ReviewBodyProps> = ({at, review, finished, onTop}) =>
       ) : (
         <Findings findings={facts.findings} at={at} goals={goals} />
       )}
+      {at.canPlan ? <SwapCard rows={facts.paid} month={at.nextMonth} goals={goals} /> : null}
 
       <StepHeading
         step={step(2)}

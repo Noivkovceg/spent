@@ -23,10 +23,10 @@ export interface FindingText {
 }
 
 /** An average or a "more on Fridays" is not to be read to the last cent. */
-const about = (value: number): number => (value >= 10 ? Math.round(value) : Number(value.toFixed(2)));
+export const about = (value: number): number => (value >= 10 ? Math.round(value) : Number(value.toFixed(2)));
 
 /** Long stretches in whole hours, short ones to five minutes: the sentence is about the size, not the minute. */
-const easy = (ms: number): number => {
+export const easy = (ms: number): number => {
   const step = ms >= 10 * HOUR_MS ? HOUR_MS : 5 * MINUTE_MS;
   return Math.max(Math.min(ms, step), Math.round(ms / step) * step);
 };
@@ -65,7 +65,15 @@ const patternSentences = ({hours, days, during}: PaymentPattern, total: number, 
   return sentences;
 };
 
-/** A finding as a short heading and one to four sentences under it. */
+/** What a figure adds up when it is of several titles: "Taxi to the market and Taxi to the office together." Nothing for one. */
+export const togetherSentence = (titles: readonly string[], {t}: Pick<Say, 't'>): string[] => {
+  const [first, second, ...others] = titles;
+  return first === undefined || second === undefined
+    ? []
+    : [others.length === 0 ? t('review.togetherTwo', {first, second}) : t('review.togetherMore', {first, second})];
+};
+
+/** A finding as a short heading and one to five sentences under it. */
 export const findingText = (finding: Finding, say: Say): FindingText => {
   const {t, amount, category} = say;
   const times = (count: number): string => t('review.times', {count});
@@ -85,6 +93,7 @@ export const findingText = (finding: Finding, say: Say): FindingText => {
             : before.count === 0
               ? t('review.titleFirst', here)
               : t('review.titleBody', {...here, ...there}),
+          ...togetherSentence(finding.together ?? [], say),
           ...patternSentences(pattern, count, say),
         ],
       };
@@ -111,6 +120,7 @@ export const findingText = (finding: Finding, say: Say): FindingText => {
           before === null
             ? t('review.oftenBody', each)
             : t('review.oftenBefore', {...each, timesBefore: times(before)}),
+          ...togetherSentence(finding.together ?? [], say),
           ...patternSentences(pattern, count, say),
         ],
       };

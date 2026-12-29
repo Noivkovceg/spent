@@ -38,6 +38,7 @@ beforeAll(() => {
     'home.meterOverOf': '{{amount}} over the {{budget}} budget',
     'home.meterHeldForBills': '{{amount}} held for bills',
     'home.meterUnderOf': '{{amount}} under the {{budget}} budget',
+    'home.meterPace': 'At this rate, {{amount}} by the end of the month',
   });
 });
 
@@ -221,4 +222,21 @@ it('stripes the bills part with the shared hatch', async () => {
   await renderMeter(status());
   const bills = screen.getByTestId('budget-meter-bills');
   expect(within(bills).getByTestId('hatch-stripes', HIDDEN)).toBeTruthy();
+});
+
+describe('the pace', () => {
+  it('says once where the month is going when that is clearly over the budget, and says it aloud', async () => {
+    await renderMeter(status({everyday: {spent: 15400, days: 9}}));
+    // 18 400 spent, 3 200 of bills and 1 400 a day for 19 more days: 48 200.
+    expect(screen.getByText('At this rate, ₹48000 by the end of the month')).toBeOnTheScreen();
+    expect(screen.getByTestId('budget-meter').props['accessibilityLabel']).toMatch(
+      /held for bills, At this rate, ₹48000 by the end of the month$/,
+    );
+  });
+
+  it('says nothing while the month stays within it', async () => {
+    await renderMeter(status({everyday: {spent: 3000, days: 9}}));
+    expect(screen.queryByTestId('budget-meter-pace')).toBeNull();
+    expect(screen.getByTestId('budget-meter').props['accessibilityLabel']).not.toMatch(/rate/);
+  });
 });

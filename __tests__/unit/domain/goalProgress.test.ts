@@ -49,6 +49,33 @@ it('a goal is about its title, however it is written, or about a whole category'
   expect(isAbout({title: '', categoryId: null}, {title: 'Bus', categoryId: null})).toBe(false);
 });
 
+it('a goal about the taxi counts every taxi, wherever it went, in money, in times and in time', () => {
+  const window = windowOf(periodFor('2026-11'));
+  const rows = {
+    payments: [
+      {title: 'Taxi to the market', categoryId: 'ride', amount: 25},
+      {title: 'Taxi to the office', categoryId: 'ride', amount: 35},
+      {title: 'Taxidermy', categoryId: 'fun', amount: 500},
+      {title: 'Call a taxi', categoryId: 'fun', amount: 1},
+    ],
+    refunds: [{title: 'Taxi to the office', categoryId: 'ride', amount: 10}],
+    entries: [entry('Taxi to the market', '2026-11-02', '18:00', '18:20'), entry('Taxi', '2026-11-03', '18:00', '18:30')],
+  };
+  const now = at('2026-11-30', '12:00');
+  expect(subjectFacts({title: 'Taxi', categoryId: null}, rows, window, now)).toEqual({
+    spent: 50,
+    times: 2,
+    ms: 50 * 60_000,
+  });
+  expect(subjectFacts({title: 'taxi to the market', categoryId: null}, rows, window, now)).toMatchObject({
+    spent: 25,
+    times: 1,
+  });
+  const weeks = weeksOver(periodFor('2026-11'), 1).slice(1, 2);
+  const goal = {title: 'Taxi', categoryId: null, kind: 'atMost' as const, minutes: 60};
+  expect(goalWeeks(goal, rows.entries, weeks, now)[0]?.minutes).toBe(50);
+});
+
 it('counts a subject up: money less what came back, one ride for a payment that was also timed, time once', () => {
   const window = windowOf(periodFor('2026-11'));
   const facts = subjectFacts(
@@ -364,4 +391,26 @@ describe('the way and the size of a new goal', () => {
     expect(steppedTarget('habit', 'atLeast', 100, 1)).toBe(100);
     expect(steppedTarget('habit', 'atLeast', 10, -1)).toBe(10);
   });
+});
+
+it('titles that go together are offered as one, then on their own', () => {
+  const pay = (title: string, amount: number, times: number, categoryId = 'ride') =>
+    Array.from({length: times}, () => ({title, categoryId, amount}));
+  const payments = [
+    ...pay('Taxi to the market', 25, 5),
+    ...pay('taxi to the office', 20, 4),
+    ...pay('Groceries', 30, 6, 'food'),
+    ...pay('2 coffees', 10, 2, 'food'),
+    ...pay('2 teas', 5, 2, 'food'),
+  ];
+  const window = windowOf(periodFor('2026-11'));
+  const offered = (kind: 'money' | 'count', limit: number) =>
+    commonTitles(kind, {payments, entries: []}, window, 0, limit);
+  expect(offered('count', 4)).toEqual(['Taxi', 'Groceries', 'Taxi to the market', 'taxi to the office']);
+  expect(offered('money', 2)).toEqual(['Taxi', 'Groceries']);
+  expect(offered('count', 9)).not.toContain('2');
+
+  // One that is there by itself is offered once, with all it covers.
+  const own = [...pay('Taxi', 25, 2), ...pay('Taxi to the market', 25, 3)];
+  expect(commonTitles('count', {payments: own, entries: []}, window, 0, 4)).toEqual(['Taxi', 'Taxi to the market']);
 });

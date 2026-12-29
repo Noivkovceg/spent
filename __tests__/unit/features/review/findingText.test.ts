@@ -59,6 +59,16 @@ describe('money', () => {
     expect(on({on: 5, count: 9})).toBe('9 of 14 were on a Friday.');
   });
 
+  it('one name for several titles says which they are', () => {
+    expect(read({...taxi, together: ['Taxi to the market', 'Taxi to the office']})).toBe(
+      'Taxi cost €57 more | 14 times, €98 in all. The month before it was 6 times, €41. | ' +
+        'Taxi to the market and Taxi to the office together.',
+    );
+    expect(read({...taxi, together: ['Taxi to the market', 'Taxi to the office', 'Taxi late']})).toContain(
+      'Taxi to the market, Taxi to the office and others like them together.',
+    );
+  });
+
   it('what is new, what fell and what stopped', () => {
     expect(read({...taxi, before: {count: 0, spent: 0}})).toBe(
       'Taxi cost €98 more | 14 times, €98 in all. The month before there was none.',

@@ -65,6 +65,13 @@ it('a title brings the category it was last put in, so the goal has its colour',
   expect(await getMonthGoals(seed.userId, '2026-12')).toMatchObject([{title: 'taxi', categoryId: months.transport}]);
 });
 
+it('a title says what it counts; an app of the same name counts none of it', async () => {
+  const form = await open(null, {kind: 'count', title: 'taxi'});
+  expect(form.current.last).toMatchObject({times: 14, titles: ['Taxi']});
+  const app = await open(null, {kind: 'screen', title: 'Taxi'});
+  expect(app.current.last).toMatchObject({times: 0, spent: 0, titles: []});
+});
+
 it('nothing is saved while it is about nothing', async () => {
   const form = await open(null);
   expect(form.current).toMatchObject({isComplete: false, last: null, named: false});

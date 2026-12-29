@@ -6,7 +6,7 @@ import {netSpent} from './periodMath';
 import {coveredMs, daySpan, MINUTE_MS, overlapMs, spanOf, type Span, type TimeEntryData} from './time';
 import {reportPeriod} from './timeReport';
 import {screenPerDay, type ScreenDay} from './screenTime';
-import {titleKey} from './titleKey';
+import {groupTitles, titleCovers, wordsKey} from './titleGroups';
 import type {IsoDay} from './types';
 
 /**
@@ -20,11 +20,14 @@ export interface GoalSubject {
   categoryId: string | null;
 }
 
-/** Whether a payment, a refund or a stretch of time belongs to what the goal is about. */
+/**
+ * Whether a payment, a refund or a stretch of time belongs to what the goal is about: everything in its
+ * category, or every title that is or begins with its own ("Taxi to the market" is a taxi).
+ */
 export const isAbout = (subject: GoalSubject, row: {title: string; categoryId: string | null}): boolean =>
   subject.title === ''
     ? subject.categoryId !== null && row.categoryId === subject.categoryId
-    : titleKey(row.title) === titleKey(subject.title);
+    : titleCovers(subject.title, row.title);
 
 interface PaidRow {
   title: string;
@@ -228,7 +231,10 @@ export const goalsNow = (goals: readonly MonthGoalData[], rows: GoalRows, period
 export const goalShare = (target: number, value: number): number =>
   target > 0 ? Math.min(1, Math.max(0, value / target)) : value > 0 ? 1 : 0;
 
-/** The things there was most of in a month, by name: what a new goal is probably about. */
+/**
+ * The things there was most of in a month, by name: what a new goal is probably about. Titles that go
+ * together ("Taxi to the market", "Taxi to the office") are offered as one, "Taxi", and after it on their own.
+ */
 export const commonTitles = (
   kind: 'money' | 'count' | 'time',
   rows: Pick<GoalRows, 'payments' | 'entries'>,
@@ -236,18 +242,25 @@ export const commonTitles = (
   now: number,
   limit: number,
 ): string[] => {
+  const sized =
+    kind === 'time'
+      ? rows.entries.map(entry => ({row: entry, size: overlapMs(spanOf(entry, now), window)}))
+      : rows.payments.map(payment => ({row: payment, size: kind === 'money' ? payment.amount : 1}));
+  const counted = sized.filter(({row, size}) => row.title.trim() !== '' && size > 0);
+  const groupOf = groupTitles(counted.map(({row}) => row));
   const found = new Map<string, {title: string; size: number}>();
   const add = (title: string, size: number) => {
-    const key = titleKey(title);
-    if (key !== '' && size > 0) {
-      const known = found.get(key);
-      found.set(key, {title: known?.title ?? title.trim(), size: (known?.size ?? 0) + size});
-    }
+    const key = wordsKey(title);
+    const known = found.get(key);
+    found.set(key, {title: known?.title ?? title, size: (known?.size ?? 0) + size});
   };
-  if (kind === 'time') {
-    rows.entries.forEach(entry => add(entry.title, overlapMs(spanOf(entry, now), window)));
-  } else {
-    rows.payments.forEach(payment => add(payment.title, kind === 'money' ? payment.amount : 1));
+  for (const {row, size} of counted) {
+    const own = row.title.trim();
+    const {key, name} = groupOf(own);
+    add(own, size);
+    if (key !== wordsKey(own)) {
+      add(name, size);
+    }
   }
   return [...found.values()]
     .sort((a, b) => b.size - a.size || (a.title < b.title ? -1 : 1))

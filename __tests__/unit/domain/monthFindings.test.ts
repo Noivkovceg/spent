@@ -305,6 +305,52 @@ describe('money', () => {
     );
     const findings = look({payments: [...calm('2026-11'), ...payments], entries: rides});
     expect(kinds(findings)).not.toContain('during');
+    // Nor is one to a place, timed as "Taxi".
+    const home = payments.map(payment => ({...payment, title: 'Taxi to the market'}));
+    expect(kinds(look({payments: [...calm('2026-11'), ...home], entries: rides}))).not.toContain('during');
+  });
+
+  it('taxis to two places stand out as the taxi, with what it is made of', () => {
+    const ride = {categoryId: 'ride'};
+    const payments = [
+      ...calm('2026-10'),
+      ...calm('2026-11'),
+      ...series('Taxi to the market', 25, 2, '2026-10-05', '18:20', ride),
+      ...series('Taxi to the market', 25, 6, '2026-11-02', '18:20', ride, 2),
+      ...series('taxi to the office', 20, 5, '2026-11-03', '09:10', ride, 2),
+      // Begins with the same letters, and is another thing.
+      ...series('Taxidermy', 40, 3, '2026-11-06', '15:00', ride),
+    ];
+    const refunds = [{title: 'taxi to the office', amount: 10, categoryId: 'ride', date: '2026-11-20'}];
+    const findings = only(look({payments, refunds}), 'title');
+    expect(findings).toMatchObject([
+      {title: 'Taxi', count: 11, spent: 240, before: {count: 2, spent: 50}},
+      {title: 'Taxidermy', count: 3, spent: 120, before: {count: 0, spent: 0}},
+    ]);
+    expect(findings.map(finding => finding.together)).toEqual([['Taxi to the market', 'taxi to the office'], undefined]);
+    // The category does not say it again, and the goal it leads to counts them all.
+    expect(only(look({payments, refunds}), 'category')).toEqual([]);
+    expect(goalFrom(findings[0]!)).toEqual({
+      kind: 'count',
+      title: 'Taxi',
+      categoryId: 'ride',
+      habitId: null,
+      baseline: 11,
+    });
+  });
+
+  it('small payments that go together add up together', () => {
+    const coffees = [
+      ...series('Coffee at work', 3, 6, '2026-11-02', '10:15', {categoryId: 'food'}),
+      ...series('Coffee with Sam', 4, 5, '2026-11-10', '16:15', {categoryId: 'food'}),
+    ];
+    const [often] = only(look({payments: [...calm('2026-11'), ...coffees]}), 'often');
+    expect(often).toMatchObject({
+      title: 'Coffee',
+      count: 11,
+      spent: 38,
+      together: ['Coffee at work', 'Coffee with Sam'],
+    });
   });
 
   it('payments mostly at the weekend, and mostly on one weekday', () => {
@@ -773,6 +819,9 @@ it('a goal for the same thing is known again: money and times alike, time and ha
   expect(isGoalSet(seed, [goal])).toBe(true);
   expect(isGoalSet(seed, [])).toBe(false);
   expect(isGoalSet(seed, [{...goal, kind: 'time'}])).toBe(false);
+  // "Taxi" counts "Taxi to the market" too; a goal for that one ride says nothing of the others.
+  expect(isGoalSet({...seed, title: 'Taxi to the market'}, [goal])).toBe(true);
+  expect(isGoalSet(seed, [{...goal, title: 'Taxi to the market'}])).toBe(false);
   // A whole category is another thing than one title in it.
   expect(isGoalSet(seed, [{...goal, title: '', categoryId: 'ride'}])).toBe(false);
   expect(isGoalSet({...seed, title: ''}, [{...goal, title: '', categoryId: 'ride'}])).toBe(true);
@@ -782,6 +831,10 @@ it('a goal for the same thing is known again: money and times alike, time and ha
   expect(isGoalSet({...phone, title: 'Taxi'}, [goal])).toBe(false);
   expect(isGoalSet(phone, [{...goal, kind: 'screen', title: ''}])).toBe(true);
   expect(isGoalSet(phone, [{...goal, kind: 'screen', title: 'Video'}])).toBe(false);
+  // An app is itself only: "YouTube Music" is no part of "YouTube".
+  expect(isGoalSet({...phone, title: 'YouTube'}, [{...goal, kind: 'screen', title: 'YouTube'}])).toBe(true);
+  expect(isGoalSet({...phone, title: 'YouTube Music'}, [{...goal, kind: 'screen', title: 'YouTube'}])).toBe(false);
+  expect(isGoalSet({...phone, title: 'YouTube'}, [{...goal, kind: 'screen', title: ''}])).toBe(false);
   const habit = {...seed, kind: 'habit', title: 'Read', habitId: 'h1'} as const;
   expect(isGoalSet(habit, [{...goal, kind: 'habit', title: 'Reading', habitId: 'h1'}])).toBe(true);
   expect(isGoalSet(habit, [{...goal, kind: 'habit', title: 'Read', habitId: 'h2'}])).toBe(false);

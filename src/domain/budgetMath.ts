@@ -1,6 +1,8 @@
 import type {BudgetMonthKey} from './types';
-import {keptOf, splitForAllowance} from './periodMath';
+import {keptOf, netSpent, splitForAllowance} from './periodMath';
+import {toDayKey} from './dates';
 import {fromMoneyUnits, toMoneyUnits} from './money';
+import {titleKey} from './titleKey';
 /**
  * Daily-budget maths, shared by HomeScreen, ReportsScreen and ExpenseEntry —
  * previously three divergent inline copies of `budget / daysInMonth`.
@@ -68,6 +70,80 @@ export const computeDailyAllowance = ({
   };
 };
 
+/** What a month's day-to-day payments came to by now, and on how many days there were any. */
+interface EverydaySpending {
+  spent: number;
+  days: number;
+}
+
+/** From this share of the budget on a payment is large: a repair, a pair of shoes. */
+const LARGE_SHARE = 0.05;
+/** Large ones paid so often in the month are its everyday too: the weekly shop. */
+const LARGE_REPEATS = 3;
+
+/**
+ * The part of a month's spending that goes on day after day, up to `today`: neither what a rule makes, nor
+ * a large payment made once or twice (a rent paid by hand). Only this part has a pace. Refunds of it come off.
+ */
+export const everydaySpending = (
+  expenses: readonly {id: string; title: string; amount: number; date: string; recurringId?: string | null}[],
+  refunds: readonly {expenseId: string; amount: number}[],
+  budget: number,
+  today: string,
+): EverydaySpending => {
+  const chosen = expenses.filter(expense => !expense.recurringId && toDayKey(expense.date) <= today);
+  const times = new Map<string, number>();
+  for (const {title} of chosen) {
+    times.set(titleKey(title), (times.get(titleKey(title)) ?? 0) + 1);
+  }
+  const everyday = chosen.filter(
+    ({title, amount}) => amount < LARGE_SHARE * budget || (times.get(titleKey(title)) ?? 0) >= LARGE_REPEATS,
+  );
+  const ids = new Set(everyday.map(({id}) => id));
+  return {
+    spent: Math.max(
+      netSpent(
+        everyday,
+        refunds.filter(({expenseId}) => ids.has(expenseId)),
+      ),
+      0,
+    ),
+    days: new Set(everyday.map(({date}) => toDayKey(date))).size,
+  };
+};
+
+/** A few days say nothing of a month: full days behind it, and days with everyday spending among them. */
+const PACE_AFTER_DAYS = 5;
+const PACE_SPENDING_DAYS = 3;
+/** So far past the budget, or past what is spent already, it is worth a line. */
+const CLEARLY_OVER = 1.05;
+
+/** An outlook is not to be read to the last coin: 5 237 is 5 200, 1 049 is 1 050, 86.4 is 86. */
+const outlook = (value: number): number => {
+  const step = 10 ** Math.max(Math.floor(Math.log10(value)) - 1, 0);
+  // Under 2 000 a step of 100 would move the figure by as much as the line is about.
+  const fine = value / step < 20 && step > 1 ? step / 2 : step;
+  return Math.round(value / fine) * fine;
+};
+
+/**
+ * Where the month ends if its everyday spending goes on as it has: what is spent, the bills still to come,
+ * and that pace for the days left. Null unless it ends clearly over the budget, and, once the budget is
+ * used up, clearly over what is spent already.
+ */
+const paceOf = (
+  {spent, bills, everyday, budget}: {spent: number; bills: number; everyday: EverydaySpending; budget: number},
+  dayOfMonth: number,
+  daysInMonth: number,
+): number | null => {
+  const daysLeft = daysInMonth - dayOfMonth;
+  if (dayOfMonth <= PACE_AFTER_DAYS || daysLeft < 1 || everyday.days < PACE_SPENDING_DAYS || budget <= 0) {
+    return null;
+  }
+  const end = spent + bills + (everyday.spent / dayOfMonth) * daysLeft;
+  return end >= CLEARLY_OVER * Math.max(budget, spent) ? outlook(end) : null;
+};
+
 /** How a month stands against its budget: everything Home's and Reports' budget cards show. */
 interface BudgetStatus {
   /** The month's budget. */
@@ -90,6 +166,8 @@ interface BudgetStatus {
   free: number;
   /** The bar's lighter segment for the bills, 0–100, never past the end of the bar. */
   billsFill: number;
+  /** What the month comes to at its present pace, in a round figure; null unless that is clearly over the budget. */
+  pace: number | null;
 }
 
 /**
@@ -113,6 +191,7 @@ export const budgetStatus = ({
   daysInMonth,
   isCurrentMonth,
   billsStillDue = 0,
+  everyday = null,
 }: {
   budget: number;
   /** The month's spending, net of its refunds (R2). */
@@ -124,6 +203,8 @@ export const budgetStatus = ({
   isCurrentMonth: boolean;
   /** Recurring expenses still to come (Pro). Ignored outside the current month. */
   billsStillDue?: number;
+  /** Its day-to-day part (everydaySpending), for the pace; without it there is none. */
+  everyday?: EverydaySpending | null;
 }): BudgetStatus => {
   const balance = keptOf(budget, spent);
   const split = splitForAllowance(spent, spentToday);
@@ -150,6 +231,7 @@ export const budgetStatus = ({
     billsStillDue: bills,
     free: freeOf(balance, bills),
     billsFill: budget > 0 ? Math.min((bills / budget) * 100, 100 - fill) : 0,
+    pace: isCurrentMonth && everyday ? paceOf({spent, bills, everyday, budget}, dayOfMonth, daysInMonth) : null,
   };
 };
 

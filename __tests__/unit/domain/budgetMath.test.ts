@@ -1,5 +1,5 @@
 import {computeDailyAllowance} from '../../../src/domain/budgetMath';
-import {budgetStatus} from '../../../src/domain/budgetMath';
+import {budgetStatus, everydaySpending} from '../../../src/domain/budgetMath';
 
 describe('computeDailyAllowance — current month (adaptive)', () => {
   it("matches the owner's example: 30k/30d, 10k spent by day 3 → 20k over 28 days", () => {
@@ -184,5 +184,101 @@ describe('bills still due', () => {
     const status = budgetStatus({...base, isCurrentMonth: false, billsStillDue: 34_859});
     expect(status).toMatchObject({billsStillDue: 0, free: 52_324, billsFill: 0});
     expect(status.dailyBudget).toBe(2500);
+  });
+});
+
+describe('the everyday part of a month, the only one with a pace', () => {
+  let next = 0;
+  const pay = (title: string, amount: number, day: number, recurringId: string | null = null) => ({
+    id: `e${++next}`,
+    title,
+    amount,
+    date: `2026-12-${String(day).padStart(2, '0')}T12:00:00`,
+    recurringId,
+  });
+  const of = (
+    expenses: ReturnType<typeof pay>[],
+    refunds: Parameters<typeof everydaySpending>[1] = [],
+    today = '2026-12-14',
+  ) => everydaySpending(expenses, refunds, 3000, today);
+
+  it('leaves out what a rule makes, and large payments made once or twice', () => {
+    const small = [pay('Taxi to the market', 25, 2), pay('Lunch', 34, 2), pay('Taxi to the market', 30, 5)];
+    expect(of([...small, pay('Rent', 900, 2), pay('Phone repair', 150, 6), pay('Gym', 60, 3, 'rule')])).toEqual({
+      spent: 89,
+      days: 2,
+    });
+  });
+
+  it('a large one made again and again is everyday: the weekly shop', () => {
+    const shop = [pay('Groceries', 200, 1), pay('groceries ', 210, 7)];
+    expect(of(shop)).toEqual({spent: 0, days: 0});
+    expect(of([...shop, pay('Groceries', 190, 13)])).toEqual({spent: 600, days: 3});
+  });
+
+  it('what came back of it comes off, and what came back of the rest does not', () => {
+    const lunch = pay('Lunch', 40, 3);
+    const sofa = pay('Sofa', 1200, 4);
+    const refunds = [
+      {expenseId: lunch.id, amount: 15},
+      {expenseId: sofa.id, amount: 1200},
+      {expenseId: 'of another month', amount: 500},
+    ];
+    expect(of([lunch, sofa], refunds)).toEqual({spent: 25, days: 1});
+  });
+
+  it('a payment dated ahead has not set the pace', () => {
+    expect(of([pay('Lunch', 40, 14), pay('Lunch', 40, 15)])).toEqual({spent: 40, days: 1});
+  });
+});
+
+describe('the pace of a month', () => {
+  /** 14 days into December, a budget of 3000. */
+  const paceIn = (over: Partial<Parameters<typeof budgetStatus>[0]> = {}) =>
+    budgetStatus({
+      budget: 3000,
+      spent: 2300,
+      spentToday: 0,
+      dayOfMonth: 14,
+      daysInMonth: 31,
+      isCurrentMonth: true,
+      everyday: {spent: 1400, days: 12},
+      ...over,
+    }).pace;
+
+  it('is what is spent and the everyday part going on, not the rent once more', () => {
+    // 2300 and 100 a day for 17 days.
+    expect(paceIn()).toBe(4000);
+    expect(paceIn({billsStillDue: 700})).toBe(4700);
+  });
+
+  it('is a round figure', () => {
+    expect(paceIn({spent: 3537})).toBe(5200);
+    expect(paceIn({budget: 900, spent: 700, everyday: {spent: 290, days: 9}})).toBe(1050);
+    expect(paceIn({budget: 9, spent: 7, everyday: {spent: 7, days: 9}})).toBe(16);
+  });
+
+  it('is told only when it leads clearly over the budget', () => {
+    expect(paceIn({spent: 1449})).toBeNull();
+    expect(paceIn({spent: 1450})).toBe(3200);
+    expect(paceIn({budget: 5000})).toBeNull();
+  });
+
+  it('with the budget used up it is told only when much is still to come', () => {
+    expect(paceIn({spent: 3400})).toBe(5100);
+    expect(paceIn({spent: 3400, everyday: {spent: 130, days: 12}})).toBeNull();
+  });
+
+  it('needs five days behind it, everyday spending on three of them, and days to come', () => {
+    expect(paceIn({dayOfMonth: 5})).toBeNull();
+    expect(paceIn({dayOfMonth: 6})).not.toBeNull();
+    expect(paceIn({everyday: {spent: 1400, days: 2}})).toBeNull();
+    expect(paceIn({dayOfMonth: 31, billsStillDue: 2000})).toBeNull();
+  });
+
+  it('is of the month under way only, and of one with a budget', () => {
+    expect(paceIn({isCurrentMonth: false})).toBeNull();
+    expect(paceIn({everyday: null})).toBeNull();
+    expect(paceIn({budget: 0})).toBeNull();
   });
 });

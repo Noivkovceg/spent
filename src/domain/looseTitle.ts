@@ -4,10 +4,11 @@
  * costs a tap, so a word must be shared whole, or nearly.
  */
 
-/** What stands between words. Spelled out: not every phone's engine knows the letter classes of Unicode. */
-const BREAKS = /[\s.,;:!?()[\]{}"'«»“”„‘’/\\|+&*#@_=<>–—-]+/;
+/** A word: all but what stands between them. Spelled out: not every phone's engine knows the letter classes of Unicode. */
+export const WORD = /[^\s.,;:!?()[\]{}"'«»“”„‘’/\\|+&*#@_=<>–—-]+/g;
 
-const wordsOf = (title: string): string[] => title.toLowerCase().split(BREAKS).filter(Boolean);
+/** A title's words, in small letters. */
+export const wordsOf = (title: string): string[] => title.toLowerCase().match(WORD) ?? [];
 
 /** A word that says something: not a number, not a "to" or an "и". */
 const tells = (word: string): boolean => word.length >= 3 && !/^\d+$/.test(word);

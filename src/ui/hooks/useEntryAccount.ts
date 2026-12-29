@@ -15,8 +15,8 @@ import {accountPickerGroups} from '../accountPickerGroups';
  * more than one active account: in every other case it does not exist, so
  * Free and a one-account Pro user add an entry in exactly the taps 2.8 took.
  *
- * `chosen` is set only by the user's own pick. The save sends an account
- * only then: a new entry otherwise takes the default (the service decides),
+ * `chosen` is set only by the user's own pick, or by the usual payment they
+ * filled the form with. The save sends an account only then: a new entry otherwise takes the default (the service decides),
  * and an edit otherwise leaves the stored account alone (law L6), which is
  * how a free edit never moves an entry off an account it cannot see.
  *
@@ -30,7 +30,9 @@ export const useEntryAccount = (current?: string | null, preset?: string) => {
   const pro = useProFeature('accounts');
   const userId = useAppSelector(selectUserId);
   const [accounts, setAccounts] = useState<AccountSummary[]>([]);
-  const [chosen, setChosen] = useState<string | undefined>(preset);
+  const [picked, setPicked] = useState<string | undefined>(preset);
+  /** The account of a usual payment the form was filled with: it holds only while money can be paid from it. */
+  const [filled, setFilled] = useState<string | null>(null);
 
   useEffect(() => {
     if (!pro || !userId) {
@@ -54,21 +56,29 @@ export const useEntryAccount = (current?: string | null, preset?: string) => {
 
   // An entry is paid from money to spend or from a card; never from a loan or from savings (approved A2).
   const active = useMemo(() => accounts.filter(account => account.active && canPayFrom(account.type)), [accounts]);
+  const chosen = picked ?? active.find(account => account.id === filled)?.id;
   const selectedId = chosen ?? current ?? accounts.find(account => account.isDefault)?.id;
   // The entry's own account may be archived: it is shown by name, and not offered for a move.
   const selected = accounts.find(account => account.id === selectedId);
 
   const pick = useCallback(() => {
     void SheetManager.show('account-picker-sheet', {
-      payload: {accounts: active, selectedId, onSelect: setChosen, groups: accountPickerGroups(active, t)},
+      payload: {accounts: active, selectedId, onSelect: setPicked, groups: accountPickerGroups(active, t)},
     });
   }, [active, selectedId, t]);
+
+  const fill = useCallback((accountId: string | null) => {
+    setPicked(undefined);
+    setFilled(accountId);
+  }, []);
 
   return {
     shown: pro && active.length > 1,
     selected,
     pick,
-    /** What the save passes on: an account only when the user picked one. */
+    /** Takes a usual payment's account in place of a pick; one no longer in use leaves the default. */
+    fill,
+    /** What the save passes on: an account only when the user picked one, or filled the form with one. */
     chosen: pro ? chosen : undefined,
   };
 };
