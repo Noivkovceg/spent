@@ -59,7 +59,10 @@ it('a goal about the taxi counts every taxi, wherever it went, in money, in time
       {title: 'Call a taxi', categoryId: 'fun', amount: 1},
     ],
     refunds: [{title: 'Taxi to the office', categoryId: 'ride', amount: 10}],
-    entries: [entry('Taxi to the market', '2026-11-02', '18:00', '18:20'), entry('Taxi', '2026-11-03', '18:00', '18:30')],
+    entries: [
+      entry('Taxi to the market', '2026-11-02', '18:00', '18:20'),
+      entry('Taxi', '2026-11-03', '18:00', '18:30'),
+    ],
   };
   const now = at('2026-11-30', '12:00');
   expect(subjectFacts({title: 'Taxi', categoryId: null}, rows, window, now)).toEqual({

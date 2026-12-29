@@ -29,9 +29,13 @@ it('three times within 60 days is usual; twice, or a third time before that, is 
 });
 
 it('one title however it was typed, called what it was called last', () => {
-  expect(titlesOf([paid('taxi to the market ', 25, 9), paid('TAXI TO THE MARKET', 25, 5), paid(' Taxi to the market', 25, 1)])).toEqual([
-    'Taxi to the market',
-  ]);
+  expect(
+    titlesOf([
+      paid('taxi to the market ', 25, 9),
+      paid('TAXI TO THE MARKET', 25, 5),
+      paid(' Taxi to the market', 25, 1),
+    ]),
+  ).toEqual(['Taxi to the market']);
 });
 
 it('what a rule pays, what has no title and what cost nothing are left out', () => {

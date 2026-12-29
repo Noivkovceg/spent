@@ -64,8 +64,14 @@ describe('titles that go together', () => {
   });
 
   it('one that is nearly all of it speaks for itself, and two payments are too few', () => {
-    expect(groups({'Taxi to the market': 10, 'Taxi to the office': 2})).toEqual(['Taxi to the market', 'Taxi to the office']);
-    expect(groups({'Taxi to the market': 1, 'Taxi to the office': 1})).toEqual(['Taxi to the market', 'Taxi to the office']);
+    expect(groups({'Taxi to the market': 10, 'Taxi to the office': 2})).toEqual([
+      'Taxi to the market',
+      'Taxi to the office',
+    ]);
+    expect(groups({'Taxi to the market': 1, 'Taxi to the office': 1})).toEqual([
+      'Taxi to the market',
+      'Taxi to the office',
+    ]);
     expect(groups({'Taxi to the market': 3, 'Taxi to the office': 1})).toEqual(['Taxi', 'Taxi']);
     expect(groups({'Taxi to the market': 10})).toEqual(['Taxi to the market']);
   });

@@ -37,9 +37,12 @@ const food = {categoryId: 'food'};
 
 describe('what is known of a thing', () => {
   it('is every payment a goal about it would count, less what came back', () => {
-    const rows = rowsOf([...pay('Taxi to the market', 25, 4), ...pay('taxi to the office', 35, 2), ...pay('Taxidermy', 900, 1)], {
-      refunds: [{title: 'Taxi to the market', amount: 20, date: '2026-11-09'}],
-    });
+    const rows = rowsOf(
+      [...pay('Taxi to the market', 25, 4), ...pay('taxi to the office', 35, 2), ...pay('Taxidermy', 900, 1)],
+      {
+        refunds: [{title: 'Taxi to the market', amount: 20, date: '2026-11-09'}],
+      },
+    );
     expect(paidThing('Taxi', rows)).toEqual({
       name: 'Taxi',
       categoryId: 'ride',
@@ -128,7 +131,12 @@ describe('the pair to begin with', () => {
 
   it('is the frequent, dear thing and a cheaper one of its category', () => {
     expect(
-      first(pay('Taxi to the market', 25, 9), pay('Taxi to the office', 30, 7), pay('Bus', 2, 4), pay('Lunch', 34, 10, food)),
+      first(
+        pay('Taxi to the market', 25, 9),
+        pay('Taxi to the office', 30, 7),
+        pay('Bus', 2, 4),
+        pay('Lunch', 34, 10, food),
+      ),
     ).toEqual(['Taxi', 'Bus']);
   });
 

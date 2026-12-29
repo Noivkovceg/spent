@@ -327,7 +327,10 @@ describe('money', () => {
       {title: 'Taxi', count: 11, spent: 240, before: {count: 2, spent: 50}},
       {title: 'Taxidermy', count: 3, spent: 120, before: {count: 0, spent: 0}},
     ]);
-    expect(findings.map(finding => finding.together)).toEqual([['Taxi to the market', 'taxi to the office'], undefined]);
+    expect(findings.map(finding => finding.together)).toEqual([
+      ['Taxi to the market', 'taxi to the office'],
+      undefined,
+    ]);
     // The category does not say it again, and the goal it leads to counts them all.
     expect(only(look({payments, refunds}), 'category')).toEqual([]);
     expect(goalFrom(findings[0]!)).toEqual({

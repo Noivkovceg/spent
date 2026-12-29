@@ -126,7 +126,9 @@ it('"Taxi" counts every taxi, and says which it found', async () => {
   ).toBeOnTheScreen();
   await fireEvent.changeText(screen.getByPlaceholderText('Taxi, coffee, study'), 'Taxi to');
   await settle();
-  expect(screen.getByText('November: 2 times, ₹50 in all. Taxi to the market and Taxi to the office together.')).toBeOnTheScreen();
+  expect(
+    screen.getByText('November: 2 times, ₹50 in all. Taxi to the market and Taxi to the office together.'),
+  ).toBeOnTheScreen();
 });
 
 it('a whole category, in money', async () => {
