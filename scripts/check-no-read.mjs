@@ -301,7 +301,7 @@ const findAapt = () => {
     return undefined;
   }
   for (const version of versions.reverse()) {
-    for (const tool of ['aapt2', 'aapt']) {
+    for (const tool of ['aapt2', 'aapt', 'aapt2.exe']) {
       const candidate = path.join(tools, version, tool);
       if (fs.existsSync(candidate)) {
         return candidate;
