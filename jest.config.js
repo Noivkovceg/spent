@@ -1,3 +1,9 @@
+const os = require('node:os');
+
+// Jest starts a worker for every core but one. A worker takes over a gigabyte, and with more of them than the
+// memory holds, first renders wait on the disk until they time out: so no more than one for every 1.5 GB.
+const workers = Math.max(1, Math.min(os.availableParallelism() - 1, Math.floor(os.totalmem() / 1.5e9)));
+
 // The release and build scripts are shell scripts for macOS and Linux, and their tests put stub tools
 // (`#!/bin/sh`) ahead of the real ones: Windows cannot run either. CI runs them on every push.
 const posixOnly =
@@ -21,6 +27,7 @@ module.exports = {
   // beside them are never collected as suites.
   roots: ['<rootDir>/__tests__'],
   testMatch: ['<rootDir>/__tests__/**/*.test.[jt]s?(x)'],
+  maxWorkers: workers,
   // With every core busy a first render has taken more than jest's 5 seconds; a test that hangs still ends.
   testTimeout: 30_000,
   // M21 (v2.7.1): coverage is measured over ALL of src, so a file no test
