@@ -4,6 +4,7 @@ import {generateUniqueKey} from './key';
 import {getTimestamp} from '../../../domain/dates';
 import {CURRENT_EXPORT_VERSION, type ExportDraft} from './format';
 import {entriesToCsv, timeToCsv, type CsvView} from './csv';
+import {savedBackupAtPreference} from '../../../platform/backupPreferences';
 import {appendErrorLog} from '../../../platform/errorLog';
 import {validateExportEnvelope} from './validate';
 
@@ -183,7 +184,15 @@ export const exportJson = async (deps: ExportDeps): Promise<ExportOutcome> => {
     );
     return 'failed';
   }
-  return writeAndShareFile(deps, `spent_v${CURRENT_EXPORT_VERSION}_${getTimestamp()}.json`, () => built.json);
+  const outcome = await writeAndShareFile(
+    deps,
+    `spent_v${CURRENT_EXPORT_VERSION}_${getTimestamp()}.json`,
+    () => built.json,
+  );
+  if (outcome === 'saved') {
+    savedBackupAtPreference.set(Date.now());
+  }
+  return outcome;
 };
 
 /** "expenses row 4712 (\"Petrol\", 2024-13-45), amount: must not be negative" when the row can be found. */

@@ -11,6 +11,7 @@
 import {Platform, Share} from 'react-native';
 import RNFS from 'react-native-fs';
 import * as errorLog from '../../../../../src/platform/errorLog';
+import {savedBackupAtPreference} from '../../../../../src/platform/backupPreferences';
 import type {ExportDraft} from '../../../../../src/data/backup/export/format';
 import {exportCsv, exportJson, type ExportDeps} from '../../../../../src/data/backup/export/exportFiles';
 import type {CsvView} from '../../../../../src/data/backup/export/csv';
@@ -196,6 +197,7 @@ describe('exportJson', () => {
     const deps = makeDeps(sample);
     await expect(exportJson(deps)).resolves.toBe('cancelled');
     expect(deps.calls).toEqual([]);
+    expect(savedBackupAtPreference.get()).toBe(0); // no file, so nothing to remember
   });
 
   // iOS (🧭 first half, v2.7.1): the file is staged in the temporary directory and
@@ -204,7 +206,9 @@ describe('exportJson', () => {
   it('on iOS a completed share is a saved export, staged in the temporary directory and unlinked afterwards', async () => {
     const share = onIos('sharedAction');
     const deps = makeDeps(sample);
+    const before = Date.now();
     await expect(exportJson(deps)).resolves.toBe('saved');
+    expect(savedBackupAtPreference.get()).toBeGreaterThanOrEqual(before);
     expect(deps.calls).toEqual([true]);
     expect(share).toHaveBeenCalledTimes(1);
     const path = writeFile.mock.calls[0]?.[0];

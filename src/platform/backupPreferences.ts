@@ -21,6 +21,9 @@ export const autoBackupKeepPreference = createMmkvPreference<KeepDays>(
 /** When the last backup was written (ms since 1970), or 0 for never. */
 export const autoBackupLastAtPreference = createMmkvPreference<number>('auto_backup_last_at', wholeNumber, 0);
 
+/** When a backup file was last saved by hand, from Settings (ms since 1970), or 0 for never. */
+export const savedBackupAtPreference = createMmkvPreference<number>('saved_backup_at', wholeNumber, 0);
+
 const BACKUP_STATUSES = ['none', 'ok', 'folderLost', 'noKey', 'failed'] as const;
 export type BackupStatus = (typeof BACKUP_STATUSES)[number];
 /** How the last attempt went: shown in Settings until the next attempt. */

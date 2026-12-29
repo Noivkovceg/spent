@@ -55,6 +55,9 @@ export const KEPT_KEYS: ReadonlySet<string> = new Set([
   'timerNoticeAsked',
   'gettingStartedHidden',
   'weekInviteHidden',
+  // Spent: "Not now" to the card about backup; after the third it is never said again, also after a wipe
+  'backupReminderNotNowTimes',
+  'backupReminderNotNowOn',
   // P10: how many days of automatic backups the folder keeps, a preference like the rest
   'backup_keep_days',
   // a measurement of this device's keyboard, not a choice
@@ -79,6 +82,10 @@ export const CLEARED_PREFIXES: readonly string[] = [
   // in onboarding, after a wipe or on a new install.) The folder and key are native and stay;
   // turning it on again asks for the passphrase.
   'auto_backup_',
+  // Spent: a backup saved by hand, and whether there are records enough to lose: about the data deleted.
+  'saved_backup_at',
+  'backupReminderEnough',
+  'backupReminderFewOn',
   // Categories merged away, for widget entries queued before the merge: after a wipe there are none.
   'widgetMergedCategories',
   // The habits turned down for a quiet time, by habit id (Spent): a wipe deletes the habits.

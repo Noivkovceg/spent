@@ -3,12 +3,14 @@
  * cost, and the days before. Real LokiJS database, the app's own English, noon on 6 Nov 2026.
  */
 import React from 'react';
-import {fireEvent, screen, waitFor, within} from '@testing-library/react-native';
+import {act, fireEvent, screen, waitFor, within} from '@testing-library/react-native';
 import en from '../../../../../src/i18n/locales/en.json';
 import {TodayScreen} from '../../../../../src/features/time/screens/TodayScreen';
 import {createTask, getTaskById} from '../../../../../src/data/services/taskService';
 import {createTimeEntry, getRunningEntry, startTimer} from '../../../../../src/data/services/timeService';
+import {backupReminderEnoughPreference} from '../../../../../src/platform/backupReminder';
 import {navigate} from '../../../../../src/platform/navigationUtils';
+import {resetEntitlement, setEntitlement} from '../../../../harness/mocks/entitlement';
 import {resetLocalizeMock, setMockUses24HourClock} from '../../../../harness/mocks/localize';
 import {setMockTranslations} from '../../../../harness/mocks/reactI18next';
 import {seedAccounts, type AccountsSeed} from '../../../../harness/accountsSeed';
@@ -16,6 +18,9 @@ import * as services from '../../../../harness/services';
 import {renderInApp} from '../../../../harness/render';
 
 jest.mock('react-i18next', () => require('../../../../harness/mocks/reactI18next'));
+jest.mock('../../../../../src/pro/entitlementStore', () =>
+  require('../../../../harness/mocks/entitlement').entitlementStoreMock(),
+);
 jest.mock('../../../../../src/platform/navigationUtils', () => ({goBack: jest.fn(), navigate: jest.fn()}));
 jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('@react-navigation/native'),
@@ -188,5 +193,17 @@ describe('the day', () => {
     await press('Next day');
     expect(await screen.findByText('Laundry')).toBeTruthy();
     expect(screen.getByRole('button', {name: 'Next day, not available yet'})).toBeTruthy();
+  });
+
+  it('says on today’s page only that there is no backup, and opens the page to turn it on', async () => {
+    await act(async () => setEntitlement({state: 'subscribed'}));
+    backupReminderEnoughPreference.set(true);
+    await show('autoBackup.reminder');
+    await press('autoBackup.turnOn');
+    expect(navigate).toHaveBeenCalledWith('AutoBackupScreen');
+    await press('Previous day');
+    expect(screen.queryByTestId('backup-reminder')).toBeNull();
+    backupReminderEnoughPreference.set(false);
+    await act(async () => resetEntitlement());
   });
 });

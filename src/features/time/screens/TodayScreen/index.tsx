@@ -26,6 +26,7 @@ import {formatDisplayDate} from '../../../../platform/dateFormat';
 import {logRejection} from '../../../../platform/errorLog';
 import {navigate} from '../../../../platform/navigationUtils';
 import {DayTitle} from '../../../../ui/molecules/DayTitle';
+import {BackupReminder} from '../../components/BackupReminder';
 import {EntryRow} from '../../components/EntryRow';
 import {GettingStarted} from '../../components/GettingStarted';
 import {GapRow} from '../../components/GapRow';
@@ -158,6 +159,7 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({parts}) => {
           {isToday ? <GettingStarted onStartTimer={startSubject} /> : null}
           <parts.blocks day={day} />
           <parts.review day={day} />
+          {isToday ? <BackupReminder onTurnOn={openAutoBackup} /> : null}
 
           {isToday && again.length > 0 ? (
             <>
