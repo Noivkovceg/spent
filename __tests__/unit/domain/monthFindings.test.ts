@@ -31,6 +31,7 @@ const NOTHING: ReviewRows = {
   habits: [],
   habitEntries: [],
   timeGoals: [],
+  screen: [],
 };
 
 /** November 2026 looked back on from 1 December, weeks from Monday. */
@@ -610,6 +611,50 @@ describe('the month and its order', () => {
   });
 });
 
+describe('the phone', () => {
+  const MINUTE = 60_000;
+  const days = (from: string, count: number, apps: Record<string, number>) =>
+    Array.from({length: count}, (_, index) => ({
+      day: shiftIsoDay(from, index),
+      ms: Object.values(apps).reduce((sum, minutes) => sum + minutes, 0) * MINUTE,
+      unlocks: 0,
+      spans: [],
+      apps: Object.entries(apps).map(([name, minutes]) => ({app: name, name, ms: minutes * MINUTE, opens: 1})),
+    }));
+
+  it('an average day beside the month before, what it mostly was, and the app that changed most', () => {
+    const screen = [...days('2026-10-10', 8, {Chat: 60, Video: 30}), ...days('2026-11-03', 9, {Chat: 65, Video: 90})];
+    expect(monthFindings({...NOTHING, screen}, NOVEMBER)).toEqual([
+      {
+        kind: 'screen',
+        change: 'more',
+        perDayMs: 155 * MINUTE,
+        beforePerDayMs: 90 * MINUTE,
+        mostly: {name: 'Video', perDayMs: 90 * MINUTE},
+      },
+      {kind: 'app', change: 'more', name: 'Video', perDayMs: 90 * MINUTE, beforePerDayMs: 30 * MINUTE},
+    ]);
+  });
+
+  it('with no month before there is only the average day', () => {
+    expect(
+      monthFindings({...NOTHING, screen: days('2026-11-20', 7, {Chat: 20, Maps: 20, Video: 100})}, NOVEMBER),
+    ).toEqual([
+      {
+        kind: 'screen',
+        change: 'same',
+        perDayMs: 140 * MINUTE,
+        beforePerDayMs: null,
+        mostly: {name: 'Video', perDayMs: 100 * MINUTE},
+      },
+    ]);
+  });
+
+  it('a few days known are no month', () => {
+    expect(monthFindings({...NOTHING, screen: days('2026-11-20', 6, {Chat: 200})}, NOVEMBER)).toEqual([]);
+  });
+});
+
 describe('from a finding to a goal', () => {
   const pattern = {hours: null, days: null, during: null};
   const title = {
@@ -658,6 +703,14 @@ describe('from a finding to a goal', () => {
       goalFrom({kind: 'habit', rank: 'least', habitId: 'h1', title: 'Read', percent: 30, before: null}),
     ).toMatchObject({kind: 'habit', habitId: 'h1', baseline: 30});
     expect(goalFrom({kind: 'habitsAlike', count: 3, percent: 80})).toMatchObject({kind: 'habit', habitId: null});
+  });
+
+  it('the phone, or one app, in minutes a day', () => {
+    const phone = {kind: 'screen', change: 'same', perDayMs: 5_400_000, beforePerDayMs: null, mostly: null} as const;
+    expect(goalFrom(phone)).toMatchObject({kind: 'screen', title: '', baseline: 90});
+    expect(
+      goalFrom({kind: 'app', change: 'more', name: 'Video', perDayMs: 2_700_000, beforePerDayMs: 0}),
+    ).toMatchObject({kind: 'screen', title: 'Video', baseline: 45});
   });
 
   it('a weekday, an hour or a plan has nothing a goal could be measured by', () => {
@@ -724,6 +777,11 @@ it('a goal for the same thing is known again: money and times alike, time and ha
   expect(isGoalSet(seed, [{...goal, title: '', categoryId: 'ride'}])).toBe(false);
   expect(isGoalSet({...seed, title: ''}, [{...goal, title: '', categoryId: 'ride'}])).toBe(true);
   expect(isGoalSet({...seed, title: ''}, [{...goal, title: '', categoryId: 'food'}])).toBe(false);
+  // An app and money for something of the same name are two things; the whole phone is known again.
+  const phone = {...seed, kind: 'screen', title: '', categoryId: null} as const;
+  expect(isGoalSet({...phone, title: 'Taxi'}, [goal])).toBe(false);
+  expect(isGoalSet(phone, [{...goal, kind: 'screen', title: ''}])).toBe(true);
+  expect(isGoalSet(phone, [{...goal, kind: 'screen', title: 'Video'}])).toBe(false);
   const habit = {...seed, kind: 'habit', title: 'Read', habitId: 'h1'} as const;
   expect(isGoalSet(habit, [{...goal, kind: 'habit', title: 'Reading', habitId: 'h1'}])).toBe(true);
   expect(isGoalSet(habit, [{...goal, kind: 'habit', title: 'Read', habitId: 'h2'}])).toBe(false);

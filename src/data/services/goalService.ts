@@ -118,7 +118,8 @@ export const createMonthGoal = async (userId: string, month: string, fields: Mon
   const id = nanoid(24);
   await database.write(async () => {
     refuseIf(!isYearMonth(month), 'notADay');
-    refuseIf(fields.title.trim() === '' && !fields.categoryId && !fields.habitId, 'noTitle');
+    // The phone as a whole needs no name.
+    refuseIf(fields.kind !== 'screen' && !fields.title.trim() && !fields.categoryId && !fields.habitId, 'noTitle');
     await assertMonthGoal(userId, fields);
     const [last] = await monthGoalsOf()
       .query(Q.where('user_id', userId), Q.where('month', month), Q.sortBy('sort_order', Q.desc), Q.take(1))

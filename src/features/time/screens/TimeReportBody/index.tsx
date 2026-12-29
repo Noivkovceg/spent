@@ -1,30 +1,28 @@
 import React, {useMemo, useState, type ReactNode} from 'react';
 import {ScrollView, StyleSheet, View} from 'react-native';
 import {useTranslation} from 'react-i18next';
-import {IconButton} from '../../../../ui/atoms/IconButton';
 import {Pill} from '../../../../ui/atoms/Pill';
 import {PrimaryText} from '../../../../ui/atoms/PrimaryText';
-import {ChoiceChips} from '../../../../ui/molecules/ChoiceChips';
 import {HeroCard} from '../../../../ui/molecules/HeroCard';
 import {ListSection} from '../../../../ui/molecules/ListSection';
 import {Row} from '../../../../ui/molecules/Row';
 import {SectionHeader} from '../../../../ui/molecules/SectionHeader';
 import {useBottomBarSpace} from '../../../../ui/context/BottomBarContext';
-import {hexToRgba} from '../../../../ui/colorUtils';
 import {useFormatAmount} from '../../../../ui/hooks/useFormatAmount';
 import {useFormatDuration} from '../../../../ui/hooks/useFormatDuration';
 import {useThemeColors} from '../../../../ui/hooks/useThemeColors';
 import {SPACE, TABS_GAP, gs} from '../../../../ui/globalStyles';
 import {MINUTE_MS} from '../../../../domain/time';
-import {busiestHours, type ReportLength} from '../../../../domain/timeReport';
-import {lastDayOf, type Period} from '../../../../domain/period';
+import {busiestHours} from '../../../../domain/timeReport';
+import type {Period} from '../../../../domain/period';
 import type {IsoDay} from '../../../../domain/types';
-import {formatDisplayDate, formatMonthLabel} from '../../../../platform/dateFormat';
+import {formatDisplayDate} from '../../../../platform/dateFormat';
 import {navigate} from '../../../../platform/navigationUtils';
 import {DayBars} from '../../../../ui/molecules/DayBars';
 import {HourBars} from '../../../../ui/molecules/HourBars';
 import {ShareRow} from '../../../../ui/molecules/ShareRow';
 import {useTimeCategories} from '../../../../ui/hooks/useTimeCategories';
+import {ReportPeriodHead} from '../../components/ReportPeriodHead';
 import {useTimeReport} from '../../hooks/useTimeReport';
 
 /** How many activities show before "Show all". */
@@ -52,17 +50,6 @@ export const TimeReportBody: React.FC<TimeReportBodyProps> = ({renderHeader, par
   const [pickedDay, setPickedDay] = useState<string | null>(null);
   const [allShown, setAllShown] = useState(false);
   const week = length === 'week';
-
-  const name = week
-    ? back === 0
-      ? t('timeReport.thisWeek')
-      : back === 1
-        ? t('timeReport.lastWeek')
-        : t('time.fromTo', {
-            from: formatDisplayDate(period.period.start, 'dayMonth'),
-            to: formatDisplayDate(lastDayOf(period.period), 'dayMonth'),
-          })
-    : formatMonthLabel(period.period);
 
   const bars = useMemo(
     () =>
@@ -104,29 +91,16 @@ export const TimeReportBody: React.FC<TimeReportBodyProps> = ({renderHeader, par
         testID="time-report-scroll"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[styles.scroll, {paddingBottom: barSpace + SPACE.xl}]}>
-        <ChoiceChips<ReportLength>
-          choices={[
-            {key: 'week', label: t('timeReport.week')},
-            {key: 'month', label: t('timeReport.month')},
-          ]}
-          value={length}
-          onChange={next => {
+        <ReportPeriodHead
+          length={length}
+          chooseLength={next => {
             setPickedDay(null);
             chooseLength(next);
           }}
+          back={back}
+          shift={shift}
+          period={period}
         />
-        <View style={styles.period}>
-          <IconButton icon="chevron-left" accessibilityLabel={t('timeReport.previous')} onPress={() => shift(-1)} />
-          <PrimaryText token="barTitle" accessibilityRole="header" numberOfLines={1} style={gs.flexShrink}>
-            {name}
-          </PrimaryText>
-          <IconButton
-            icon="chevron-right"
-            accessibilityLabel={back > 0 ? t('timeReport.next') : t('timeReport.nextUnavailable')}
-            onPress={back > 0 ? () => shift(1) : () => undefined}
-            color={back > 0 ? undefined : hexToRgba(colors.primaryText, 0.38)}
-          />
-        </View>
 
         <HeroCard
           testID="time-report-total"
@@ -266,7 +240,6 @@ export const TimeReportBody: React.FC<TimeReportBodyProps> = ({renderHeader, par
 
 const styles = StyleSheet.create({
   scroll: {paddingTop: TABS_GAP},
-  period: {flexDirection: 'row', alignItems: 'center', marginLeft: -12, marginVertical: SPACE.xs},
   card: {padding: SPACE.lg},
   under: {marginTop: SPACE.sm, marginHorizontal: SPACE.lg},
   more: {alignItems: 'flex-start', marginTop: SPACE.sm},

@@ -133,7 +133,7 @@ describe('every backup ever written restores into the current schema unchanged',
     const versions = files
       .filter(f => f.includes(`${path.sep}fixtures${path.sep}`))
       .map(f => (JSON.parse(fs.readFileSync(f, 'utf8')) as RawFile).version ?? 0)
-      .sort();
+      .sort((a, b) => a - b);
     expect(versions).toEqual(Array.from({length: CURRENT_EXPORT_VERSION + 1}, (_, version) => version));
   });
 

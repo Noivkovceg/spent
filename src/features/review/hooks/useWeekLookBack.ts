@@ -11,7 +11,7 @@ import {weekStartOffset, weekStartPreference} from '../../../platform/weekStart'
 import {useToday} from '../../../ui/hooks/useFreshWhileFocused';
 import {useMonthStartDay} from '../../../ui/hooks/useMonthStartDay';
 import {usePreference} from '../../../ui/hooks/usePreference';
-import {useFreshRead} from './useFreshRead';
+import {useFreshRead} from '../../../ui/hooks/useFreshRead';
 
 const TABLES: readonly WatchedTable[] = ['expenses', 'refunds', 'time_entries', 'habits', 'habit_entries'];
 

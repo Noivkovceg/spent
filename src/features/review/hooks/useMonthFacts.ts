@@ -8,7 +8,7 @@ import {periodFor, shiftPeriodKey} from '../../../domain/period';
 import {weekStartOffset, weekStartPreference} from '../../../platform/weekStart';
 import {useMonthPeriod, useMonthStartDay} from '../../../ui/hooks/useMonthStartDay';
 import {usePreference} from '../../../ui/hooks/usePreference';
-import {useFreshRead} from './useFreshRead';
+import {useFreshRead} from '../../../ui/hooks/useFreshRead';
 
 const TABLES: readonly WatchedTable[] = [
   'expenses',
@@ -20,6 +20,7 @@ const TABLES: readonly WatchedTable[] = [
   'habits',
   'habit_entries',
   'time_goals',
+  'screen_days',
 ];
 
 interface MonthFacts {

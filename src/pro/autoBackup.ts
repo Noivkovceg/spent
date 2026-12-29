@@ -40,7 +40,7 @@ import type {Entitlement} from './schema';
  */
 
 /**
- * Every table a backup holds: a write to any of them makes the next backup due.
+ * Every table a backup holds, but for those below: a write to any of them makes the next backup due.
  * @internal Exported for the test that pins it to the model registry.
  */
 export const BACKED_UP_TABLES: readonly WatchedTable[] = [
@@ -67,6 +67,13 @@ export const BACKED_UP_TABLES: readonly WatchedTable[] = [
   'month_goals',
   'month_reviews',
 ];
+
+/**
+ * Backed up too, but written whenever the app is looked at: it goes along with the next backup, and by
+ * itself makes one due only a day after the last, not each time the app is left.
+ * @internal Exported for the test that pins it to the model registry.
+ */
+export const BACKED_UP_DAILY: readonly WatchedTable[] = ['screen_days'];
 
 const DAY_MS = 86_400_000;
 
@@ -174,6 +181,13 @@ export const startAutoBackup = (): void => {
       return;
     }
     noteChange();
+  });
+  let firstDaily = true;
+  observeTables(BACKED_UP_DAILY).subscribe(() => {
+    if (!firstDaily && Date.now() - autoBackupLastAtPreference.get() >= DAY_MS) {
+      noteChange();
+    }
+    firstDaily = false;
   });
   AppState.addEventListener('change', state => {
     if (state === 'background') {

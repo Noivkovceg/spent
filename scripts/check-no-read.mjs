@@ -55,6 +55,10 @@ const ALLOWED_ANDROID = {
   // The app lock (bridge/AppLockModule.kt): the system's own sheet asks for a finger, a face or the PIN and
   // answers yes or no. Reads nothing.
   'android.permission.USE_BIOMETRIC': {},
+  // Spent's screen time (screentime/ScreenTime.kt), asked for by its owner: which app was in front and when,
+  // never what was in it. It is the one permission here that reads anything about the user, so it is off
+  // until they allow it on the phone's own "Usage access" page, and with no INTERNET it stays on the phone.
+  'android.permission.PACKAGE_USAGE_STATS': {},
 };
 
 /**

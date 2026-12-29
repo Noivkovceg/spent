@@ -29,6 +29,7 @@ import {DayTitle} from '../../../../ui/molecules/DayTitle';
 import {EntryRow} from '../../components/EntryRow';
 import {GettingStarted} from '../../components/GettingStarted';
 import {GapRow} from '../../components/GapRow';
+import {ScreenToday} from '../../components/ScreenToday';
 import {TaskRow} from '../../components/TaskRow';
 import {TimerHero} from '../../components/TimerHero';
 import {useDay} from '../../hooks/useDay';
@@ -239,6 +240,8 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({parts}) => {
               testID="add-time"
             />
           </ListSection>
+
+          <ScreenToday day={day} isToday={isToday} />
 
           <ListSection title={t('time.money')}>
             <Row

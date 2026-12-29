@@ -14,7 +14,7 @@ export interface TimeGoalData {
 }
 
 /** What a month's goal is measured in; 'words' is measured by nobody and ticked off by hand. */
-export const GOAL_KINDS = ['money', 'count', 'time', 'habit', 'words'] as const;
+export const GOAL_KINDS = ['money', 'count', 'time', 'screen', 'habit', 'words'] as const;
 export type GoalKind = (typeof GOAL_KINDS)[number];
 
 /** A change to make in a month: "Taxi, at most 8 times". */
@@ -28,7 +28,7 @@ export interface MonthGoalData {
   title: string;
   categoryId: string | null;
   habitId: string | null;
-  /** Money, times, minutes or percent, by its kind. */
+  /** Money, times, minutes, percent, or for the phone's screen minutes a day, by its kind. */
   target: number;
   /** The same figure for the month it was set from. */
   baseline: number;

@@ -55,14 +55,25 @@ interface ReportsScreenProps {
   trendsBody?: React.ComponentType<{renderHeader: (share: ReactNode) => ReactNode}>;
   /** Where the time went: the time feature's own body, handed over because no feature imports another. */
   timeBody: React.ComponentType<{renderHeader: (share: ReactNode) => ReactNode; asked?: {week: IsoDay}}>;
-  /** Another page (Today's look back) asked for a week on Time: the route's params, new each time it does. */
+  /** Screen time: the time feature's too. Left out where the phone cannot be asked for it. */
+  phoneBody?: React.ComponentType<{renderHeader: (share: ReactNode) => ReactNode}>;
+  /** Another page (Today) asked for a week on Time, or for Phone: the route's params, new each time it does. */
   params?: TabParamList['ReportsScreen'];
 }
 
 /** The bodies of this one screen, under one bar. */
-type ReportView = 'money' | 'time' | 'trends';
+type ReportView = 'money' | 'time' | 'phone' | 'trends';
 
-export const ReportsScreen: React.FC<ReportsScreenProps> = ({trendsBody: Trends, timeBody: Time, params}) => {
+/** The page another one asked for. */
+const viewAsked = (params: NonNullable<TabParamList['ReportsScreen']>): ReportView =>
+  'week' in params ? 'time' : params.view;
+
+export const ReportsScreen: React.FC<ReportsScreenProps> = ({
+  trendsBody: Trends,
+  timeBody: Time,
+  phoneBody: Phone,
+  params,
+}) => {
   // A failed load is not "no insights yet": the banner says so.
   const dataError = useDataError(REPORTS_DOMAINS);
   const {colors, month, totals, budget, chart, currency} = useReports();
@@ -82,14 +93,14 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({trendsBody: Trends,
   const formatAmount = useFormatAmount();
   // A month whose refunds outweigh its spending reads as money back, as Home's days do (F60, C18).
   const formatSpend = useFormatSpend();
-  // Money, Time and Trends are bodies of this one screen under one bar (RP7).
+  // Money, Time, Phone and Trends are bodies of this one screen under one bar (RP7).
   const trendsOn = useProFeature('trends') && Trends !== undefined;
-  const [view, setView] = useState<ReportView>(params ? 'time' : 'money');
+  const [view, setView] = useState<ReportView>(params ? viewAsked(params) : 'money');
   // Until a tab is picked here: coming back to Time by hand opens this week again.
   const [asked, setAsked] = useState(params);
   useEffect(() => {
     if (params) {
-      setView('time');
+      setView(viewAsked(params));
       setAsked(params);
     }
   }, [params]);
@@ -97,7 +108,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({trendsBody: Trends,
     setView(next);
     setAsked(undefined);
   }, []);
-  const showing = view === 'trends' && !trendsOn ? 'money' : view;
+  const showing = (view === 'trends' && !trendsOn) || (view === 'phone' && !Phone) ? 'money' : view;
   // One figure for the headline and the money-in card (RP1): with Pro both read the month's whole sum.
   const spent = change?.spent ?? totals.spent;
   // NEW-10: the money-in card is shown, and filled, from the same read as its figures.
@@ -151,6 +162,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({trendsBody: Trends,
         options={[
           {key: 'money', label: t('reports.tabMoney')},
           {key: 'time', label: t('reports.tabTime')},
+          ...(Phone ? [{key: 'phone' as const, label: t('reports.tabPhone')}] : []),
           ...(trendsOn ? [{key: 'trends' as const, label: t('reports.tabTrends')}] : []),
         ]}
         value={showing}
@@ -162,7 +174,13 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({trendsBody: Trends,
   if (showing !== 'money') {
     return (
       <PrimaryView colors={colors} useBottomPadding={false}>
-        {showing === 'time' ? <Time renderHeader={bar} asked={asked} /> : Trends ? <Trends renderHeader={bar} /> : null}
+        {showing === 'time' ? (
+          <Time renderHeader={bar} asked={asked && 'week' in asked ? asked : undefined} />
+        ) : showing === 'phone' ? (
+          Phone && <Phone renderHeader={bar} />
+        ) : (
+          Trends && <Trends renderHeader={bar} />
+        )}
       </PrimaryView>
     );
   }

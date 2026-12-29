@@ -23,6 +23,7 @@ import {periodFor} from '../../../src/domain/period';
 import type {MonthGoalData} from '../../../src/domain/goals';
 import type {HabitData, HabitEntryData} from '../../../src/domain/habits';
 import type {TimeEntryData} from '../../../src/domain/time';
+import type {IsoDay} from '../../../src/domain/types';
 
 const at = (day: string, clock: string): number => new Date(`${day}T${clock}:00`).getTime();
 const entry = (
@@ -109,6 +110,11 @@ it('own words are ticked off by hand; a habit is settled by the end of the month
   expect(monthGoalStanding(habit, 80, 1)).toBe('kept');
   expect(monthGoalStanding(habit, 79, 1)).toBe('missed');
   expect(monthGoalStanding({...habit, direction: 'atMost'}, 70, 1)).toBe('kept');
+  // So is the phone's average day: a bad one can still be made up for.
+  const phone = {kind: 'screen' as const, direction: 'atMost' as const, target: 120, doneAt: null};
+  expect(monthGoalStanding(phone, 130, 0.5)).toBe('offPace');
+  expect(monthGoalStanding(phone, 110, 0.5)).toBe('onPace');
+  expect(monthGoalStanding(phone, 130, 1)).toBe('missed');
   expect(monthGoalStanding({kind: 'count', direction: 'atMost', target: 8, doneAt: null}, 9, 0.5)).toBe('missed');
 });
 
@@ -209,6 +215,7 @@ describe('the goals of a month', () => {
     entries: [],
     habits: [read],
     habitEntries: [],
+    screen: [],
     ...over,
   });
   const taxi = {title: 'Taxi', categoryId: 'ride', amount: 10};
@@ -228,6 +235,33 @@ describe('the goals of a month', () => {
       at('2026-12-01', '00:00'),
     );
     expect(then).toMatchObject({value: 2, standing: 'kept', over: true});
+  });
+
+  it('the phone, or one app, by its average day', () => {
+    const day = (date: IsoDay, chat: number) => ({
+      day: date,
+      ms: 100 * 60_000,
+      unlocks: 0,
+      spans: [],
+      apps: [{app: 'chat', name: 'Chat', ms: chat * 60_000, opens: 1}],
+    });
+    const screen = [day('2026-11-02', 40), day('2026-11-03', 20)];
+    const values = (known: GoalRows['screen']) =>
+      goalsNow(
+        [goal({kind: 'screen', title: '', target: 90}), goal({kind: 'screen', title: 'Chat', target: 45})],
+        rows({screen: known}),
+        november,
+        at('2026-11-16', '00:00'),
+      ).map(({value, standing}) => [value, standing]);
+    expect(values(screen)).toEqual([
+      [100, 'offPace'],
+      [30, 'onPace'],
+    ]);
+    // Nothing known is no good day.
+    expect(values([])).toEqual([
+      [null, 'open'],
+      [null, 'open'],
+    ]);
   });
 
   it('a habit is asked about from its first day on, and today only once it is noted', () => {
@@ -300,6 +334,15 @@ describe('the way and the size of a new goal', () => {
     expect(startingDirection('time', 300, 600)).toBe('atLeast');
     expect(startingDirection('habit', 40, 60)).toBe('atLeast');
     expect(startingDirection('words', 0, 0)).toBe('atLeast');
+    expect(startingDirection('screen', 90, 200)).toBe('atMost');
+  });
+
+  it('the phone gets quarters of an hour a day, a fifth less than it had', () => {
+    expect(startingTarget('screen', 'atMost', 200)).toBe(150);
+    expect(startingTarget('screen', 'atMost', 10)).toBe(15);
+    expect(steppedTarget('screen', 'atMost', 150, 1)).toBe(165);
+    expect(steppedTarget('screen', 'atMost', 100, -1)).toBe(90);
+    expect(steppedTarget('screen', 'atMost', 1440, 1)).toBe(1440);
   });
 
   it('goes up and down by one, and by five once it is large, onto whole steps', () => {

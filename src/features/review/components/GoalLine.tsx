@@ -25,7 +25,7 @@ export const GoalLine: React.FC<GoalLineProps> = ({now, say, index, onPress, onT
   const {goal, value, standing, over} = now;
   const title = goalWords(goal, now.habit, say);
   const progress = progressWords(goal, value, say);
-  const stands = standingWords(goal.direction, standing, over, say);
+  const stands = standingWords({direction: goal.direction, isAverage: goal.kind === 'screen'}, standing, over, say);
   const wants = standing === 'missed' || standing === 'offPace';
   if (goal.kind === 'words') {
     const done = goal.doneAt !== null;

@@ -10,7 +10,7 @@ import type {Say} from './findingText';
 /** The kinds that have a figure; own words have none. */
 type MeasuredKind = Exclude<GoalKind, 'words'>;
 
-/** A figure in the goal's own measure: an amount, "8 times", "40 h", "80%". */
+/** A figure in the goal's own measure: an amount, "8 times", "40 h", "2 h a day", "80%". */
 export const figureWords = (kind: MeasuredKind, value: number, {t, amount, length}: Say): string => {
   switch (kind) {
     case 'money':
@@ -19,17 +19,22 @@ export const figureWords = (kind: MeasuredKind, value: number, {t, amount, lengt
       return t('review.times', {count: value});
     case 'time':
       return length(value * MINUTE_MS);
+    case 'screen':
+      return t('timeReport.perDay', {length: length(value * MINUTE_MS)});
     case 'habit':
       return formatPercent(value);
   }
 };
 
-/** "Taxi", "Eating out", "Read": what a goal is about. `habit` is its name, when the goal is about one. */
+/** "Taxi", "Eating out", "Read", "Screen time": what a goal is about. `habit` is its name, when the goal is about one. */
 export const subjectWords = (
   goal: Pick<MonthGoalData, 'kind' | 'title' | 'categoryId'>,
   habit: string,
   say: Say,
-): string => (goal.kind === 'habit' ? habit : goal.title || say.category(goal.categoryId));
+): string =>
+  goal.kind === 'habit'
+    ? habit
+    : goal.title || (goal.kind === 'screen' ? say.t('screenTime.title') : say.category(goal.categoryId));
 
 /** "Taxi: at most 8 times", or the user's own words. `habit` is its name, when the goal is about one. */
 export const goalWords = (
@@ -52,8 +57,9 @@ export const progressWords = (goal: Pick<MonthGoalData, 'kind' | 'target'>, valu
   if (goal.kind === 'words' || value === null) {
     return '';
   }
-  if (goal.kind === 'habit') {
-    return formatPercent(value);
+  // An average has no part of the whole to be: it is said as it is.
+  if (goal.kind === 'habit' || goal.kind === 'screen') {
+    return figureWords(goal.kind, value, say);
   }
   // "5 of 8": the unit is in the goal's own line.
   return goal.kind === 'count'
@@ -64,8 +70,13 @@ export const progressWords = (goal: Pick<MonthGoalData, 'kind' | 'target'>, valu
       });
 };
 
-/** How it stands, in a word or two. `over`: the month, or the week, has ended. */
-export const standingWords = (direction: Bound, standing: Standing, over: boolean, {t}: Pick<Say, 't'>): string => {
+/** How it stands, in a word or two. `over`: the month, or the week, has ended. An average is over its goal, not too fast. */
+export const standingWords = (
+  {direction, isAverage}: {direction: Bound; isAverage: boolean},
+  standing: Standing,
+  over: boolean,
+  {t}: Pick<Say, 't'>,
+): string => {
   switch (standing) {
     case 'kept':
       return over ? t('review.kept') : t('review.reached');
@@ -74,7 +85,7 @@ export const standingWords = (direction: Bound, standing: Standing, over: boolea
     case 'onPace':
       return t('review.onPace');
     case 'offPace':
-      return direction === 'atMost' ? t('review.tooFast') : t('review.behind');
+      return direction === 'atLeast' ? t('review.behind') : isAverage ? t('review.over') : t('review.tooFast');
     case 'open':
       return t('review.openGoal');
   }

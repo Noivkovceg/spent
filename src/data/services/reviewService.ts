@@ -9,6 +9,7 @@ import {getAllExpensesByMonth} from './expenseService';
 import {getTimeGoals} from './goalService';
 import {getHabitEntries, getHabits} from './habitService';
 import {getRefundRowsByMonth} from './refundService';
+import {getScreenDays} from './screenTimeService';
 import {getEntriesIn} from './timeService';
 import {windowOf, type GoalRows} from '../../domain/goalProgress';
 import {lookBack} from '../../domain/habitDays';
@@ -58,17 +59,20 @@ const plannedTasksDone = async (userId: string, window: Span): Promise<ReviewRow
 export const getReviewRows = async (userId: string, month: Period, before: Period): Promise<ReviewRows> => {
   const both: Period = {start: before.start, next: month.next};
   const last = lastDayOf(month);
-  const [expenses, refunds, entries, rules, blocks, tasks, habits, habitEntries, timeGoals] = await Promise.all([
-    getAllExpensesByMonth(userId, both),
-    getRefundRowsByMonth(userId, both),
-    getEntriesIn(userId, windowOf(both)),
-    getBlockRules(userId),
-    getBlocks(userId, month.start, last),
-    plannedTasksDone(userId, windowOf(month)),
-    getHabits(userId),
-    getHabitEntries(userId, before.start, last),
-    getTimeGoals(userId),
-  ]);
+  const [expenses, refunds, entries, rules, blocks, tasks, habits, habitEntries, timeGoals, screen] = await Promise.all(
+    [
+      getAllExpensesByMonth(userId, both),
+      getRefundRowsByMonth(userId, both),
+      getEntriesIn(userId, windowOf(both)),
+      getBlockRules(userId),
+      getBlocks(userId, month.start, last),
+      plannedTasksDone(userId, windowOf(month)),
+      getHabits(userId),
+      getHabitEntries(userId, before.start, last),
+      getTimeGoals(userId),
+      getScreenDays(userId, both),
+    ],
+  );
   return {
     payments: expenses.map(expense => ({
       title: expense.title,
@@ -87,6 +91,7 @@ export const getReviewRows = async (userId: string, month: Period, before: Perio
     habits,
     habitEntries,
     timeGoals,
+    screen,
   };
 };
 
@@ -108,15 +113,16 @@ const HABIT_LOOK_BACK = 31;
 
 /** What the goals of a month are measured by. */
 export const getGoalRows = async (userId: string, period: Period): Promise<GoalRows> => {
-  const [payments, refunds, entries, habits, habitEntries] = await Promise.all([
+  const [payments, refunds, entries, habits, habitEntries, screen] = await Promise.all([
     getAllExpensesByMonth(userId, period),
     getRefundRowsByMonth(userId, period),
     getEntriesIn(userId, windowOf(period)),
     // Given up ones too: a goal about one keeps its name.
     getHabits(userId, true),
     getHabitEntries(userId, shiftIsoDay(period.start, -HABIT_LOOK_BACK), lastDayOf(period)),
+    getScreenDays(userId, period),
   ]);
-  return {payments, refunds, entries, habits, habitEntries};
+  return {payments, refunds, entries, habits, habitEntries, screen};
 };
 
 /** How much a month holds: whether there is anything to look back on. */

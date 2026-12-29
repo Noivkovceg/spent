@@ -1,7 +1,7 @@
 import {useCallback, useRef, useState} from 'react';
-import type {WatchedTable} from '../../../data/services/tableChanges';
-import {appendErrorLog} from '../../../platform/errorLog';
-import {useFreshWhileFocused} from '../../../ui/hooks/useFreshWhileFocused';
+import type {WatchedTable} from '../../data/services/tableChanges';
+import {appendErrorLog} from '../../platform/errorLog';
+import {useFreshWhileFocused} from './useFreshWhileFocused';
 
 /**
  * What `load` gives, read again on every return and after every write to `tables`. Null until the

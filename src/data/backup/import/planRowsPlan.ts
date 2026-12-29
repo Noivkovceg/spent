@@ -1,8 +1,8 @@
 import type {ExportData} from '../export/format';
 
 /**
- * The v8 lists of a backup as a restore writes them: blocks, habits, goals and reviews. Pure, like the
- * rest of the planner. A row that names a schedule line or a habit the file lacks is not lost: a block
+ * The v8 lists of a backup as a restore writes them (blocks, habits, goals and reviews), and v10's screen
+ * time. Pure, like the rest of the planner. A row that names a schedule line or a habit the file lacks is not lost: a block
  * becomes one with no rule, a goal one about no habit; only a habit's day needs its habit.
  */
 
@@ -24,6 +24,7 @@ export interface PlannedRows {
   timeGoals: Array<Planned<Row<'timeGoals'>>>;
   monthGoals: Array<Planned<Row<'monthGoals'>>>;
   monthReviews: Array<Planned<Row<'monthReviews'>>>;
+  screenDays: Array<Planned<Row<'screenDays'>>>;
 }
 
 const planned = <T extends {category?: {name: string} | undefined; createdAt?: number; updatedAt?: number}>(
@@ -69,6 +70,7 @@ export const planRows = (data: ExportData, now: number): PlannedRows => {
       planned({...goal, habit: goal.habit !== undefined && known.has(goal.habit) ? goal.habit : undefined}, now),
     ),
     monthReviews: firstOfEach(data.monthReviews, review => review.month).map(review => planned(review, now)),
+    screenDays: firstOfEach(data.screenDays, row => row.day).map(row => planned(row, now)),
   };
 };
 

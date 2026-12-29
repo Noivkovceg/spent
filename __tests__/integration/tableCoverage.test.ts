@@ -49,6 +49,7 @@ import {
   setMonthGoalDone,
   updateMonthReview,
 } from '../../src/data/services/goalService';
+import {saveScreenDays} from '../../src/data/services/screenTimeService';
 
 const TABLES = MODEL_CLASSES.map(model => model.table).sort();
 
@@ -80,6 +81,7 @@ const ROWS_IN_BACKUP: Record<string, (data: ExportData) => unknown[] | undefined
   time_goals: data => data.timeGoals,
   month_goals: data => data.monthGoals,
   month_reviews: data => data.monthReviews,
+  screen_days: data => data.screenDays,
 };
 
 type Raw = Record<string, unknown>;
@@ -411,6 +413,16 @@ describe('every table is in every data path', () => {
       toChange: 'fewer taxis',
       finishedAt: at('21:00:00'),
     });
+    // v10: a day of screen time.
+    await saveScreenDays(userId, [
+      {
+        day: '2026-11-05',
+        ms: 1_200_000,
+        unlocks: 7,
+        spans: [{start: at('08:00:00'), end: at('08:20:00')}],
+        apps: [{app: 'com.example.chat', name: 'Example Chat', ms: 1_200_000, opens: 3}],
+      },
+    ]);
   });
 
   it('the schema, the model registry and the backup map name the same tables', () => {

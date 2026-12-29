@@ -25,7 +25,7 @@ import {useAskForReminders} from '../../../ui/hooks/useAskForReminders';
 import {useToday} from '../../../ui/hooks/useFreshWhileFocused';
 import {usePreference} from '../../../ui/hooks/usePreference';
 import {useReportFailure} from '../../../ui/hooks/useReportFailure';
-import {useFreshRead} from './useFreshRead';
+import {useFreshRead} from '../../../ui/hooks/useFreshRead';
 
 const TABLES: readonly WatchedTable[] = ['habits', 'habit_entries', 'time_entries', 'block_rules', 'blocks'];
 /** Four weeks: every weekday has four chances to be quiet. */

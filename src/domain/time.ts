@@ -95,7 +95,7 @@ export const overlapMs = (span: Span, window: Span): number =>
   Math.max(0, Math.min(span.end, window.end) - Math.max(span.start, window.start));
 
 /** The spans with those that overlap or touch made one, in order: the same minute is never counted twice. */
-const mergeSpans = (spans: readonly Span[]): Span[] => {
+export const mergeSpans = (spans: readonly Span[]): Span[] => {
   const merged: Span[] = [];
   for (const span of [...spans].sort((a, b) => a.start - b.start)) {
     const last = merged[merged.length - 1];

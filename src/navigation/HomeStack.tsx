@@ -23,7 +23,8 @@ import {useAppliedPro, useProFeature} from '../ui/hooks/useProFeature';
 import {ProAnnouncements} from './ProAnnouncements';
 import {isProRoute} from './proLinks';
 import {PRO_SCREENS, PRO_TRENDS_BODY} from './ProStack';
-import {CalendarTab, HabitsTab, PLAN_SCREENS, TimeBody, TodayTab} from './PlanStack';
+import {CalendarTab, HabitsTab, PLAN_SCREENS, PhoneBody, TimeBody, TodayTab} from './PlanStack';
+import {hasScreenTime} from '../data/screenTime';
 import {AddIncomeScreen, AddTransactionsScreen} from './AddEntryScreen';
 import {QuickAddScreen} from '../features/widgets/screens/QuickAddScreen';
 import {UpdateTransactionScreen} from '../features/spending/screens/UpdateTransactionScreen';
@@ -66,7 +67,14 @@ const Tab = createBottomTabNavigator<TabParamList>();
 /** Reports, with Trends as its second body for Pro (RP7); a free user's Reports never holds it (L8). */
 const ReportsTab = ({route}: BottomTabScreenProps<TabParamList, 'ReportsScreen'>) => {
   const trends = useProFeature('trends');
-  return <ReportsScreen trendsBody={trends ? PRO_TRENDS_BODY : undefined} timeBody={TimeBody} params={route.params} />;
+  return (
+    <ReportsScreen
+      trendsBody={trends ? PRO_TRENDS_BODY : undefined}
+      timeBody={TimeBody}
+      phoneBody={hasScreenTime() ? PhoneBody : undefined}
+      params={route.params}
+    />
+  );
 };
 
 /** The tab the timer lives on: it needs no strip to say one is running. */

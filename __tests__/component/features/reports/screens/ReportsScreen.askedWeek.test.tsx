@@ -3,6 +3,7 @@
  * there; a tab picked by hand is the present again. Real LokiJS database and the real Time body.
  */
 import React from 'react';
+import {Text} from 'react-native';
 import {act, fireEvent, screen} from '@testing-library/react-native';
 import '../../../../../src/i18n';
 import {ReportsScreen} from '../../../../../src/features/reports/screens/ReportsScreen';
@@ -16,6 +17,8 @@ jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('@react-navigation/native'),
   ...require('../../../../harness/mocks/focusEffect'),
 }));
+
+const PhoneBody = () => <Text>The phone page</Text>;
 
 jest.setTimeout(60_000);
 
@@ -33,7 +36,9 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-const page = (params?: {week: '2026-11-09'}) => <ReportsScreen timeBody={TimeReportBody} params={params} />;
+const page = (params?: {week: '2026-11-09'} | {view: 'phone'}) => (
+  <ReportsScreen timeBody={TimeReportBody} phoneBody={PhoneBody} params={params} />
+);
 const pick = async (tab: string) => {
   await fireEvent.press(screen.getByText(tab));
   await settle();
@@ -59,4 +64,14 @@ it('and when Stats was open before, each time it is asked; a tab picked by hand 
   await screen.rerender(page({week: '2026-11-09'}));
   await settle();
   expect(week('Last week')).toBeOnTheScreen();
+});
+
+it('Today’s screen time opens the Phone page; where there is none, Money', async () => {
+  await renderInApp(page({view: 'phone'}));
+  await settle();
+  expect(screen.getByText('The phone page')).toBeOnTheScreen();
+  await screen.rerender(<ReportsScreen timeBody={TimeReportBody} params={{view: 'phone'}} />);
+  await settle();
+  expect(screen.queryByText('Phone')).toBeNull();
+  expect(screen.getByTestId('reports-scroll')).toBeOnTheScreen();
 });

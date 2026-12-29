@@ -5,6 +5,7 @@ import {daysOf, type Period} from './period';
 import {netSpent} from './periodMath';
 import {coveredMs, daySpan, MINUTE_MS, overlapMs, spanOf, type Span, type TimeEntryData} from './time';
 import {reportPeriod} from './timeReport';
+import {screenPerDay, type ScreenDay} from './screenTime';
 import {titleKey} from './titleKey';
 import type {IsoDay} from './types';
 
@@ -103,8 +104,15 @@ export const standingOf = (goal: {direction: Bound; target: number}, value: numb
   return passed < TOO_EARLY || value / passed >= goal.target * (1 - CLOSE) ? 'onPace' : 'offPace';
 };
 
-/** A month goal's figure in its own measure: money, times, minutes or percent. Null when there is none. @internal test */
-export const goalValue = (kind: GoalKind, facts: SubjectFacts, habitShare: number | null): number | null => {
+/**
+ * A month goal's figure in its own measure: money, times, minutes or percent. Null when there is none.
+ * The phone's is an average (domain/screenTime). @internal test
+ */
+export const goalValue = (
+  kind: Exclude<GoalKind, 'screen'>,
+  facts: SubjectFacts,
+  habitShare: number | null,
+): number | null => {
   switch (kind) {
     case 'money':
       return facts.spent;
@@ -119,7 +127,10 @@ export const goalValue = (kind: GoalKind, facts: SubjectFacts, habitShare: numbe
   }
 };
 
-/** Where a month's goal stands. A habit's share is of the days so far, so only the month's end settles it. @internal test */
+/**
+ * Where a month's goal stands. A habit's share and the phone's average are of the days so far, so only the
+ * month's end settles them. @internal test
+ */
 export const monthGoalStanding = (
   goal: Pick<MonthGoalData, 'kind' | 'direction' | 'target' | 'doneAt'>,
   value: number | null,
@@ -131,7 +142,7 @@ export const monthGoalStanding = (
   if (value === null) {
     return 'open';
   }
-  if (goal.kind === 'habit') {
+  if (goal.kind === 'habit' || goal.kind === 'screen') {
     const enough = goal.direction === 'atLeast' ? value >= goal.target : value <= goal.target;
     return passed >= 1 ? (enough ? 'kept' : 'missed') : enough ? 'onPace' : 'offPace';
   }
@@ -168,6 +179,8 @@ export interface GoalRows {
   entries: readonly TimeEntryData[];
   habits: readonly HabitData[];
   habitEntries: readonly HabitEntryData[];
+  /** The month's days of screen time. */
+  screen: readonly ScreenDay[];
 }
 
 /** A month's goal with how far it is. */
@@ -194,7 +207,13 @@ export const goalsNow = (goals: readonly MonthGoalData[], rows: GoalRows, period
       day => day < today || noted.some(entry => entry.day === today),
     );
     const share = habit ? keptShare(habit, noted, asked) : null;
-    const value = goalValue(goal.kind, subjectFacts(goal, rows, window, now), share);
+    const screenMs = goal.kind === 'screen' ? screenPerDay(rows.screen, goal.title, today) : null;
+    const value =
+      goal.kind === 'screen'
+        ? screenMs === null
+          ? null
+          : Math.round(screenMs / MINUTE_MS)
+        : goalValue(goal.kind, subjectFacts(goal, rows, window, now), share);
     return {
       goal,
       habit: habit?.title ?? (goal.kind === 'habit' ? goal.title : ''),
@@ -301,6 +320,8 @@ export const startingDirection = (kind: GoalKind, last: number, before: number):
       return last > 0 ? 'atMost' : 'atLeast';
     case 'time':
       return last > before ? 'atMost' : 'atLeast';
+    case 'screen':
+      return 'atMost';
     case 'habit':
     case 'words':
       return 'atLeast';
@@ -320,6 +341,11 @@ export const startingTarget = (kind: GoalKind, direction: Bound, baseline: numbe
       const hours = (baseline / 60) * (less ? 0.75 : 1.25);
       return Math.max(1, less ? Math.floor(hours) : Math.ceil(hours)) * 60;
     }
+    case 'screen': {
+      // Minutes a day, in whole quarters of an hour.
+      const quarters = (baseline / SCREEN_STEP) * (less ? 0.8 : 1.2);
+      return Math.max(1, less ? Math.floor(quarters) : Math.ceil(quarters)) * SCREEN_STEP;
+    }
     case 'habit':
       return Math.min(100, Math.max(50, Math.ceil((baseline + 15) / 10) * 10));
     case 'words':
@@ -328,20 +354,19 @@ export const startingTarget = (kind: GoalKind, direction: Bound, baseline: numbe
 };
 
 /** The largest target the plus button goes to, by kind; money is typed. */
-const MOST_TARGET = {count: 999, time: 744 * 60, habit: 100} as const;
+const MOST_TARGET = {count: 999, time: 744 * 60, habit: 100, screen: 24 * 60} as const;
+/** A goal for the phone moves by a quarter of an hour a day. */
+const SCREEN_STEP = 15;
+const STEP = {count: 1, time: 60, habit: 10, screen: SCREEN_STEP} as const;
 
 /**
- * The next target up or down: one time, one hour, ten percent; larger steps once the figure is large.
+ * The next target up or down: one time, one hour, ten percent, a quarter of an hour a day; larger steps once
+ * the figure is large.
  * It stays within what makes sense, and "at least nothing" is no goal.
  */
-export const steppedTarget = (
-  kind: 'count' | 'time' | 'habit',
-  direction: Bound,
-  target: number,
-  by: -1 | 1,
-): number => {
-  const unit = kind === 'time' ? 60 : kind === 'habit' ? 10 : 1;
-  const large = kind === 'habit' ? Infinity : 20 * unit;
+export const steppedTarget = (kind: keyof typeof STEP, direction: Bound, target: number, by: -1 | 1): number => {
+  const unit = STEP[kind];
+  const large = kind === 'habit' || kind === 'screen' ? Infinity : 20 * unit;
   const step = (by > 0 ? target >= large : target > large) ? 5 * unit : unit;
   // Onto the next whole step: 33 hours and five more is 35.
   const next = by > 0 ? (Math.floor(target / step) + 1) * step : (Math.ceil(target / step) - 1) * step;

@@ -229,6 +229,33 @@ export const findingText = (finding: Finding, say: Say): FindingText => {
         title: t('review.habitsAlike', {count: finding.count}),
         body: [t('review.habitBody', {percent: formatPercent(finding.percent)})],
       };
+    case 'screen': {
+      const {change, perDayMs, beforePerDayMs, mostly} = finding;
+      const by = {length: length(Math.abs(perDayMs - (beforePerDayMs ?? perDayMs)))};
+      const aDay = {length: length(perDayMs)};
+      return {
+        title:
+          change === 'more'
+            ? t('review.screenMore', by)
+            : change === 'less'
+              ? t('review.screenLess', by)
+              : t('review.screenSame', aDay),
+        body: [
+          ...(change === 'same' || beforePerDayMs === null
+            ? []
+            : [t('review.screenBody', {...aDay, before: length(beforePerDayMs)})]),
+          ...(mostly ? [t('review.screenMostly', {app: mostly.name, length: length(mostly.perDayMs)})] : []),
+        ],
+      };
+    }
+    case 'app': {
+      const {change, name, perDayMs, beforePerDayMs} = finding;
+      const by = {app: name, length: length(Math.abs(perDayMs - beforePerDayMs))};
+      return {
+        title: change === 'more' ? t('review.appMore', by) : t('review.appLess', by),
+        body: [t('review.screenBody', {length: length(perDayMs), before: length(beforePerDayMs)})],
+      };
+    }
   }
 };
 
@@ -272,6 +299,9 @@ export const comparedIn = (finding: Finding): {here: number; before: number; who
       return {here: finding.ms, before: finding.beforeMs};
     case 'habit':
       return finding.before === null ? null : {here: finding.percent, before: finding.before, whole: 100};
+    case 'screen':
+    case 'app':
+      return finding.beforePerDayMs === null ? null : {here: finding.perDayMs, before: finding.beforePerDayMs};
     default:
       return null;
   }
@@ -294,4 +324,6 @@ export const FINDING_ICONS: Readonly<Record<Finding['kind'], IconName>> = {
   timeGoal: 'target',
   habit: 'circle-check',
   habitsAlike: 'circle-check',
+  screen: 'smartphone',
+  app: 'smartphone',
 };

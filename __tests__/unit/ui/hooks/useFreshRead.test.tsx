@@ -1,14 +1,14 @@
 /** What a page of the review reads (Spent, stage 4): never one month's figures under another's name. */
 import {act} from '@testing-library/react-native';
-import {useFreshRead} from '../../../../../src/features/review/hooks/useFreshRead';
-import {createTimeGoal} from '../../../../../src/data/services/goalService';
-import * as errorLog from '../../../../../src/platform/errorLog';
-import {seedAccounts} from '../../../../harness/accountsSeed';
-import {renderHookInApp} from '../../../../harness/render';
+import {useFreshRead} from '../../../../src/ui/hooks/useFreshRead';
+import {createTimeGoal} from '../../../../src/data/services/goalService';
+import * as errorLog from '../../../../src/platform/errorLog';
+import {seedAccounts} from '../../../harness/accountsSeed';
+import {renderHookInApp} from '../../../harness/render';
 
 jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('@react-navigation/native'),
-  ...require('../../../../harness/mocks/focusEffect'),
+  ...require('../../../harness/mocks/focusEffect'),
 }));
 
 beforeEach(() => jest.useFakeTimers({advanceTimers: true}));

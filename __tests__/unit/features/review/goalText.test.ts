@@ -51,7 +51,7 @@ it('says how far it is in the measure of the goal', () => {
 it('a goal that is settled reads differently while the month still runs', () => {
   const stands = (
     ...[direction, standing, over]: ['atMost' | 'atLeast', Parameters<typeof standingWords>[1], boolean]
-  ) => standingWords(direction, standing, over, say);
+  ) => standingWords({direction, isAverage: false}, standing, over, say);
   expect(stands('atLeast', 'kept', false)).toBe('Reached');
   expect(stands('atLeast', 'kept', true)).toBe('Kept');
   expect(stands('atMost', 'missed', false)).toBe('Over the goal');
@@ -60,4 +60,6 @@ it('a goal that is settled reads differently while the month still runs', () => 
   expect(stands('atMost', 'offPace', false)).toBe('Faster than the goal allows');
   expect(stands('atLeast', 'offPace', false)).toBe('Behind the pace');
   expect(stands('atLeast', 'open', false)).toBe('Not done yet');
+  // An average over its goal is over it: it is not spent faster than it may be.
+  expect(standingWords({direction: 'atMost', isAverage: true}, 'offPace', false, say)).toBe('Over the goal');
 });

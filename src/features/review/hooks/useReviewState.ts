@@ -5,7 +5,7 @@ import {getMonthReview} from '../../../data/services/goalService';
 import {getFinishedMonths} from '../../../data/services/reviewService';
 import type {WatchedTable} from '../../../data/services/tableChanges';
 import type {MonthReviewData} from '../../../domain/goals';
-import {useFreshRead} from './useFreshRead';
+import {useFreshRead} from '../../../ui/hooks/useFreshRead';
 
 const TABLES: readonly WatchedTable[] = ['month_reviews'];
 

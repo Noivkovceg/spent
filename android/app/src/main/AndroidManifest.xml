@@ -37,6 +37,25 @@
     <!-- The app lock (Spent): lets the system's own sheet ask for a finger, a face or the PIN. Given at
          install; the app hears only whether it was the right one. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- Screen time: which app was in front and when, from the log Digital Wellbeing reads too. Declared,
+         it does nothing: only the user can allow it, on the phone's "Usage access" page. -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
+
+    <!-- To name the apps in screen time: from Android 11 an app sees only those it says it asks about.
+         These are the ones with an icon to open, the home screen (left out of the count) and calls. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
+        <package android:name="com.android.incallui" />
+    </queries>
 
     <application
       android:requestLegacyExternalStorage="true"
