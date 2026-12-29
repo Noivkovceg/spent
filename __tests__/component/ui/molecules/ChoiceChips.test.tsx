@@ -40,3 +40,11 @@ it('is 40 tall with a 48 hit box, and a press picks that chip', async () => {
   await fireEvent.press(yearly);
   expect(onChange).toHaveBeenCalledWith('yearly');
 });
+
+it('wraps on its own, and keeps to one row where the row itself scrolls', async () => {
+  const view = await renderWithTheme(<ChoiceChips choices={choices} value="monthly" onChange={jest.fn()} />);
+  expect(flat(screen.root?.props['style']).flexWrap).toBe('wrap');
+  await view.unmount();
+  await renderWithTheme(<ChoiceChips oneRow choices={choices} value="monthly" onChange={jest.fn()} />);
+  expect(flat(screen.root?.props['style']).flexWrap).toBeUndefined();
+});

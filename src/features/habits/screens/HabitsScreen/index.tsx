@@ -93,6 +93,7 @@ export const HabitsScreen: React.FC<{suggestions?: React.ComponentType}> = ({sug
               style={styles.chips}
               contentContainerStyle={styles.chipsRow}>
               <ChoiceChips<HabitsView>
+                oneRow
                 choices={[
                   {key: 'mine', label: t('habits.viewMine')},
                   {key: 'todo', label: t('habits.viewTodo')},

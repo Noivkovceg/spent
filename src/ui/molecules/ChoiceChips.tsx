@@ -8,16 +8,23 @@ interface ChoiceChipsProps<K> {
   choices: ReadonlyArray<{key: K; label: string}>;
   value: K;
   onChange: (key: K) => void;
+  /** Keeps them in one row, for a row that scrolls sideways: wrapped, the second line would be cut off. */
+  oneRow?: boolean;
 }
 
 /** 40 to look at, 48 to touch: the SegmentedControl's measure (X12). */
 const HIT_SLOP = {top: 4, bottom: 4};
 
 /** One choice of a few, as chips in a row (a radio group to screen readers). */
-export const ChoiceChips = <K extends string | number | null>({choices, value, onChange}: ChoiceChipsProps<K>) => {
+export const ChoiceChips = <K extends string | number | null>({
+  choices,
+  value,
+  onChange,
+  oneRow,
+}: ChoiceChipsProps<K>) => {
   const colors = useThemeColors();
   return (
-    <View style={[gs.row, gs.wrap, gs.gap8, gs.mb15]} accessibilityRole="radiogroup">
+    <View style={[gs.row, !oneRow && gs.wrap, gs.gap8, gs.mb15]} accessibilityRole="radiogroup">
       {choices.map(choice => {
         const selected = choice.key === value;
         return (

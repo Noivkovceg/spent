@@ -15,5 +15,5 @@ it('a fresh install opens on Welcome, ready to start', async () => {
   expect(screen.queryByText('Updating your data…')).toBeNull();
   expect(await screen.findByText('Get started')).toBeOnTheScreen();
   // O1: no Splash; the tagline is Welcome's subtitle.
-  expect(screen.getByText('Count every penny. Privately.')).toBeOnTheScreen();
+  expect(screen.getByText('Your money and your time, on this phone only.')).toBeOnTheScreen();
 });

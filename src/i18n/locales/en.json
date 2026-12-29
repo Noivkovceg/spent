@@ -37,7 +37,7 @@
   },
   "welcome": {
     "title": "Welcome to",
-    "tagline": "Count every penny. Privately.",
+    "tagline": "Your money and your time, on this phone only.",
     "existingDataPrompt_one": "This device already has {{countText}} transaction saved from before. Keep it?",
     "existingDataPrompt_other": "This device already has {{countText}} transactions saved from before. Keep them?",
     "keepData": "Keep my data",
@@ -50,12 +50,12 @@
     "deleteFailed": "Your data couldn't be deleted, so nothing was changed. Please try again."
   },
   "carousel": {
-    "slide1Title": "Track expenses",
-    "slide1Subtitle": "Simple, fast, always offline",
-    "slide2Title": "Visual reports",
-    "slide2Subtitle": "Understand where your money goes",
-    "slide3Title": "Manage debts",
-    "slide3Subtitle": "Never forget who owes what"
+    "slide1Title": "See where it goes",
+    "slide1Subtitle": "What you pay and what you do, side by side",
+    "slide2Title": "Keep the day together",
+    "slide2Subtitle": "Tasks, habits, a calendar and a diary",
+    "slide3Title": "Choose what to change",
+    "slide3Subtitle": "Each month, see what a small change would save"
   },
   "existingUser": {
     "replaceOk": "Replace data",

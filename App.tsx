@@ -1,7 +1,7 @@
 import {i18n} from './src/i18n';
 import {displayCategoryName} from './src/i18n/displayNames';
-import React, {useEffect, useRef, useState} from 'react';
-import {NavigationContainer, type NavigationState, type PartialState} from '@react-navigation/native';
+import React, {useEffect, useMemo, useRef, useState} from 'react';
+import {DefaultTheme, NavigationContainer, type NavigationState, type PartialState} from '@react-navigation/native';
 import {currentNavigationState, setNavigationRef} from './src/platform/navigationUtils';
 import {Provider} from 'react-redux';
 import {store} from './src/store/store';
@@ -9,7 +9,7 @@ import {MainStack} from './src/navigation/MainStack';
 import {ActivityIndicator, Appearance, LogBox, Platform, Pressable, Share, StyleSheet, Text, View} from 'react-native';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
 import {GestureHandlerRootView} from 'react-native-gesture-handler';
-import {ThemeProvider} from './src/ui/context/ThemeContext';
+import {ThemeProvider, useTheme} from './src/ui/context/ThemeContext';
 import {DialogProvider} from './src/ui/context/DialogContext';
 import {DialogView} from './src/ui/molecules/DialogView';
 import {UndoProvider, undoOnNavigation} from './src/ui/context/UndoContext';
@@ -170,6 +170,17 @@ const tellUndoWhere = (state: NavigationState | PartialState<NavigationState> | 
   undoOnNavigation(route?.key, tabs);
 };
 
+/** The navigator's own ground is the app's: it shows behind two pages while one gives way to the other. */
+const NavigatorGround: React.FC<{children: (theme: typeof DefaultTheme) => React.ReactElement}> = ({children}) => {
+  const {colors, isDark} = useTheme();
+  const ground = colors.primaryBackground;
+  const theme = useMemo(
+    () => ({...DefaultTheme, dark: isDark, colors: {...DefaultTheme.colors, background: ground, card: ground}}),
+    [ground, isDark],
+  );
+  return children(theme);
+};
+
 const App = () => {
   // A pending schema change shows "Updating" first and starts once that is on screen.
   const [initState, setInitState] = useState<InitState>(() => (isSchemaUpgradePending() ? 'upgrading' : 'pending'));
@@ -305,20 +316,25 @@ const App = () => {
                 <DialogProvider DialogView={DialogView}>
                   <SheetProvider>
                     <UndoProvider Bar={UndoBar} barBottom={undoBarAt}>
-                      <NavigationContainer
-                        ref={setNavigationRef}
-                        linking={{...deepLinking, enabled: isOnboarded}}
-                        onReady={() => tellUndoWhere(currentNavigationState())}
-                        onStateChange={tellUndoWhere}>
-                        <View style={dbStyles.appRoot}>
-                          <MigrationWarningBanner />
-                          <CrashReportPrompt />
-                          <DataErrorDialog />
-                          <AppLockNotice />
-                          <MainStack />
-                          <Celebration />
-                        </View>
-                      </NavigationContainer>
+                      <NavigatorGround>
+                        {theme => (
+                          <NavigationContainer
+                            theme={theme}
+                            ref={setNavigationRef}
+                            linking={{...deepLinking, enabled: isOnboarded}}
+                            onReady={() => tellUndoWhere(currentNavigationState())}
+                            onStateChange={tellUndoWhere}>
+                            <View style={dbStyles.appRoot}>
+                              <MigrationWarningBanner />
+                              <CrashReportPrompt />
+                              <DataErrorDialog />
+                              <AppLockNotice />
+                              <MainStack />
+                              <Celebration />
+                            </View>
+                          </NavigationContainer>
+                        )}
+                      </NavigatorGround>
                     </UndoProvider>
                   </SheetProvider>
                 </DialogProvider>

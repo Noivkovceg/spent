@@ -210,6 +210,7 @@ export const SearchScreen: React.FC = () => {
             style={styles.kinds}
             contentContainerStyle={styles.kindsRow}>
             <ChoiceChips<FoundKind | 'all'>
+              oneRow
               choices={[
                 {key: 'all', label: t('search.everything')},
                 ...groups.map(({kind}) => ({key: kind, label: t(GROUP_TITLES[kind])})),
