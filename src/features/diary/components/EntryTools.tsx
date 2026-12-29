@@ -9,6 +9,10 @@ import {useThemeColors} from '../../../ui/hooks/useThemeColors';
 import {PaperPicker} from './PaperPicker';
 
 interface EntryToolsProps {
+  /** Left out where photos cannot be added. */
+  onPhotos: (() => void) | undefined;
+  /** Photos are on their way in. */
+  photosBusy: boolean;
   isList: boolean;
   onToggleList: () => void;
   color: DiaryColor;
@@ -22,6 +26,8 @@ interface EntryToolsProps {
 
 /** What an entry can have besides words, in a row under it, over the keyboard. */
 export const EntryTools: React.FC<EntryToolsProps> = ({
+  onPhotos,
+  photosBusy,
   isList,
   onToggleList,
   color,
@@ -38,6 +44,18 @@ export const EntryTools: React.FC<EntryToolsProps> = ({
     <View>
       {papers ? <PaperPicker value={color} onChange={onColor} /> : null}
       <View style={[gs.rowCenter, styles.row]}>
+        {onPhotos ? (
+          <IconButton
+            icon="image"
+            accessibilityLabel={t('diary.addPhotos')}
+            onPress={() => {
+              Keyboard.dismiss();
+              onPhotos();
+            }}
+            busy={photosBusy}
+            testID="entry-photos"
+          />
+        ) : null}
         <IconButton
           icon={isList ? 'pencil' : 'list-checks'}
           accessibilityLabel={isList ? t('diary.asText') : t('diary.asList')}

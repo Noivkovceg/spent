@@ -4,6 +4,7 @@ import {generateUniqueKey} from './key';
 import {getTimestamp} from '../../../domain/dates';
 import {CURRENT_EXPORT_VERSION, type ExportDraft} from './format';
 import {entriesToCsv, timeToCsv, type CsvView} from './csv';
+import {hasPhotos, packWithPhotos} from '../../photos';
 import {savedBackupAtPreference} from '../../../platform/backupPreferences';
 import {appendErrorLog} from '../../../platform/errorLog';
 import {validateExportEnvelope} from './validate';
@@ -61,6 +62,8 @@ const writeAndShareFile = async (
   fileName: string,
   /** Serialised inside the guarded region: a throw here must also end as a logged 'failed'. */
   serialize: () => string,
+  /** Writes something other than text (Android only: a backup with pictures). */
+  write: (path: string) => Promise<void> = path => RNFS.writeFile(path, serialize(), 'utf8'),
 ): Promise<ExportOutcome> => {
   try {
     if (Platform.OS === 'ios') {
@@ -103,7 +106,7 @@ const writeAndShareFile = async (
       return 'failed';
     }
     const path = `${RNFS.DownloadDirectoryPath}/${fileName}`;
-    await RNFS.writeFile(path, serialize(), 'utf8');
+    await write(path);
     await deps.handleExportResult(true, undefined, fileName);
     return 'saved';
   } catch (error) {
@@ -118,7 +121,8 @@ const writeAndShareFile = async (
 
 /** The backup JSON, or why there is none. */
 export type BackupJson =
-  | {ok: true; json: string}
+  /** `photos`: the files of the diary's pictures, which are not in the JSON. */
+  | {ok: true; json: string; photos: string[]}
   | {ok: false; reason: 'readFailed'}
   | {ok: false; reason: 'noUser'}
   | {ok: false; reason: 'invalid'; detail: string | undefined};
@@ -160,7 +164,11 @@ export const buildBackupJson = async (getAllData: ExportDeps['getAllData']): Pro
   // No pretty-printing (L4): indentation was ~45% of the file at 10k rows and
   // the import never needed it. A throw here (out of memory) is a logged failure, never an escape.
   try {
-    return {ok: true, json: JSON.stringify(envelope)};
+    return {
+      ok: true,
+      json: JSON.stringify(envelope),
+      photos: dataToExport.diaryEntries.flatMap(({photos}) => photos.map(({name}) => name)),
+    };
   } catch (error) {
     appendErrorLog(error, false);
     return {ok: false, reason: 'readFailed'};
@@ -184,11 +192,18 @@ export const exportJson = async (deps: ExportDeps): Promise<ExportOutcome> => {
     );
     return 'failed';
   }
-  const outcome = await writeAndShareFile(
-    deps,
-    `spent_v${CURRENT_EXPORT_VERSION}_${getTimestamp()}.json`,
-    () => built.json,
-  );
+  const {json, photos} = built;
+  const name = `spent_v${CURRENT_EXPORT_VERSION}_${getTimestamp()}`;
+  // With pictures in the diary the backup is a ZIP: the same JSON, and the pictures beside it.
+  const outcome =
+    photos.length > 0 && hasPhotos()
+      ? await writeAndShareFile(
+          deps,
+          `${name}.zip`,
+          () => json,
+          path => packWithPhotos(json, photos, path),
+        )
+      : await writeAndShareFile(deps, `${name}.json`, () => json);
   if (outcome === 'saved') {
     savedBackupAtPreference.set(Date.now());
   }

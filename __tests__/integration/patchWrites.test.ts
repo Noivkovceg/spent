@@ -65,6 +65,7 @@ import {
   updateMonthReview,
   updateTimeGoal,
 } from '../../src/data/services/goalService';
+import {photoName} from '../harness/diaryEntry';
 import {fromRoot} from '../harness/paths';
 import {seedCategory} from '../harness/seedCategory';
 
@@ -223,6 +224,7 @@ const fullDiaryEntry = async (userId: string): Promise<string> => {
     body: 'Rain.',
     color: 'teal',
     labels: ['Sky'],
+    photos: [{name: photoName(1), width: 4, height: 3}],
   });
   await setDiaryArchived(id, 1_800_000_000_000);
   return id;
@@ -1132,6 +1134,7 @@ const WRITERS: Writer[] = [
             apply: () => updateDiaryEntry(id, {color: 'red', labels: ['Weather'], pinned: true}),
             columns: ['color', 'labels', 'pinned'],
           },
+          photos: {apply: () => updateDiaryEntry(id, {photos: []}), columns: ['photos']},
         },
       };
     },

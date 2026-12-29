@@ -1,6 +1,6 @@
 import {z} from 'zod';
 import {normalizeDebtType} from '../../../domain/debtType';
-import {DIARY_COLORS, MAX_LABELS} from '../../../domain/diary';
+import {DIARY_COLORS, MAX_LABELS, MAX_PHOTOS, PHOTO_NAME} from '../../../domain/diary';
 import {MAX_AMOUNT, MAX_DIARY, MAX_NOTE, MAX_TEXT} from '../../../domain/limits';
 import {toMoneyUnits} from '../../../domain/money';
 import {isCalendarDay} from '../../../domain/dates';
@@ -409,6 +409,16 @@ const diaryEntrySchema = z.object({
   isList: z.boolean(),
   color: z.enum(DIARY_COLORS),
   labels: z.array(field).max(MAX_LABELS),
+  // Their files are beside the JSON, not in it (docs/BACKUP_FORMAT.md, "The diary's pictures").
+  photos: z
+    .array(
+      z.object({
+        name: z.string().regex(PHOTO_NAME, {error: 'must be the name of a picture'}),
+        width: z.number().int().positive(),
+        height: z.number().int().positive(),
+      }),
+    )
+    .max(MAX_PHOTOS),
   pinned: z.boolean(),
   archivedAt: timestamp.optional(),
   ...times,

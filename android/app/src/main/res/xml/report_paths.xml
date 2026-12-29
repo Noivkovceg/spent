@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The one folder the report provider can hand out: the app cache's reports/ (3.0, P12),
-     which holds the PDF the user is sharing and nothing else. -->
+<!-- What the provider can hand to another app, each through a one-time grant: the app cache's reports/
+     (3.0, P12), which holds the PDF the user is sharing; the diary's pictures the user shares (Spent); and
+     the one empty file the phone's camera is asked to fill (Spent). -->
 <paths>
     <cache-path name="reports" path="reports/" />
+    <cache-path name="camera" path="camera/" />
+    <files-path name="diary" path="diary/" />
 </paths>

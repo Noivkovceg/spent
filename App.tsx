@@ -32,6 +32,7 @@ import {startWidgetPublisher} from './src/features/widgets/publish';
 import {startHabitTicks} from './src/features/habits/habitTicks';
 import {startHabitWidget} from './src/features/widgets/habitPublish';
 import {startStatsWidget} from './src/features/widgets/statsPublish';
+import {startPhotoKeeping} from './src/features/diary/photoKeeping';
 import {startTimerWidget} from './src/features/widgets/timerPublish';
 import {startIconAccent} from './src/ui/iconAccent';
 import {startEntitlementSync} from './src/pro/entitlementSync';
@@ -236,6 +237,8 @@ const App = () => {
   useEffect(() => (initState === 'ready' ? startHabitTicks() : undefined), [initState]);
   useEffect(() => (initState === 'ready' ? startHabitWidget() : undefined), [initState]);
   useEffect(() => (initState === 'ready' ? startStatsWidget() : undefined), [initState]);
+  // Photos no diary entry has any more are cleared away.
+  useEffect(() => (initState === 'ready' ? startPhotoKeeping() : undefined), [initState]);
   // The app's icon on the home screen wears the accent colour.
   useEffect(startIconAccent, []);
   // Who is paying follows the store from the same moment (3.0): at start, on every return to

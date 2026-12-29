@@ -67,6 +67,11 @@ const SPECS: Record<string, {android: string | string[] | null; ios: string | nu
     android: 'android/app/src/main/java/com/anotherwhy/zero/bridge/AppIconModule.kt',
     ios: null,
   },
+  // Spent: the diary's pictures. Android only, like the app.
+  NativePhotos: {
+    android: 'android/app/src/main/java/com/anotherwhy/zero/bridge/PhotosModule.kt',
+    ios: null,
+  },
   // Spent: which app was in front, from Android's own log. Android only, like the app.
   NativeScreenTime: {
     android: 'android/app/src/main/java/com/anotherwhy/zero/bridge/ScreenTimeModule.kt',

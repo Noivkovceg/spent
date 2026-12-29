@@ -12,14 +12,17 @@ import {
   MAX_LABELS,
   nameOfEntry,
   packLabels,
+  packPhotos,
   textToList,
   tidyLabel,
   tidyLabels,
   unpackLabels,
+  unpackPhotos,
   wordsOfEntry,
   type DiaryEntry,
   type DiaryFilter,
 } from '../../../src/domain/diary';
+import {photoName} from '../../harness/diaryEntry';
 
 const entry = (over: Partial<DiaryEntry> & Pick<DiaryEntry, 'id'>): DiaryEntry => ({
   userId: 'me',
@@ -30,6 +33,7 @@ const entry = (over: Partial<DiaryEntry> & Pick<DiaryEntry, 'id'>): DiaryEntry =
   isList: false,
   color: '',
   labels: [],
+  photos: [],
   pinned: false,
   archivedAt: null,
   createdAt: 1,
@@ -74,9 +78,37 @@ it('is called by its title, or by the first line that says something', () => {
   expect(nameOfEntry({title: ' ', body: '\n  \n First words\nmore', isList: false})).toBe('First words');
   expect(nameOfEntry({title: '', body: '[ ] \n[x] Bread', isList: true})).toBe('Bread');
   expect(wordsOfEntry({body: '[x] Bread', isList: false})).toBe('[x] Bread');
-  expect(isBlank({title: '', body: '[ ] \n[x] ', isList: true})).toBe(true);
-  expect(isBlank({title: '', body: ' \n', isList: false})).toBe(true);
-  expect(isBlank({title: '', body: '.', isList: false})).toBe(false);
+  expect(isBlank({title: '', body: '[ ] \n[x] ', isList: true, photos: []})).toBe(true);
+  expect(isBlank({title: '', body: ' \n', isList: false, photos: []})).toBe(true);
+  expect(isBlank({title: '', body: '.', isList: false, photos: []})).toBe(false);
+  // A photo says something by itself.
+  expect(isBlank({title: '', body: '', isList: false, photos: [{name: photoName(1), width: 4, height: 3}]})).toBe(
+    false,
+  );
+});
+
+it('packs its photos and unpacks them; what is no photo is left out, and a damaged column is none', () => {
+  const photos = [
+    {name: photoName(1), width: 1600, height: 1200},
+    {name: photoName(2), width: 900, height: 1600},
+  ];
+  expect(unpackPhotos(packPhotos(photos))).toEqual(photos);
+  expect(packPhotos([])).toBe('');
+  expect(unpackPhotos('')).toEqual([]);
+  expect(unpackPhotos('[{')).toEqual([]);
+  expect(unpackPhotos('{"name":1}')).toEqual([]);
+  const odd = [
+    {name: '../../shared_prefs/x.jpg', width: 1, height: 1},
+    {name: photoName(3), width: 0, height: 1},
+    {name: photoName(3), width: 1, height: -1},
+    {name: photoName(3), width: 1},
+    {width: 1, height: 1},
+    {name: 7, width: 1, height: 1},
+    null,
+    'x',
+    ...photos.slice(0, 1),
+  ];
+  expect(unpackPhotos(JSON.stringify(odd))).toEqual(photos.slice(0, 1));
 });
 
 it('is given to another app with its title over it and its marks as boxes', () => {

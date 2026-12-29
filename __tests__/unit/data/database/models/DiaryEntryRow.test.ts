@@ -23,6 +23,7 @@ it('reads and writes every column of its table, which is its own', async () => {
     archived_at: 5,
     title: '',
     labels: '',
+    photos: '',
   });
   expect(made.createdAt).toBeInstanceOf(Date);
 });

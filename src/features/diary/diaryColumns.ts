@@ -1,4 +1,5 @@
 import {itemsOf, type DiaryEntry} from '../../domain/diary';
+import {shapeOnCard} from './photoShapes';
 
 /** How much of an entry its card shows. */
 export const CARD_LINES = 9;
@@ -6,11 +7,13 @@ export const CARD_LINES = 9;
 const LINE = 22;
 
 /** About how tall an entry's card is, in lines of text. */
-const heightOf = ({title, body, isList}: DiaryEntry): number => {
+const heightOf = ({title, body, isList, photos}: DiaryEntry): number => {
   const lines = isList
     ? itemsOf(body).length
     : body.split('\n').reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / LINE)), 0);
-  return 2 + (title === '' ? 0 : 1) + (body === '' ? 0 : Math.min(CARD_LINES, lines));
+  // A line of text is about an eighth of a narrow card's width.
+  const pictures = photos.length === 0 ? 0 : Math.round(8 / shapeOnCard(photos));
+  return 2 + pictures + (title === '' ? 0 : 1) + (body === '' ? 0 : Math.min(CARD_LINES, lines));
 };
 
 /** The entries side by side in `count` columns: each goes under the shortest, so none is much longer than the rest. */

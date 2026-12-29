@@ -31,6 +31,8 @@ export interface SearchRecord {
   ms?: number;
   /** A task that is ticked off. */
   done?: boolean;
+  /** How many photos an entry of the diary has: one with no words is called after them. */
+  photos?: number;
 }
 
 /** Words as they are compared: capitals, accents and the dots of "ё" do not count. */

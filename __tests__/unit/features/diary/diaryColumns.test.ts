@@ -1,5 +1,6 @@
 /** Cards side by side on the diary's page (Spent). */
 import type {DiaryEntry} from '../../../../src/domain/diary';
+import {photoName} from '../../../harness/diaryEntry';
 import {columnsThatFit, inColumns} from '../../../../src/features/diary/diaryColumns';
 
 const entry = (id: string, body: string, isList = false): DiaryEntry => ({
@@ -12,6 +13,7 @@ const entry = (id: string, body: string, isList = false): DiaryEntry => ({
   isList,
   color: '',
   labels: [],
+  photos: [],
   pinned: false,
   archivedAt: null,
   createdAt: 1,
@@ -36,4 +38,21 @@ it('has one column where the words need the width, and never too many', () => {
   expect(columnsThatFit(120, 1)).toBe(1);
   expect(columnsThatFit(600, 0.85)).toBe(3);
   expect(columnsThatFit(2000, 1)).toBe(4);
+});
+
+it('counts an entry’s photos as part of its height, a tall one for more than a wide one', () => {
+  const pictured = (id: string, width: number, height: number): DiaryEntry => ({
+    ...entry(id, 'a'),
+    photos: [{name: photoName(1), width, height}],
+  });
+  const words = entry('words', 'a\nb\nc\nd\ne\nf');
+  // Beside six lines of text there is room under a wide photo, and none under a tall one.
+  expect(ids(inColumns([pictured('wide', 1600, 900), words, entry('next', 'n')], 2))).toEqual([
+    ['wide', 'next'],
+    ['words'],
+  ]);
+  expect(ids(inColumns([pictured('tall', 900, 1600), words, entry('next', 'n')], 2))).toEqual([
+    ['tall'],
+    ['words', 'next'],
+  ]);
 });

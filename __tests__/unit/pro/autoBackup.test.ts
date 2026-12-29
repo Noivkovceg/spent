@@ -55,6 +55,11 @@ jest.mock('../../../src/data/backup/vault', () => ({
   releaseBackground: (token: number) => mockRelease(token),
 }));
 
+const mockPhotos = jest.fn<Promise<void>, [string[], number]>();
+jest.mock('../../../src/data/photos', () => ({
+  backUpPhotos: (names: string[], keep: number) => mockPhotos(names, keep),
+}));
+
 const written: WriteResult = {ok: true, fileName: 'zero-backup.zbak', bytes: 10};
 const pro = (state: Entitlement['state'] = 'subscribed') => setEntitlement({state});
 const entitlement = (state: Entitlement['state']): Entitlement =>
@@ -64,7 +69,8 @@ const DAY = 86_400_000;
 
 let logged: jest.SpyInstance;
 beforeEach(() => {
-  mockBuild.mockReset().mockResolvedValue({ok: true, json: '{"key":"x"}'});
+  mockBuild.mockReset().mockResolvedValue({ok: true, json: '{"key":"x"}', photos: ['a.jpg']});
+  mockPhotos.mockReset().mockResolvedValue(undefined);
   mockWrite.mockReset().mockResolvedValue(written);
   mockHold.mockReset().mockResolvedValue(7);
   mockRelease.mockReset().mockResolvedValue(undefined);
@@ -88,6 +94,21 @@ describe('a backup', () => {
     expect(autoBackupDirtyPreference.get()).toBe(false);
     // The time asked of iOS is given back.
     expect(mockRelease).toHaveBeenCalledWith(7);
+  });
+
+  it('takes the diary’s photos along, after the backup itself', async () => {
+    mockPhotos.mockImplementation(async () => {
+      expect(mockWrite).toHaveBeenCalledTimes(1);
+    });
+    await backUpNow();
+    expect(mockPhotos).toHaveBeenCalledWith(['a.jpg'], 14);
+  });
+
+  it('is not done while a photo could not be written: the next one tries again', async () => {
+    mockPhotos.mockRejectedValue(new Error('full'));
+    await expect(backUpNow()).resolves.toBe('failed');
+    expect(autoBackupStatusPreference.get()).toBe('failed');
+    expect(autoBackupDirtyPreference.get()).toBe(true);
   });
 
   it('a change made while it is written keeps the next backup due', async () => {

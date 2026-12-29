@@ -2,6 +2,7 @@ import {AppState} from 'react-native';
 import {getAllData} from '../data/services/getService';
 import {buildBackupJson} from '../data/backup/export/exportFiles';
 import {holdBackground, releaseBackground, writeEncryptedBackup} from '../data/backup/vault';
+import {backUpPhotos} from '../data/photos';
 import {observeTables, type WatchedTable} from '../data/services/tableChanges';
 import {todayIsoDay} from '../domain/dates';
 import {afterInteractions} from '../platform/afterInteractions';
@@ -97,8 +98,11 @@ const run = async (): Promise<BackupRunResult> => {
       autoBackupStatusPreference.set('failed');
       return 'failed';
     }
-    const result = await writeEncryptedBackup(built.json, todayIsoDay(), Number(autoBackupKeepPreference.get()));
+    const keepDays = Number(autoBackupKeepPreference.get());
+    const result = await writeEncryptedBackup(built.json, todayIsoDay(), keepDays);
     if (result.ok) {
+      // The diary's photos, each once, beside it. One that cannot be written fails the run: the next tries again.
+      await backUpPhotos(built.photos, keepDays);
       autoBackupLastAtPreference.set(Date.now());
       autoBackupStatusPreference.set('ok');
       if (changes === changesAtStart) {

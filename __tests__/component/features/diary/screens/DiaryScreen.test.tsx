@@ -17,12 +17,20 @@ import {diaryViewPreference} from '../../../../../src/features/diary/diaryView';
 import {DiaryScreen} from '../../../../../src/features/diary/screens/DiaryScreen';
 import {navigate} from '../../../../../src/platform/navigationUtils';
 import {seedAccounts} from '../../../../harness/accountsSeed';
+import {photoName} from '../../../../harness/diaryEntry';
 import {renderInApp} from '../../../../harness/render';
 
 jest.mock('../../../../../src/platform/navigationUtils', () => ({goBack: jest.fn(), navigate: jest.fn()}));
 jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('@react-navigation/native'),
   ...require('../../../../harness/mocks/focusEffect'),
+}));
+
+const mockShare = jest.fn().mockResolvedValue(undefined);
+jest.mock('../../../../../src/data/photos', () => ({
+  hasPhotos: () => true,
+  clearPhotos: async () => undefined,
+  sharePhotos: (names: string[], text: string, title: string) => mockShare(names, text, title),
 }));
 
 // The first render loads every module the screen draws with, which alone can take seconds on a busy machine.
@@ -155,4 +163,30 @@ it('is shown side by side or one under another, and remembers which', async () =
   await fireEvent.press(screen.getByRole('button', {name: 'Show one under another'}));
   expect(diaryViewPreference.get()).toBe('list');
   expect(screen.getByRole('button', {name: 'Show side by side'})).toBeTruthy();
+});
+
+it('a card begins with its photos and counts those there is no room for; sharing it takes them along', async () => {
+  const photos = [1, 2, 3, 4, 5].map(figure => ({name: photoName(figure), width: 1600, height: 1200}));
+  const words = await write('Rain', {body: 'All day', photos});
+  await write('', {photos: photos.slice(0, 1), minute: 540});
+  await write('', {photos: photos.slice(0, 2)});
+  await show('Rain');
+  expect(cards()).toEqual(expect.arrayContaining(['Photo, Thu, Nov 5, 9:00 AM', '2 photos, Thu, Nov 5']));
+  expect(screen.getAllByTestId(/^photo-/)).toHaveLength(3 + 1 + 2);
+  expect(screen.getByText('+2')).toBeTruthy();
+  const {press} = await menuOf(words);
+  await press('share');
+  expect(mockShare).toHaveBeenCalledWith(
+    photos.map(({name}) => name),
+    'Rain\n\nAll day',
+    'Share',
+  );
+});
+
+it('a photo whose file is not on this phone leaves its place, not a hole', async () => {
+  await write('Rain', {photos: [{name: photoName(1), width: 1600, height: 1200}]});
+  await show('Rain');
+  await fireEvent(screen.getByTestId(`photo-${photoName(1)}`), 'error');
+  expect(screen.queryByTestId(`photo-${photoName(1)}`)).toBeNull();
+  expect(screen.getByText('Rain')).toBeTruthy();
 });

@@ -113,7 +113,15 @@
     "wrongPassphrase": "That passphrase does not open this backup, or the file is damaged.",
     "passphraseLabel": "Passphrase",
     "unlock": "Open backup",
-    "chooseAnother": "Choose another file"
+    "chooseAnother": "Choose another file",
+    "photosBeside_one": "{{count}} photo of your diary is in the same folder as this backup, in a file of its own. Show Spent the folder to bring it back.",
+    "photosBeside_other": "{{count}} photos of your diary are in the same folder as this backup, each in a file of its own. Show Spent the folder to bring them back.",
+    "choosePhotoFolder": "Choose the folder",
+    "photosBack_one": "{{count}} photo is back in your diary.",
+    "photosBack_other": "{{count}} photos are back in your diary.",
+    "photosNotFound_one": "{{count}} photo of your diary did not come with this backup.",
+    "photosNotFound_other": "{{count}} photos of your diary did not come with this backup.",
+    "photosFailed": "The photos could not be brought back. The cause is recorded in Settings → Diagnostics."
   },
   "personalize": {
     "heading": "What should we call you?",
@@ -2103,7 +2111,21 @@
     "archived": "In the archive now",
     "broughtBack": "Back in the diary",
     "deleted": "Deleted \"{{name}}\"",
-    "saveFailed": "This entry could not be saved. The cause is recorded in Settings → Diagnostics."
+    "saveFailed": "This entry could not be saved. The cause is recorded in Settings → Diagnostics.",
+    "addPhotos": "Add photos",
+    "choosePhotos": "Choose photos",
+    "takePhoto": "Take a photo",
+    "photoCount_one": "Photo",
+    "photoCount_other": "{{count}} photos",
+    "photoOf": "Photo {{place}} of {{count}}",
+    "placeOf": "{{place}} of {{count}}",
+    "removePhoto": "Remove this photo",
+    "photoRemoved": "Photo removed",
+    "photosFailed_one": "This photo could not be added.",
+    "photosFailed_other": "{{count}} photos could not be added.",
+    "photosFull_one": "An entry can have {{count}} photo.",
+    "photosFull_other": "An entry can have up to {{count}} photos.",
+    "noCamera": "There is no camera app on this phone."
   },
   "review": {
     "title": "Monthly review",

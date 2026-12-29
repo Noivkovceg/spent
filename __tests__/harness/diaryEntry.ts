@@ -11,9 +11,13 @@ export const diaryEntry = (over: Partial<DiaryEntry> = {}): DiaryEntry => ({
   isList: false,
   color: '',
   labels: [],
+  photos: [],
   pinned: false,
   archivedAt: null,
   createdAt: 0,
   updatedAt: 0,
   ...over,
 });
+
+/** The name of a picture's file, a different one for each figure. */
+export const photoName = (figure: number): string => `00000000-0000-4000-8000-${String(figure).padStart(12, '0')}.jpg`;

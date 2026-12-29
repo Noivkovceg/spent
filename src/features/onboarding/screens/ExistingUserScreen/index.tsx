@@ -79,6 +79,11 @@ export const ExistingUserScreen = () => {
     unlocking,
     unlock,
     cancelUnlock,
+    photosLeft,
+    photosBack,
+    canBringPhotos,
+    bringPhotos,
+    bringingPhotos,
   } = useExistingUser();
   const hasAccounts = useProFeature('accounts');
   const hasRecurring = useProFeature('recurring');
@@ -357,6 +362,33 @@ export const ExistingUserScreen = () => {
             <PrimaryText token="meta" color={colors.secondaryText} style={gs.mt10}>
               {t('existingUser.madeByRules', {count: syncStats.madeByRules})}
             </PrimaryText>
+          )}
+          {isSyncComplete && photosBack > 0 && (
+            <PrimaryText token="meta" color={colors.positive} style={gs.mt10} accessibilityLiveRegion="polite">
+              {t('existingUser.photosBack', {count: photosBack})}
+            </PrimaryText>
+          )}
+          {isSyncComplete && photosLeft > 0 && (
+            <>
+              <PrimaryText token="meta" color={colors.secondaryText} style={gs.mt10}>
+                {canBringPhotos && photosBack === 0
+                  ? t('existingUser.photosBeside', {count: photosLeft})
+                  : t('existingUser.photosNotFound', {count: photosLeft})}
+              </PrimaryText>
+              {canBringPhotos && (
+                <View style={[gs.mt10, gs.selfStart]}>
+                  <PrimaryButton
+                    onPress={() => logRejection(bringPhotos())}
+                    colors={colors}
+                    buttonTitle={t('existingUser.choosePhotoFolder')}
+                    variant="ghost"
+                    loading={bringingPhotos}
+                    disabled={bringingPhotos}
+                    fullWidth={false}
+                  />
+                </View>
+              )}
+            </>
           )}
         </View>
       )}

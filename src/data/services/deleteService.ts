@@ -1,5 +1,6 @@
 import {Q, type Model} from '@nozbe/watermelondb';
 import {database} from '../database/database';
+import {clearPhotos} from '../photos';
 import {MODEL_CLASSES} from '../database/models/modelClasses';
 
 /** Every table, from the registered models, so a new table cannot be forgotten by the wipe or the count. */
@@ -56,6 +57,8 @@ export const deleteAllData = async (): Promise<void> => {
       const records: Model[] = (await Promise.all(TABLES.map(table => database.get(table).query().fetch()))).flat();
       await database.batch(records.map(record => record.prepareDestroyPermanently()));
     });
+    // The diary's photos are files beside the database.
+    await clearPhotos([], 0);
   } catch (error) {
     if (__DEV__) {
       console.error('Error deleting all data:', error);

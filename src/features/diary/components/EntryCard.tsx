@@ -1,16 +1,18 @@
 import React, {memo} from 'react';
 import {Pressable, StyleSheet, View} from 'react-native';
 import {useTranslation} from 'react-i18next';
-import {itemsOf, nameOfEntry, type DiaryEntry} from '../../../domain/diary';
+import {itemsOf, type DiaryEntry} from '../../../domain/diary';
 import {formatDisplayDate} from '../../../platform/dateFormat';
 import {Icon} from '../../../ui/atoms/Icons';
 import {PrimaryText} from '../../../ui/atoms/PrimaryText';
 import {useTheme} from '../../../ui/context/ThemeContext';
 import {paperOf} from '../../../ui/diaryPapers';
 import {RADIUS, SPACE, gs} from '../../../ui/globalStyles';
+import {useEntryName} from '../../../ui/hooks/useEntryName';
 import {useRowActions, type RowExtraAction} from '../../../ui/hooks/useRowActions';
 import {CARD_LINES} from '../diaryColumns';
 import {clockOf} from '../diaryText';
+import {CardPhotos} from './CardPhotos';
 
 /** More than a card can show; a long entry is not laid out whole to show its first lines. */
 const LETTERS_SHOWN = 500;
@@ -27,10 +29,11 @@ interface EntryCardProps {
 export const EntryCard: React.FC<EntryCardProps> = memo(({entry, onOpen, onDelete, actionsFor}) => {
   const {t} = useTranslation();
   const {colors, isDark} = useTheme();
-  const {day, minute, title, body, isList, labels, pinned} = entry;
+  const name = useEntryName()(entry);
+  const {day, minute, title, body, isList, labels, photos, pinned} = entry;
   const actions = useRowActions({
     onDelete: () => onDelete(entry),
-    menuTitle: nameOfEntry(entry),
+    menuTitle: name,
     extraActions: actionsFor(entry),
   });
   // What is still to do comes first, as on its page.
@@ -44,12 +47,17 @@ export const EntryCard: React.FC<EntryCardProps> = memo(({entry, onOpen, onDelet
       onPress={() => onOpen(entry)}
       onLongPress={actions.openMenu}
       accessibilityRole="button"
-      accessibilityLabel={t('diary.cardSpoken', {name: nameOfEntry(entry), when})}
+      accessibilityLabel={t('diary.cardSpoken', {name, when})}
       accessibilityActions={actions.accessibilityActions}
       onAccessibilityAction={actions.onAccessibilityAction}
       android_ripple={{color: colors.controlFill}}
       testID={`entry-${entry.id}`}
       style={[styles.card, {backgroundColor: paperOf(entry.color, isDark) ?? colors.containerColor}]}>
+      {photos.length > 0 ? (
+        <View style={styles.photos}>
+          <CardPhotos photos={photos} />
+        </View>
+      ) : null}
       {title === '' ? null : (
         <PrimaryText token="body" weight="semibold" numberOfLines={3}>
           {title}
@@ -102,6 +110,8 @@ EntryCard.displayName = 'EntryCard';
 
 const styles = StyleSheet.create({
   card: {borderRadius: RADIUS.card, overflow: 'hidden', padding: SPACE.lg, gap: SPACE.sm},
+  // To the card's own edges.
+  photos: {marginTop: -SPACE.lg, marginHorizontal: -SPACE.lg, marginBottom: SPACE.xs},
   items: {gap: SPACE.xs},
   // The box sits on the first line's middle.
   box: {paddingTop: 2},

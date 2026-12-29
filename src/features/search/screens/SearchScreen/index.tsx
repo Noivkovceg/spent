@@ -130,7 +130,11 @@ const Found: React.FC<{
               icon={category ? undefined : ICONS[kind]}
               dynamicIcon={category?.icon || undefined}
               tint={category?.color}
-              title={item.title || category?.name || t('time.noName')}
+              title={
+                item.title ||
+                category?.name ||
+                (item.photos ? t('diary.photoCount', {count: item.photos}) : t('time.noName'))
+              }
               subtitle={under(item, category) || undefined}
               amount={hasFigure(kind) ? figure({amount: item.amount ?? 0, ms: item.ms ?? 0}) : undefined}
               onPress={() => open(item)}

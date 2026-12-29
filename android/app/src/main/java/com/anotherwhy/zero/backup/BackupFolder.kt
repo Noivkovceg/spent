@@ -29,6 +29,8 @@ class BackupFolder(private val context: Context) {
     private const val PREFS = "zero_backup"
     private const val FOLDER = "folder_uri"
     private const val TAG = "install_tag"
+    /** Since when each picture in the folder has been out of the diary: JSON, picture to milliseconds. */
+    private const val PHOTOS_GONE = "photos_gone"
 
     /** Where the picker opens: the phone's Documents folder (API 26+ reads it; earlier ignore it). */
     val INITIAL: Uri = DocumentsContract.buildDocumentUri(ON_DEVICE, "primary:Documents")
@@ -99,6 +101,10 @@ class BackupFolder(private val context: Context) {
     if (!granted(tree)) {
       throw FolderLostException("the grant for the backup folder is gone")
     }
+    return list(tree)
+  }
+
+  private fun list(tree: Uri): Map<String, Uri> {
     val parentId = DocumentsContract.getTreeDocumentId(tree)
     val list = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentId)
     val cursor =
@@ -194,4 +200,57 @@ class BackupFolder(private val context: Context) {
     }
     return finalName
   }
+
+  /**
+   * Puts the diary's pictures into the folder (Spent): `sealed` gives the bytes of one, or null when its
+   * file is gone. Those there already are not written again; those out of the diary for long enough go.
+   */
+  fun writePhotos(photos: Set<String>, keep: Int, now: Long, sealed: (String) -> ByteArray?): Int {
+    val tree = saved() ?: throw FolderLostException("no backup folder")
+    val tag = installTag()
+    val before = children(tree)
+    // What a write cut short left; nothing else has such a name.
+    before.filterKeys { it.startsWith("spent-photo-$tag-") && it.endsWith(".partial") }.values.forEach(::remove)
+    val there = PhotoBackups.own(before.keys, tag)
+    val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+    var written = 0
+    for (photo in photos - there.keys) {
+      val bytes = sealed(photo) ?: continue
+      val name = PhotoBackups.fileName(photo, tag)
+      val partial =
+          DocumentsContract.createDocument(
+              resolver, parent, "application/octet-stream", name.removeSuffix(".zbak") + ".partial")
+              ?: throw FolderLostException("the backup folder refused a new file")
+      try {
+        val out = resolver.openOutputStream(partial, "w") ?: throw IOException("could not open the new file")
+        out.use { it.write(bytes) }
+        val readBack = resolver.openInputStream(partial) ?: throw IOException("the picture could not be read back")
+        readBack.use { BackupFormat.checkWritten(bytes, it) }
+        DocumentsContract.renameDocument(resolver, partial, name)
+            ?: throw IOException("the picture could not take its name")
+      } catch (e: Exception) {
+        remove(partial)
+        throw e
+      }
+      written++
+    }
+    val noted = prefs.getString(PHOTOS_GONE, null)?.let(::JSONObject) ?: JSONObject()
+    val since = noted.keys().asSequence().associateWith { noted.getLong(it) }
+    val (gone, past) = PhotoBackups.gone(photos, there.keys, since, now, keep)
+    past.forEach { photo -> there[photo]?.let(before::get)?.let(::remove) }
+    prefs.edit().putString(PHOTOS_GONE, JSONObject(gone).toString()).apply()
+    return written
+  }
+
+  private fun remove(document: Uri) {
+    try {
+      DocumentsContract.deleteDocument(resolver, document)
+    } catch (e: Exception) {
+      // One that will not go is left for the next write.
+    }
+  }
+
+  /** The sealed pictures in a folder the user just picked, by picture; it is only read. */
+  fun photosIn(tree: Uri): Map<String, Uri> =
+      list(tree).mapNotNull { (name, uri) -> PhotoBackups.photoIn(name)?.let { it to uri } }.toMap()
 }

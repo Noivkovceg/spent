@@ -1,11 +1,13 @@
 import {useCallback} from 'react';
 import {Share} from 'react-native';
 import {useTranslation} from 'react-i18next';
+import {sharePhotos} from '../../../data/photos';
 import {deleteDiaryEntry, setDiaryArchived, updateDiaryEntry} from '../../../data/services/diaryService';
 import {entryAsText, nameOfEntry, type DiaryEntry} from '../../../domain/diary';
 import {navigate} from '../../../platform/navigationUtils';
 import {logRejection} from '../../../platform/errorLog';
 import {useUndo} from '../../../ui/context/UndoContext';
+import {useEntryName} from '../../../ui/hooks/useEntryName';
 import {useReportFailure} from '../../../ui/hooks/useReportFailure';
 import type {RowExtraAction} from '../../../ui/hooks/useRowActions';
 
@@ -14,16 +16,14 @@ const TASK_NAME = 50;
 /** What the strip at the bottom has room for. */
 const NAME_SHOWN = 24;
 
-const brief = (entry: DiaryEntry): string => {
-  const name = nameOfEntry(entry);
-  return name.length > NAME_SHOWN ? `${name.slice(0, NAME_SHOWN).trim()}…` : name;
-};
+const brief = (name: string): string => (name.length > NAME_SHOWN ? `${name.slice(0, NAME_SHOWN).trim()}…` : name);
 
 /** What can be done to an entry besides writing in it. `leaving`: from its own page, which then closes. */
 export const useEntryActions = (leaving = false) => {
   const {t} = useTranslation();
   const {offer} = useUndo();
   const reportFailure = useReportFailure('diary.saveFailed');
+  const nameOf = useEntryName();
 
   const pin = useCallback(
     async (entry: DiaryEntry) => {
@@ -63,7 +63,7 @@ export const useEntryActions = (leaving = false) => {
   /** Not gone until the strip is: Undo keeps it as it was. */
   const remove = useCallback(
     (entry: DiaryEntry) => {
-      const message = t('diary.deleted', {name: brief(entry)});
+      const message = t('diary.deleted', {name: brief(nameOf(entry))});
       offer({
         message,
         undoLabel: t('common.undo'),
@@ -74,7 +74,7 @@ export const useEntryActions = (leaving = false) => {
         leaving,
       });
     },
-    [leaving, offer, reportFailure, t],
+    [leaving, nameOf, offer, reportFailure, t],
   );
 
   /** Everything but deleting, as a menu lists it. */
@@ -106,7 +106,18 @@ export const useEntryActions = (leaving = false) => {
         name: 'share',
         label: t('common.share'),
         icon: 'share-2',
-        onPress: () => logRejection(Share.share({message: entryAsText(entry)})),
+        onPress: () => {
+          const words = entryAsText(entry);
+          logRejection(
+            entry.photos.length > 0
+              ? sharePhotos(
+                  entry.photos.map(photo => photo.name),
+                  words,
+                  t('common.share'),
+                )
+              : Share.share({message: words}),
+          );
+        },
       },
     ],
     [archive, pin, t],

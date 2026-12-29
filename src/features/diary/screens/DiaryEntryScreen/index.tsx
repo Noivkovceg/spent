@@ -3,8 +3,9 @@ import {Pressable, StyleSheet, TextInput, View, useWindowDimensions} from 'react
 import {useRoute, type RouteProp} from '@react-navigation/native';
 import {useTranslation} from 'react-i18next';
 import {SheetManager} from 'react-native-actions-sheet';
+import {hasPhotos} from '../../../../data/photos';
 import {getDiaryEntry} from '../../../../data/services/diaryService';
-import {isBlank, labelsOf, nameOfEntry, type DiaryEntry} from '../../../../domain/diary';
+import {isBlank, labelsOf, type DiaryEntry, type DiaryPhoto} from '../../../../domain/diary';
 import {MAX_DIARY, MAX_TEXT} from '../../../../domain/limits';
 import type {HomeStackParamList} from '../../../../navigation/types';
 import {logRejection} from '../../../../platform/errorLog';
@@ -19,6 +20,7 @@ import {useTheme} from '../../../../ui/context/ThemeContext';
 import {paperOf} from '../../../../ui/diaryPapers';
 import {RADIUS, SPACE, gs} from '../../../../ui/globalStyles';
 import {useToday} from '../../../../ui/hooks/useFreshWhileFocused';
+import {useEntryName} from '../../../../ui/hooks/useEntryName';
 import {useKeyboardHeight} from '../../../../ui/hooks/useKeyboardHeight';
 import {useRecord} from '../../../../ui/hooks/useRecord';
 import {AppBar} from '../../../../ui/molecules/AppBar';
@@ -27,9 +29,12 @@ import {typeStyle} from '../../../../ui/typeScale';
 import {EntryMoment} from '../../components/EntryMoment';
 import {EntryTools} from '../../components/EntryTools';
 import {ItemsField} from '../../components/ItemsField';
+import {PhotoStrip} from '../../components/PhotoStrip';
+import {PhotoViewer} from '../../components/PhotoViewer';
 import {useDiary} from '../../hooks/useDiary';
 import {useDiaryEditor} from '../../hooks/useDiaryEditor';
 import {useEntryActions} from '../../hooks/useEntryActions';
+import {useEntryPhotos} from '../../hooks/useEntryPhotos';
 
 type Opening = Parameters<typeof useDiaryEditor>[1];
 
@@ -42,8 +47,12 @@ const Entry: React.FC<{entry: DiaryEntry | null; opening: Opening}> = ({entry, o
   const {height} = useWindowDimensions();
   const keyboard = useKeyboardHeight();
   const [writing, setWriting] = useState(false);
-  const {draft, change, toggleList, saved, withEntry, close} = useDiaryEditor(entry, opening);
+  const {draft, change, toggleList, saved, withEntry, photosNow, close} = useDiaryEditor(entry, opening);
   const {remove, actionsFor, archive} = useEntryActions(true);
+  const nameOf = useEntryName();
+  const [looking, setLooking] = useState<number | null>(null);
+  const setPhotos = useCallback((photos: readonly DiaryPhoto[]) => change({photos}), [change]);
+  const pictures = useEntryPhotos(photosNow, setPhotos);
   const known = labelsOf(useDiary() ?? []);
   const paper = paperOf(draft.color, isDark);
 
@@ -63,7 +72,7 @@ const Entry: React.FC<{entry: DiaryEntry | null; opening: Opening}> = ({entry, o
         };
         void SheetManager.show('row-actions-sheet', {
           payload: {
-            title: nameOfEntry(now),
+            title: nameOf(now),
             onDelete: away(() => remove(now)),
             extraActions: actionsFor(now)
               // The pin has its own button here.
@@ -78,6 +87,7 @@ const Entry: React.FC<{entry: DiaryEntry | null; opening: Opening}> = ({entry, o
 
   const head = (
     <>
+      <PhotoStrip photos={draft.photos} small={keyboard > 0} onOpen={setLooking} />
       <EntryMoment day={draft.day} minute={draft.minute} onChange={change} />
       <TextInput
         value={draft.title}
@@ -113,6 +123,8 @@ const Entry: React.FC<{entry: DiaryEntry | null; opening: Opening}> = ({entry, o
     ) : null;
   const tools = (
     <EntryTools
+      onPhotos={hasPhotos() ? pictures.add : undefined}
+      photosBusy={pictures.busy}
       isList={draft.isList}
       onToggleList={toggleList}
       color={draft.color}
@@ -171,6 +183,15 @@ const Entry: React.FC<{entry: DiaryEntry | null; opening: Opening}> = ({entry, o
           {tight ? null : tools}
         </View>
       )}
+      {looking !== null && draft.photos.length > 0 ? (
+        <PhotoViewer
+          photos={draft.photos}
+          start={looking}
+          onClose={() => setLooking(null)}
+          onRemove={pictures.remove}
+          onShare={pictures.share}
+        />
+      ) : null}
     </PrimaryView>
   );
 };

@@ -15,7 +15,15 @@ import {savedBackupAtPreference} from '../../../../../src/platform/backupPrefere
 import type {ExportDraft} from '../../../../../src/data/backup/export/format';
 import {exportCsv, exportJson, exportTimeCsv, type ExportDeps} from '../../../../../src/data/backup/export/exportFiles';
 import type {CsvView} from '../../../../../src/data/backup/export/csv';
+import {diaryEntry, photoName} from '../../../../harness/diaryEntry';
 import {NO_PLAN_ROWS} from '../../../../harness/noPlanRows';
+
+const mockPack = jest.fn().mockResolvedValue(undefined);
+let mockHasPhotos = false;
+jest.mock('../../../../../src/data/photos', () => ({
+  hasPhotos: () => mockHasPhotos,
+  packWithPhotos: (json: string, names: string[], path: string) => mockPack(json, names, path),
+}));
 
 const writeFile = jest.mocked(RNFS.writeFile);
 const unlink = jest.mocked(RNFS.unlink);
@@ -290,5 +298,52 @@ describe('exportJson', () => {
     await expect(exportJson(deps)).resolves.toBe('saved');
     expect(deps.calls).toEqual([true]);
     expect(log).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a backup with photos in the diary (Spent)', () => {
+  const {title, body, isList, color, day, pinned, createdAt, updatedAt} = diaryEntry();
+  const photos = [{name: photoName(1), width: 1600, height: 1200}];
+  const pictured: ExportDraft = {
+    ...sample,
+    diaryEntries: [{title, body, isList, color, day, pinned, createdAt, updatedAt, labels: [], photos}],
+  };
+  beforeEach(() => mockPack.mockClear());
+  afterEach(() => {
+    mockHasPhotos = false;
+  });
+
+  it('is one ZIP with the same JSON and the photos beside it', async () => {
+    onAndroid();
+    mockHasPhotos = true;
+    const deps = makeDeps(pictured);
+    await expect(exportJson(deps)).resolves.toBe('saved');
+    expect(writeFile).not.toHaveBeenCalled();
+    const [json, names, path] = mockPack.mock.calls[0] ?? [];
+    expect(JSON.parse(json).data.diaryEntries[0].photos).toEqual(photos);
+    expect(names).toEqual([photoName(1)]);
+    expect(path).toMatch(/^\/tmp\/downloads\/spent_v\d+_\d{14}\.zip$/);
+    expect(deps.savedAs).toEqual([expect.stringMatching(/\.zip$/)]);
+  });
+
+  it('a ZIP that could not be written has not been saved', async () => {
+    onAndroid();
+    mockHasPhotos = true;
+    const log = jest.spyOn(errorLog, 'appendErrorLog').mockImplementation(() => undefined);
+    mockPack.mockRejectedValueOnce(new Error('full'));
+    await expect(exportJson(makeDeps(pictured))).resolves.toBe('failed');
+    expect(log).toHaveBeenCalled();
+  });
+
+  it('is the plain JSON where there are no photos, or none can be packed', async () => {
+    onAndroid();
+    await exportJson(makeDeps(pictured));
+    mockHasPhotos = true;
+    await exportJson(makeDeps(sample));
+    expect(mockPack).not.toHaveBeenCalled();
+    expect(writeFile.mock.calls.map(([path]) => path)).toEqual([
+      expect.stringMatching(/\.json$/),
+      expect.stringMatching(/\.json$/),
+    ]);
   });
 });

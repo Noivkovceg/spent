@@ -14,6 +14,11 @@ import {createTransfer} from '../../../../src/data/services/transferService';
 import * as services from '../../../harness/services';
 import {seedIncomeCategory} from '../../../harness/incomeCategories';
 
+const mockClearPhotos = jest.fn().mockResolvedValue(undefined);
+jest.mock('../../../../src/data/photos', () => ({
+  clearPhotos: (kept: string[], ageMs: number) => mockClearPhotos(kept, ageMs),
+}));
+
 let userId = '';
 
 /** A second account, as Pro makes one (P8); written directly until its service exists. */
@@ -81,9 +86,11 @@ it('a device holding only transfers still asks: rows of a 3.0 table are the user
   expect(counts.entered).toBe(2);
 });
 
-it('the wipe empties every table', async () => {
+it('the wipe empties every table, and the folder of the diary’s photos', async () => {
   await addAccount('Savings');
+  mockClearPhotos.mockClear();
   await deleteAllData();
+  expect(mockClearPhotos).toHaveBeenCalledWith([], 0);
   expect((await countAllRecords()).total).toBe(0);
   expect(await database.get('accounts').query(Q.where('user_id', userId)).fetchCount()).toBe(0);
 });

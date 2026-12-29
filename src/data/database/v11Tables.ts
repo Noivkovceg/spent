@@ -15,6 +15,8 @@ export const V11_TABLES: readonly TableDefinition[] = [
       {name: 'is_list', type: 'boolean'},
       {name: 'color', type: 'string'},
       {name: 'labels', type: 'string'},
+      // The names of its pictures' files, which are beside the database (data/photos.ts).
+      {name: 'photos', type: 'string'},
       {name: 'pinned', type: 'boolean'},
       {name: 'archived_at', type: 'number', isOptional: true},
       ...TIMESTAMP_COLUMNS,

@@ -7,10 +7,11 @@ import {useTimeCategories} from '../../../ui/hooks/useTimeCategories';
 import {MIN_TOUCH, RADIUS, SPACE} from '../../../ui/globalStyles';
 import {useUndo} from '../../../ui/context/UndoContext';
 import {momentOfMinute} from '../../../domain/blocks';
-import {nameOfEntry, type DiaryEntry} from '../../../domain/diary';
+import type {DiaryEntry} from '../../../domain/diary';
 import type {TaskData} from '../../../domain/time';
 import {formatDisplayDate} from '../../../platform/dateFormat';
 import {useTheme} from '../../../ui/context/ThemeContext';
+import {useEntryName} from '../../../ui/hooks/useEntryName';
 import {paperOf} from '../../../ui/diaryPapers';
 
 interface DayStripProps {
@@ -38,6 +39,7 @@ export const DayStrip: React.FC<DayStripProps> = ({
   const {t} = useTranslation();
   const {colors, isDark} = useTheme();
   const {hidden} = useUndo();
+  const nameOf = useEntryName();
   const written = diary.filter(({id}) => !hidden.has(id));
   const categoryOf = useTimeCategories();
   if (tasks.length === 0 && timeless === 0 && written.length === 0) {
@@ -88,7 +90,7 @@ export const DayStrip: React.FC<DayStripProps> = ({
         );
       })}
       {written.map(entry => {
-        const name = nameOfEntry(entry);
+        const name = nameOf(entry);
         const time =
           entry.minute === null ? null : formatDisplayDate(new Date(momentOfMinute(entry.day, entry.minute)), 'time');
         return (

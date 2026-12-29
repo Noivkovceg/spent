@@ -29,6 +29,18 @@ export interface DiaryItem {
   done: boolean;
 }
 
+/** A picture of an entry: its file's name (the photos module's own), and its size for its place on the page. */
+export interface DiaryPhoto {
+  name: string;
+  width: number;
+  height: number;
+}
+
+/** What a picture's file may be called: a name, never a place. PhotoFiles.kt has the same rule. */
+export const PHOTO_NAME = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.jpg$/;
+/** How many an entry may carry. */
+export const MAX_PHOTOS = 20;
+
 export interface DiaryEntry {
   id: string;
   userId: string;
@@ -41,6 +53,7 @@ export interface DiaryEntry {
   isList: boolean;
   color: DiaryColor;
   labels: readonly string[];
+  photos: readonly DiaryPhoto[];
   pinned: boolean;
   /** When it was put away; null while it is not. */
   archivedAt: number | null;
@@ -79,7 +92,10 @@ type Written = Pick<DiaryEntry, 'title' | 'body' | 'isList'>;
 export const wordsOfEntry = ({body, isList}: Pick<DiaryEntry, 'body' | 'isList'>): string =>
   isList ? listToText(body) : body;
 
-/** What an entry is called where there is room for a line: its title, else the first line that says something. */
+/**
+ * What an entry is called where there is room for a line: its title, else the first line that says
+ * something; '' for pictures with no words (ui/hooks/useEntryName has a name for those).
+ */
 export const nameOfEntry = (entry: Written): string =>
   entry.title.trim() ||
   (wordsOfEntry(entry)
@@ -88,8 +104,9 @@ export const nameOfEntry = (entry: Written): string =>
     .find(line => line !== '') ??
     '');
 
-/** Whether nothing was written: such an entry is not kept. */
-export const isBlank = (entry: Written): boolean => nameOfEntry(entry) === '';
+/** Whether there are no words and no picture: such an entry is not kept. */
+export const isBlank = (entry: Written & Pick<DiaryEntry, 'photos'>): boolean =>
+  nameOfEntry(entry) === '' && entry.photos.length === 0;
 
 /** An entry as another app is given it. */
 export const entryAsText = (entry: Written): string => {
@@ -132,6 +149,34 @@ export const unpackLabels = (packed: string): string[] => {
     return Array.isArray(labels) ? labels.filter(label => typeof label === 'string') : [];
   } catch {
     return []; // a damaged cell loses its labels, not the entry
+  }
+};
+
+export const packPhotos = (photos: readonly DiaryPhoto[]): string =>
+  photos.length === 0 ? '' : JSON.stringify(photos.map(({name, width, height}) => ({name, width, height})));
+
+const isPhoto = (value: unknown): value is DiaryPhoto =>
+  typeof value === 'object' &&
+  value !== null &&
+  'name' in value &&
+  typeof value.name === 'string' &&
+  PHOTO_NAME.test(value.name) &&
+  'width' in value &&
+  typeof value.width === 'number' &&
+  value.width > 0 &&
+  'height' in value &&
+  typeof value.height === 'number' &&
+  value.height > 0;
+
+export const unpackPhotos = (packed: string): DiaryPhoto[] => {
+  if (packed === '') {
+    return [];
+  }
+  try {
+    const photos: unknown = JSON.parse(packed);
+    return Array.isArray(photos) ? photos.filter(isPhoto) : [];
+  } catch {
+    return []; // as unpackLabels
   }
 };
 

@@ -5,13 +5,17 @@ import {
   getDiary,
   getDiaryEntry,
   getDiaryIn,
+  getDiaryPhotoNames,
   setDiaryArchived,
   updateDiaryEntry,
 } from '../../../../src/data/services/diaryService';
+import {MAX_PHOTOS} from '../../../../src/domain/diary';
 import {MAX_DIARY, MAX_TEXT} from '../../../../src/domain/limits';
 import type {IsoDay} from '../../../../src/domain/types';
 import {seedAccounts} from '../../../harness/accountsSeed';
+import {photoName} from '../../../harness/diaryEntry';
 
+const photo = (figure: number) => ({name: photoName(figure), width: 1600, height: 1200});
 let userId: string;
 beforeEach(async () => {
   ({userId} = await seedAccounts());
@@ -31,6 +35,7 @@ it('keeps what was written, and says plainly what was not', async () => {
     isList: false,
     color: '',
     labels: [],
+    photos: [],
     pinned: false,
     archivedAt: null,
   });
@@ -41,6 +46,7 @@ it('keeps what was written, and says plainly what was not', async () => {
     isList: true,
     color: 'teal' as const,
     labels: ['Home'],
+    photos: [photo(1), photo(2)],
     pinned: true,
   };
   expect(await getDiaryEntry(userId, await write(whole))).toMatchObject(whole);
@@ -102,4 +108,15 @@ it('refuses what a backup could not hold, and an entry that says nothing', async
   const id = await write();
   await expect(updateDiaryEntry(id, {day: 'tomorrow' as IsoDay})).rejects.toThrow('notADay');
   expect(await getDiary(userId)).toHaveLength(1);
+});
+
+it('keeps an entry of photos alone, tells the names of all there are, and takes no more than it has room for', async () => {
+  const id = await write({body: '', photos: [photo(1), photo(2)]});
+  await write({photos: [photo(3)]});
+  await write();
+  expect((await getDiaryPhotoNames()).sort()).toEqual([photoName(1), photoName(2), photoName(3)]);
+  await updateDiaryEntry(id, {photos: [photo(2)]});
+  expect((await getDiaryEntry(userId, id))?.photos).toEqual([photo(2)]);
+  const many = Array.from({length: MAX_PHOTOS + 1}, (_, i) => photo(i));
+  await expect(updateDiaryEntry(id, {photos: many})).rejects.toThrow('tooLong');
 });

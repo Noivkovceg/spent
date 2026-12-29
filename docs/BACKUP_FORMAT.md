@@ -110,3 +110,29 @@ found before the JSON is parsed.
 - Pruning runs only after a successful write, and removes anything an interrupted
   write of this install left (`.partial`, `.replaced` with its tag, and their
   " (1)" copies).
+
+## The diary's pictures
+
+The diary's pictures are files, not rows: JPEGs named `<uuid>.jpg` in the app's own `files/diary`
+folder. The backup's JSON has only their names and sizes (`diaryEntries[].photos`). The files travel
+beside it, in one of two ways.
+
+- **In the automatic backup's folder**, each picture is a file of its own:
+  `spent-photo-TAG-<uuid>.zbak`, sealed in the layout above with the same key; what is inside is the
+  JPEG itself. A picture never changes, so each is written once and the backup of a day writes only
+  the new ones. A run that cannot write one has failed, and the next one tries again. One that is no
+  longer in the diary stays for 30 days, or for as long as the day's backups are kept if that is
+  longer, because an older backup may still name it. Only files with this install's tag are deleted.
+- **In an exported file**, the backup is an ordinary ZIP, `spent_vN_<time>.zip`: `spent.json`, the
+  same envelope as a `.json` export, and the pictures under `photos/`. It is not encrypted, as the
+  `.json` export is not. A diary without pictures is still exported as `.json`.
+
+Reading them back:
+
+- A ZIP is recognised by its first bytes. Only `spent.json` and names of the form
+  `photos/<uuid>.jpg` are read; anything else in it is passed over, so no name can lead out of the
+  folder. The pictures wait in `files/diary-in` until the user has agreed to the restore.
+- After an automatic backup is restored, the app says how many pictures lie beside it and asks for
+  the folder. It opens those the restored diary names, with the passphrase just typed, whatever
+  tag they have. One sealed with an older passphrase is passed over.
+- An entry whose picture has no file shows a plain sign in its place. Nothing else depends on it.

@@ -401,8 +401,9 @@
         android:taskAffinity=""
         android:theme="@android:style/Theme.NoDisplay" />
 
-      <!-- 3.0 (P12): lets the app the user picks in the share sheet read the one PDF report
-           being shared, through a one-time grant. Not exported: nothing can ask for a file. -->
+      <!-- 3.0 (P12): lets the app the user picks in the share sheet read the one PDF report or the
+           diary's pictures being shared, and the camera write the one picture asked of it, each through
+           a one-time grant. Not exported: nothing can ask for a file. -->
       <provider
           android:name="androidx.core.content.FileProvider"
           android:authorities="${applicationId}.reports"

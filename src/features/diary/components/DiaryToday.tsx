@@ -1,8 +1,8 @@
 import React from 'react';
 import {useTranslation} from 'react-i18next';
-import {nameOfEntry} from '../../../domain/diary';
 import type {IsoDay} from '../../../domain/types';
 import {navigate} from '../../../platform/navigationUtils';
+import {useEntryName} from '../../../ui/hooks/useEntryName';
 import {useThemeColors} from '../../../ui/hooks/useThemeColors';
 import {ListSection} from '../../../ui/molecules/ListSection';
 import {Row} from '../../../ui/molecules/Row';
@@ -13,6 +13,7 @@ import {useDiaryOn} from '../hooks/useDiary';
 export const DiaryToday: React.FC<{day: IsoDay}> = ({day}) => {
   const {t} = useTranslation();
   const colors = useThemeColors();
+  const nameOf = useEntryName();
   const entries = useDiaryOn(day) ?? [];
   return (
     <ListSection title={t('diary.title')}>
@@ -20,7 +21,7 @@ export const DiaryToday: React.FC<{day: IsoDay}> = ({day}) => {
         <Row
           key={entry.id}
           icon={entry.isList ? 'list-checks' : 'notebook-pen'}
-          title={nameOfEntry(entry)}
+          title={nameOf(entry)}
           value={entry.minute === null ? undefined : clockOf(day, entry.minute)}
           onPress={() => navigate('DiaryEntryScreen', {entryId: entry.id})}
           testID={`diary-${entry.id}`}

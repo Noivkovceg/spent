@@ -11,7 +11,7 @@ import type {MonthReview} from '../database/models/MonthReview';
 import type {ScreenDayRow} from '../database/models/ScreenDayRow';
 import type {TimeGoal} from '../database/models/TimeGoal';
 import type {PlannedRows} from '../backup/import/planRowsPlan';
-import {packLabels} from '../../domain/diary';
+import {packLabels, packPhotos} from '../../domain/diary';
 import {packApps} from '../../domain/screenTime';
 
 interface Tools {
@@ -154,6 +154,7 @@ export const preparePlanRows = (plan: PlannedRows, {userId, categoryId, keepTime
         entry.isList = row.isList;
         entry.color = row.color;
         entry.labels = packLabels(row.labels);
+        entry.photos = packPhotos(row.photos);
         entry.pinned = row.pinned;
         entry.archivedAt = row.archivedAt ?? null;
         keepTimestamps(entry, row);

@@ -13,7 +13,7 @@ import type {TimeGoal} from '../database/models/TimeGoal';
 import type {ExportDraft} from '../backup/export/format';
 import {inFixedOrder} from '../backup/export/fixedOrder';
 import {BOUNDS, HABIT_KINDS, HABIT_SOURCES, HABIT_STATES, TIMER_LINKS} from '../../domain/habits';
-import {DIARY_COLORS, unpackLabels} from '../../domain/diary';
+import {DIARY_COLORS, unpackLabels, unpackPhotos} from '../../domain/diary';
 import {GOAL_KINDS} from '../../domain/goals';
 import {oneOf} from '../../domain/oneOf';
 import {unpackApps} from '../../domain/screenTime';
@@ -207,6 +207,7 @@ export const readPlanRows = async (
         isList: entry.isList,
         color: oneOf(DIARY_COLORS, entry.color),
         labels: unpackLabels(entry.labels),
+        photos: unpackPhotos(entry.photos),
         pinned: entry.pinned,
         archivedAt: entry.archivedAt ?? undefined,
         ...timesOf(entry),

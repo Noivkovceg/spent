@@ -116,6 +116,7 @@ export const getSearchRecords = async (userId: string, now: number = Date.now())
       categoryId: null,
       day: entry.day,
       order: entry.minute ?? -1,
+      photos: entry.photos.length,
     })),
     ...habits.map((habit): SearchRecord => ({
       kind: 'habit',

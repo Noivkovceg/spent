@@ -8,9 +8,12 @@ import {
   DIARY_COLORS,
   isBlank,
   latestFirst,
+  MAX_PHOTOS,
   packLabels,
+  packPhotos,
   tidyLabels,
   unpackLabels,
+  unpackPhotos,
   type DiaryEntry,
 } from '../../domain/diary';
 import {MAX_DIARY} from '../../domain/limits';
@@ -22,7 +25,7 @@ import type {IsoDay} from '../../domain/types';
 /** What a page sets. */
 export type DiaryFields = Pick<
   DiaryEntry,
-  'day' | 'minute' | 'title' | 'body' | 'isList' | 'color' | 'labels' | 'pinned'
+  'day' | 'minute' | 'title' | 'body' | 'isList' | 'color' | 'labels' | 'photos' | 'pinned'
 >;
 
 const rowsOf = () => database.get<DiaryEntryRow>('diary_entries');
@@ -37,6 +40,7 @@ const toDiaryEntry = (row: DiaryEntryRow): DiaryEntry => ({
   isList: row.isList,
   color: oneOf(DIARY_COLORS, row.color),
   labels: unpackLabels(row.labels),
+  photos: unpackPhotos(row.photos),
   pinned: row.pinned,
   archivedAt: row.archivedAt ?? null,
   createdAt: row.createdAt.getTime(),
@@ -48,15 +52,17 @@ const assertFields = (fields: Partial<DiaryFields>): void => {
   assertMinute(fields.minute);
   assertText(fields.title);
   refuseIf((fields.body?.length ?? 0) > MAX_DIARY, 'tooLong');
+  refuseIf((fields.photos?.length ?? 0) > MAX_PHOTOS, 'tooLong');
 };
 
 /** The fields as a row holds them. */
-const columnsOf = ({labels, ...fields}: Partial<DiaryFields>) => ({
+const columnsOf = ({labels, photos, ...fields}: Partial<DiaryFields>) => ({
   ...named(fields),
   ...(labels === undefined ? {} : {labels: packLabels(tidyLabels(labels))}),
+  ...(photos === undefined ? {} : {photos: packPhotos(photos)}),
 });
 
-/** Writes an entry. One that says nothing is refused: the page leaves it out. Returns its id. */
+/** Writes an entry. One with no words and no picture is refused: the page leaves it out. Returns its id. */
 export const createDiaryEntry = async (
   userId: string,
   fields: Pick<DiaryFields, 'day'> & Partial<DiaryFields>,
@@ -69,6 +75,7 @@ export const createDiaryEntry = async (
     isList: false,
     color: '',
     labels: [],
+    photos: [],
     pinned: false,
     ...named(fields),
     day: fields.day,
@@ -138,3 +145,11 @@ export const getDiaryIn = async (userId: string, from: IsoDay, to: IsoDay): Prom
   )
     .map(toDiaryEntry)
     .sort((a, b) => latestFirst(b, a));
+
+/** The files of every picture in the diary: what is backed up, and what is not cleared away. */
+export const getDiaryPhotoNames = async (): Promise<string[]> =>
+  (
+    await rowsOf()
+      .query(Q.where('photos', Q.notEq('')))
+      .fetch()
+  ).flatMap(row => unpackPhotos(row.photos).map(({name}) => name));

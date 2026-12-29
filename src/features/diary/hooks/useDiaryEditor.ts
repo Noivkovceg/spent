@@ -14,7 +14,7 @@ type Draft = Required<DiaryFields>;
 /** How long after the last key an entry is written down. */
 const REST_MS = 600;
 
-const FIELDS = ['day', 'minute', 'title', 'body', 'isList', 'color', 'labels', 'pinned'] as const;
+const FIELDS = ['day', 'minute', 'title', 'body', 'isList', 'color', 'labels', 'photos', 'pinned'] as const;
 
 /** What of the entry differs from what was last written; null for nothing. */
 const changesBetween = (was: Draft, now: Draft): Partial<Draft> | null => {
@@ -28,7 +28,7 @@ const kept = (draft: Draft): Draft =>
 
 /**
  * An entry being written. There is no Save: it is written down a moment after the last key, and at
- * once when the page or the app is left. A new one exists from its first word; one left with nothing
+ * once when the page or the app is left. A new one exists from its first word or photo; one left with nothing
  * in it is deleted, and Undo brings back what it said.
  */
 export const useDiaryEditor = (entry: DiaryEntry | null, opening: Pick<Draft, 'day' | 'minute' | 'isList'>) => {
@@ -38,10 +38,10 @@ export const useDiaryEditor = (entry: DiaryEntry | null, opening: Pick<Draft, 'd
   const {remove} = useEntryActions(true);
   const [draft, setDraft] = useState<Draft>(() => {
     if (!entry) {
-      return {...opening, title: '', body: '', color: '', labels: [], pinned: false};
+      return {...opening, title: '', body: '', color: '', labels: [], photos: [], pinned: false};
     }
-    const {day, minute, title, body, isList, color, labels, pinned} = entry;
-    return {day, minute, title, body, isList, color, labels, pinned};
+    const {day, minute, title, body, isList, color, labels, photos, pinned} = entry;
+    return {day, minute, title, body, isList, color, labels, photos, pinned};
   });
   const [saved, setSaved] = useState(false);
   const latest = useRef(draft);
@@ -156,9 +156,11 @@ export const useDiaryEditor = (entry: DiaryEntry | null, opening: Pick<Draft, 'd
     },
     [asEntry, flush],
   );
+  /** The photos as they are this moment, whatever was drawn last. */
+  const photosNow = useCallback(() => latest.current.photos, []);
   const close = useCallback(() => {
     closed.current = true;
   }, []);
 
-  return {draft, change, toggleList, saved, withEntry, close};
+  return {draft, change, toggleList, saved, withEntry, photosNow, close};
 };

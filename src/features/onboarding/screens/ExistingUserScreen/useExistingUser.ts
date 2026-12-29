@@ -21,6 +21,7 @@ import {validateExportEnvelope} from '../../../../data/backup/export/validate';
 import {MAX_IMPORT_BYTES, loadBackupFile} from '../../../../data/backup/import/loadBackupFile';
 import {wipeUserStorage} from '../../../../platform/storageInventory';
 import {decryptBackup} from '../../../../data/backup/vault';
+import {adoptPhotos, missingPhotos, restorePhotos, unpackWithPhotos} from '../../../../data/photos';
 import {resetSession} from '../../../../store/rootReducer';
 import {followToday} from '../../../../store/slices/monthSelectionSlice';
 
@@ -159,6 +160,17 @@ const EMPTY_STATS: SyncStats = {
   madeByRules: 0,
 };
 
+/** A backup that carries its photos, opened; null for any other file, also one that cannot be read. */
+const openWithPhotos = async (uri: string): Promise<{json: unknown} | null> => {
+  try {
+    const text = await unpackWithPhotos(uri);
+    return text === null ? null : {json: JSON.parse(text)};
+  } catch (error) {
+    appendErrorLog(error, false);
+    return null; // the ordinary way says what is wrong with it
+  }
+};
+
 export const useExistingUser = () => {
   const colors = useThemeColors();
   const dispatch = useAppDispatch();
@@ -179,6 +191,11 @@ export const useExistingUser = () => {
   const [unlocking, setUnlocking] = useState(false);
   // Read before anything is awaited: a second tap in the same frame must not open (and restore) twice.
   const unlockingNow = useRef(false);
+  const [photosLeft, setPhotosLeft] = useState<string[]>([]);
+  const [photosBack, setPhotosBack] = useState(0);
+  const [bringingPhotos, setBringingPhotos] = useState(false);
+  // What opened the backup restored last: its photos are locked with it too. Gone with the screen; never stored.
+  const passphraseUsed = useRef<string | null>(null);
 
   // The restored user's session, as the app shell starts any session; each
   // screen then loads its own month and lists on focus.
@@ -229,6 +246,12 @@ export const useExistingUser = () => {
       const {0: res} = result;
       setIsOpening(true);
       setUploadMessage({key: 'existingUser.unlocking'});
+      const withPhotos = await openWithPhotos(res.uri);
+      if (withPhotos !== null) {
+        passphraseUsed.current = null;
+        await restore(withPhotos.json, res.name, true);
+        return;
+      }
       const loaded = await loadBackupFile(
         {uri: res.uri, name: res.name, size: res.size, error: res.error},
         (path, encoding) => RNFS.readFile(path, encoding),
@@ -258,6 +281,7 @@ export const useExistingUser = () => {
         setUploadMessage({key: 'existingUser.enterPassphrase'});
         return;
       }
+      passphraseUsed.current = null;
       await restore(loaded.json, res.name);
     } catch (error) {
       failed(error);
@@ -300,6 +324,7 @@ export const useExistingUser = () => {
       }
       const {name} = locked;
       setLocked(null);
+      passphraseUsed.current = passphrase;
       await restore(json, name);
     } catch (error) {
       failed(error);
@@ -316,7 +341,7 @@ export const useExistingUser = () => {
   };
 
   /** Validates a parsed backup and, with consent, replaces the data with it. */
-  const restore = async (json: unknown, name: string | null) => {
+  const restore = async (json: unknown, name: string | null, photosWait = false) => {
     try {
       const validation = validateExportEnvelope(json);
       if (!validation.success || !validation.data) {
@@ -365,6 +390,8 @@ export const useExistingUser = () => {
       setSyncFailed(false);
       setSyncStatus(allStatuses('pending'));
       setSyncStats(EMPTY_STATS);
+      setPhotosLeft([]);
+      setPhotosBack(0);
       setFileName(name ?? 'data.json');
       setUploadMessage({key: 'existingUser.restoring'});
       setIsSyncing(true);
@@ -372,6 +399,10 @@ export const useExistingUser = () => {
       // Each row turns "syncing" as its group is prepared, and every row turns
       // "done" only once the single batch has committed (L3): a 20k restore
       // shows progress instead of a frozen list.
+      // Before the entries that show them; should the import fail, the next start clears them away.
+      if (photosWait) {
+        await adoptPhotos();
+      }
       const {userId, stats} = await importAllData(data, phase => {
         if (phase === 'committed') {
           setSyncStatus(allStatuses('done'));
@@ -412,6 +443,10 @@ export const useExistingUser = () => {
           appendErrorLog(outcome.reason, false);
         }
       }
+      await missingPhotos(data.diaryEntries.flatMap(({photos}) => photos.map(photo => photo.name))).then(
+        setPhotosLeft,
+        error => appendErrorLog(error, false),
+      );
       // The restored rules ran at once (with Pro) and made what came due since the backup: said, never silent (W7).
       // Counted for the user the import minted, so rows a pass already running made for it are told too (A-05).
       const madeByRules = takeRowsMadeByRules(userId);
@@ -441,6 +476,27 @@ export const useExistingUser = () => {
       setUploadMessage({key: 'existingUser.allDataSynced'});
     } catch (error) {
       failed(error);
+    }
+  };
+
+  /** The photos of an automatic backup lie beside it, each in its own file: the user shows the folder. */
+  const bringPhotos = async () => {
+    const passphrase = passphraseUsed.current;
+    if (passphrase === null || bringingPhotos) {
+      return;
+    }
+    setBringingPhotos(true);
+    try {
+      const restored = await restorePhotos(photosLeft, passphrase);
+      if (restored !== null) {
+        setPhotosBack(restored);
+        setPhotosLeft(await missingPhotos(photosLeft));
+      }
+    } catch (error) {
+      appendErrorLog(error, false);
+      await showDialog({type: 'warning', message: t('existingUser.photosFailed')});
+    } finally {
+      setBringingPhotos(false);
     }
   };
 
@@ -477,5 +533,12 @@ export const useExistingUser = () => {
     unlocking,
     unlock,
     cancelUnlock,
+    /** How many of the diary's photos did not come with the file, and how many have come since. */
+    photosLeft: photosLeft.length,
+    photosBack,
+    /** Whether the folder of an automatic backup may have them. */
+    canBringPhotos: passphraseUsed.current !== null,
+    bringPhotos,
+    bringingPhotos,
   };
 };

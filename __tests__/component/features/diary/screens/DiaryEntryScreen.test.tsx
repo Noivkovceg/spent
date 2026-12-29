@@ -13,10 +13,22 @@ import * as service from '../../../../../src/data/services/diaryService';
 import {DiaryEntryScreen} from '../../../../../src/features/diary/screens/DiaryEntryScreen';
 import {goBack} from '../../../../../src/platform/navigationUtils';
 import {seedAccounts} from '../../../../harness/accountsSeed';
+import {photoName} from '../../../../harness/diaryEntry';
 import {renderInApp} from '../../../../harness/render';
 
 let mockParams: {entryId?: string; day?: string; minute?: number} | undefined;
 const mockListeners = new Map<string, () => void>();
+let mockHasPhotos = false;
+const mockPick = jest.fn();
+const mockTake = jest.fn();
+const mockShare = jest.fn().mockResolvedValue(undefined);
+jest.mock('../../../../../src/data/photos', () => ({
+  hasPhotos: () => mockHasPhotos,
+  clearPhotos: async () => undefined,
+  pickPhotos: (room: number) => mockPick(room),
+  takePhoto: () => mockTake(),
+  sharePhotos: (names: string[], text: string, title: string) => mockShare(names, text, title),
+}));
 jest.mock('../../../../../src/platform/navigationUtils', () => ({goBack: jest.fn(), navigate: jest.fn()}));
 jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('@react-navigation/native'),
@@ -42,6 +54,7 @@ beforeEach(async () => {
   ({userId} = await seedAccounts());
 });
 afterEach(() => {
+  mockHasPhotos = false;
   jest.restoreAllMocks();
   jest.useRealTimers();
 });
@@ -228,4 +241,82 @@ it('says so when it cannot be written, and keeps the words on the page', async (
   await rest();
   expect(screen.getByText(/^This entry could not be saved/)).toBeTruthy();
   expect(screen.getByTestId('entry-body')).toHaveProp('value', 'Rain');
+});
+
+describe('photos', () => {
+  const photo = (figure: number) => ({name: photoName(figure), width: 1600, height: 1200});
+  /** Presses the photo button, then a line of the sheet it opens. */
+  const bring = async (from: 'pick' | 'take') => {
+    const sheet = jest.spyOn(SheetManager, 'show').mockResolvedValue(undefined as never);
+    await press('entry-photos');
+    const payload = sheet.mock.calls.at(-1)?.[1]?.payload as {extraActions: Array<{name: string; onPress: () => void}>};
+    await act(async () => {
+      payload.extraActions.find(({name}) => name === from)?.onPress();
+      await jest.advanceTimersByTimeAsync(50);
+    });
+  };
+  const shown = () => screen.queryAllByTestId(/^open-photo-/);
+  beforeEach(() => {
+    mockHasPhotos = true;
+    mockPick.mockReset().mockResolvedValue({photos: [photo(1), photo(2)], failed: 0});
+    mockTake.mockReset().mockResolvedValue({photos: [photo(3)], failed: 0});
+    mockShare.mockClear();
+  });
+
+  it('an entry can be of photos alone, picked or taken, and is kept with them', async () => {
+    await show();
+    expect(shown()).toHaveLength(0);
+    await bring('pick');
+    expect(mockPick).toHaveBeenCalledWith(20);
+    await bring('take');
+    expect(shown()).toHaveLength(3);
+    await rest();
+    expect(await only()).toMatchObject({title: '', body: '', photos: [photo(1), photo(2), photo(3)]});
+    // The page of photos was left: nothing changes.
+    mockPick.mockResolvedValue({photos: [], failed: 0});
+    await bring('pick');
+    expect(mockPick).toHaveBeenLastCalledWith(17);
+    expect(shown()).toHaveLength(3);
+  });
+
+  it('opens one whole, shares it, and takes it out with a way back', async () => {
+    const id = await createDiaryEntry(userId, {day: '2026-11-05', body: 'Rain', photos: [photo(1), photo(2)]});
+    await show({entryId: id});
+    await fireEvent.press(screen.getByRole('imagebutton', {name: 'Photo 2 of 2'}));
+    expect(screen.getByText('2 of 2')).toBeTruthy();
+    await press('share-photo');
+    expect(mockShare).toHaveBeenCalledWith([photoName(2)], '', 'Share');
+    await press('remove-photo');
+    expect(screen.queryByTestId('remove-photo')).toBeNull();
+    expect(shown()).toHaveLength(1);
+    await rest();
+    expect((await only())?.photos).toEqual([photo(1)]);
+    await fireEvent.press(screen.getByRole('button', {name: 'Undo'}));
+    await rest();
+    expect((await only())?.photos).toEqual([photo(1), photo(2)]);
+  });
+
+  it('says so when some could not be added, when there is no camera, and when there is no more room', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const many = Array.from({length: 20}, (_, i) => photo(i + 1));
+    const id = await createDiaryEntry(userId, {day: '2026-11-05', body: 'Rain', photos: many.slice(0, 19)});
+    await show({entryId: id});
+    mockTake.mockRejectedValueOnce(Object.assign(new Error('none'), {code: 'noCamera'}));
+    await bring('take');
+    expect(screen.getByText('There is no camera app on this phone.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', {name: 'OK'}));
+    mockPick.mockResolvedValueOnce({photos: [photo(20)], failed: 2});
+    await bring('pick');
+    expect(await screen.findByText('2 photos could not be added.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', {name: 'OK'}));
+    expect(shown()).toHaveLength(20);
+    await press('entry-photos');
+    expect(await screen.findByText('An entry can have up to 20 photos.')).toBeTruthy();
+  });
+
+  it('has no button where there is nothing to add them with', async () => {
+    mockHasPhotos = false;
+    await show();
+    expect(screen.queryByTestId('entry-photos')).toBeNull();
+  });
 });

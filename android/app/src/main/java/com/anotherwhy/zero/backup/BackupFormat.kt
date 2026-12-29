@@ -104,7 +104,11 @@ object BackupFormat {
   }
 
   /** The JSON inside a file, or a BackupFormatException naming why not (the order of docs/BACKUP_FORMAT.md "Reading"). */
-  fun open(file: ByteArray, passphrase: String): ByteArray {
+  fun open(file: ByteArray, passphrase: String): ByteArray =
+      open(file) { salt, iterations -> deriveKey(passphrase, salt, iterations) }
+
+  /** The same, its key from `keyFor` (salt, iterations): many files of one key derive it once. */
+  fun open(file: ByteArray, keyFor: (ByteArray, Int) -> ByteArray): ByteArray {
     if (file.size < HEADER_BYTES + TAG_BYTES || !file.copyOfRange(0, MAGIC.size).contentEquals(MAGIC)) {
       throw BackupFormatException("notBackup", "not a zero backup")
     }
@@ -115,7 +119,7 @@ object BackupFormat {
     if (iterations < MIN_ITERATIONS || iterations > MAX_ITERATIONS) {
       throw BackupFormatException("notBackup", "iterations out of range")
     }
-    val key = deriveKey(passphrase, file.copyOfRange(13, 29), iterations)
+    val key = keyFor(file.copyOfRange(13, 29), iterations)
     val cipher = Cipher.getInstance("AES/GCM/NoPadding")
     cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(TAG_BYTES * 8, file, 38, NONCE_BYTES))
     cipher.updateAAD(file, 0, HEADER_BYTES)
