@@ -7,4 +7,5 @@ export const blankPlanStack = () => ({
   CalendarTab: Blank,
   HabitsTab: Blank,
   TimeBody: Blank,
+  MoneyReview: Blank,
 });

@@ -2,6 +2,8 @@
 export const TAB_BAR_HEIGHT = 64;
 /** The gap between the bar and the screen's sides. */
 export const TAB_BAR_SIDE = 16;
+/** As wide as the bar gets: a phone held sideways leaves room on both sides of it. */
+export const TAB_BAR_MAX_WIDTH = 520;
 /** The gap under it, on top of the safe area (the gesture line or the navigation buttons). */
 const GAP_UNDER = 10;
 

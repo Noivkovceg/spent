@@ -12,6 +12,7 @@ import {HabitsScreen} from '../features/habits/screens/HabitsScreen';
 import {LoopImportScreen} from '../features/habits/screens/LoopImportScreen';
 import {QuietTimes} from '../features/review/components/QuietTimes';
 import {ReviewCard} from '../features/review/components/ReviewCard';
+import {ReviewLink} from '../features/review/components/ReviewLink';
 import {TimeGoalsReport} from '../features/review/components/TimeGoalsReport';
 import {MonthGoalScreen} from '../features/review/screens/MonthGoalScreen';
 import {MonthReviewScreen} from '../features/review/screens/MonthReviewScreen';
@@ -46,6 +47,7 @@ export const TodayTab = () => <TodayScreen parts={TODAY_PARTS} />;
 export const CalendarTab = CalendarScreen;
 export const HabitsTab = () => <HabitsScreen suggestions={QuietTimes} />;
 export const PhoneBody = ScreenReportBody;
+export const MoneyReview = ReviewLink;
 export const TimeBody = (props: ComponentProps<typeof TimeReportBody>) => (
   <TimeReportBody {...props} parts={REPORT_PARTS} />
 );

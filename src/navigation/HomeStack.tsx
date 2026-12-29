@@ -1,5 +1,4 @@
 import React from 'react';
-import {StyleSheet, View} from 'react-native';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {HomeScreen} from '../features/spending/screens/HomeScreen';
 import {
@@ -23,7 +22,7 @@ import {useAppliedPro, useProFeature} from '../ui/hooks/useProFeature';
 import {ProAnnouncements} from './ProAnnouncements';
 import {isProRoute} from './proLinks';
 import {PRO_SCREENS, PRO_TRENDS_BODY} from './ProStack';
-import {CalendarTab, HabitsTab, PLAN_SCREENS, PhoneBody, TimeBody, TodayTab} from './PlanStack';
+import {CalendarTab, HabitsTab, MoneyReview, PLAN_SCREENS, PhoneBody, TimeBody, TodayTab} from './PlanStack';
 import {hasScreenTime} from '../data/screenTime';
 import {AddIncomeScreen, AddTransactionsScreen} from './AddEntryScreen';
 import {QuickAddScreen} from '../features/widgets/screens/QuickAddScreen';
@@ -47,8 +46,9 @@ import {TaskScreen} from '../features/time/screens/TaskScreen';
 import {RunningStrip} from '../features/time/components/RunningStrip';
 import {RunningTimerContext, useFollowRunningTimer, useRunningTimer} from '../ui/hooks/useRunningTimer';
 import {BottomBarContext} from '../ui/context/BottomBarContext';
+import {BarPlace} from './BarPlace';
 import {TabBar} from './TabBar';
-import {STRIP_SPACE, TAB_BAR_SIDE, stripBottom, tabBarSpace} from './tabBarLayout';
+import {STRIP_SPACE, stripBottom, tabBarSpace} from './tabBarLayout';
 
 const screenOptions = {
   headerShown: false,
@@ -72,6 +72,7 @@ const ReportsTab = ({route}: BottomTabScreenProps<TabParamList, 'ReportsScreen'>
       trendsBody={trends ? PRO_TRENDS_BODY : undefined}
       timeBody={TimeBody}
       phoneBody={hasScreenTime() ? PhoneBody : undefined}
+      review={MoneyReview}
       params={route.params}
     />
   );
@@ -87,11 +88,10 @@ const StripOverBar: React.FC<{onOpen: () => void}> = ({onOpen}) => {
   if (!running) {
     return null;
   }
-  const sides = {left: TAB_BAR_SIDE + insets.left, right: TAB_BAR_SIDE + insets.right};
   return (
-    <View style={[styles.strip, sides, {bottom: stripBottom(insets.bottom)}]}>
+    <BarPlace bottom={stripBottom(insets.bottom)}>
       <RunningStrip entry={running} onOpen={onOpen} />
-    </View>
+    </BarPlace>
   );
 };
 
@@ -143,10 +143,6 @@ const TabStack = () => {
     </RunningTimerContext.Provider>
   );
 };
-
-const styles = StyleSheet.create({
-  strip: {position: 'absolute'},
-});
 
 /**
  * Tells the gate whether a Pro screen is open: a downgrade waits until none is. Anywhere in the

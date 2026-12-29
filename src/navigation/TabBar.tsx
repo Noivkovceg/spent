@@ -9,7 +9,8 @@ import {PrimaryText} from '../ui/atoms/PrimaryText';
 import {useTheme} from '../ui/context/ThemeContext';
 import {RADIUS} from '../ui/globalStyles';
 import type {TabParamList} from './types';
-import {TAB_BAR_HEIGHT, TAB_BAR_SIDE, tabBarBottom} from './tabBarLayout';
+import {BarPlace} from './BarPlace';
+import {TAB_BAR_HEIGHT, tabBarBottom} from './tabBarLayout';
 
 /** What each tab shows, by route name: its icon and its word. */
 const FACES = {
@@ -34,61 +35,58 @@ export const TabBar: React.FC<TabBarProps> = ({state, navigation}) => {
   const {colors, isDark} = useTheme();
   const insets = useSafeAreaInsets();
   return (
-    <View
-      accessibilityRole="tablist"
-      testID="tab-bar"
-      style={[
-        styles.bar,
-        {
-          bottom: tabBarBottom(insets.bottom),
-          left: TAB_BAR_SIDE + insets.left,
-          right: TAB_BAR_SIDE + insets.right,
-          backgroundColor: colors.containerColor,
-          borderColor: isDark ? colors.divider : colors.containerColor,
-        },
-      ]}>
-      {state.routes.map((route, index) => {
-        // The navigator holds TabParamList's routes and no others.
-        const face = FACES[route.name as keyof TabParamList];
-        const label = t(face.label);
-        const open = state.index === index;
-        const ink = open ? colors.onAccentSoft : colors.secondaryText;
-        const press = () => {
-          const event = navigation.emit({type: 'tabPress', target: route.key, canPreventDefault: true});
-          if (!open && !event.defaultPrevented) {
-            navigation.navigate(route.name, route.params);
-          }
-        };
-        return (
-          <Pressable
-            key={route.key}
-            onPress={press}
-            onLongPress={() => navigation.emit({type: 'tabLongPress', target: route.key})}
-            accessibilityRole="tab"
-            accessibilityState={{selected: open}}
-            accessibilityLabel={label}
-            style={[styles.tab, open && {backgroundColor: colors.accentSoft}]}>
-            <Icon name={face.icon} size={23} color={ink} strokeWidth={open ? 2.25 : 2} />
-            <PrimaryText
-              {...LABEL_TEXT}
-              token="micro"
-              weight={open ? 'semibold' : 'medium'}
-              color={ink}
-              style={styles.label}>
-              {label}
-            </PrimaryText>
-          </Pressable>
-        );
-      })}
-    </View>
+    <BarPlace bottom={tabBarBottom(insets.bottom)}>
+      <View
+        accessibilityRole="tablist"
+        testID="tab-bar"
+        style={[
+          styles.bar,
+          {
+            backgroundColor: colors.containerColor,
+            borderColor: isDark ? colors.divider : colors.containerColor,
+          },
+        ]}>
+        {state.routes.map((route, index) => {
+          // The navigator holds TabParamList's routes and no others.
+          const face = FACES[route.name as keyof TabParamList];
+          const label = t(face.label);
+          const open = state.index === index;
+          const ink = open ? colors.onAccentSoft : colors.secondaryText;
+          const press = () => {
+            const event = navigation.emit({type: 'tabPress', target: route.key, canPreventDefault: true});
+            if (!open && !event.defaultPrevented) {
+              navigation.navigate(route.name, route.params);
+            }
+          };
+          return (
+            <Pressable
+              key={route.key}
+              onPress={press}
+              onLongPress={() => navigation.emit({type: 'tabLongPress', target: route.key})}
+              accessibilityRole="tab"
+              accessibilityState={{selected: open}}
+              accessibilityLabel={label}
+              style={[styles.tab, open && {backgroundColor: colors.accentSoft}]}>
+              <Icon name={face.icon} size={23} color={ink} strokeWidth={open ? 2.25 : 2} />
+              <PrimaryText
+                {...LABEL_TEXT}
+                token="micro"
+                weight={open ? 'semibold' : 'medium'}
+                color={ink}
+                style={styles.label}>
+                {label}
+              </PrimaryText>
+            </Pressable>
+          );
+        })}
+      </View>
+    </BarPlace>
   );
 };
 
 const styles = StyleSheet.create({
   bar: {
-    position: 'absolute',
     height: TAB_BAR_HEIGHT,
-    maxWidth: 520,
     padding: 4,
     borderRadius: TAB_BAR_HEIGHT / 2,
     borderWidth: StyleSheet.hairlineWidth,

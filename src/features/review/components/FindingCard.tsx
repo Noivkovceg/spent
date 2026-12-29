@@ -66,7 +66,7 @@ export const FindingCard: React.FC<FindingCardProps> = ({
   );
   return (
     <View testID={testID} style={[styles.card, {backgroundColor: colors.containerColor}]}>
-      <View accessible accessibilityLabel={[title, ...body].join('. ')} style={styles.words}>
+      <View accessible accessibilityLabel={[title, ...body].join('. ').replaceAll('.. ', '. ')} style={styles.words}>
         <RowTile icon={category ? undefined : icon} dynamicIcon={category?.icon} tint={tint} />
         <View style={gs.flex1}>
           <PrimaryText token="body" weight="semibold">

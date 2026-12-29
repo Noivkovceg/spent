@@ -12,7 +12,7 @@ import {CategoryDonut} from '../../components/CategoryDonut';
 import {MoneyInStrip} from '../../components/MoneyInStrip';
 import {useReports} from './useReports';
 import {usePeriodArticulation} from '../../../../ui/hooks/usePeriodArticulation';
-import {lastDayOf} from '../../../../domain/period';
+import {lastDayOf, type Period} from '../../../../domain/period';
 import type {IsoDay} from '../../../../domain/types';
 import type {TabParamList} from '../../../../navigation/types';
 import {useMonthPdf} from '../../hooks/useMonthPdf';
@@ -57,6 +57,8 @@ interface ReportsScreenProps {
   timeBody: React.ComponentType<{renderHeader: (share: ReactNode) => ReactNode; asked?: {week: IsoDay}}>;
   /** Screen time: the time feature's too. Left out where the phone cannot be asked for it. */
   phoneBody?: React.ComponentType<{renderHeader: (share: ReactNode) => ReactNode}>;
+  /** The way to the month's review, on Money: the review feature's own. */
+  review?: React.ComponentType<{period: Period}>;
   /** Another page (Today) asked for a week on Time, or for Phone: the route's params, new each time it does. */
   params?: TabParamList['ReportsScreen'];
 }
@@ -72,6 +74,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
   trendsBody: Trends,
   timeBody: Time,
   phoneBody: Phone,
+  review: Review,
   params,
 }) => {
   // A failed load is not "no insights yet": the banner says so.
@@ -268,6 +271,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
             gaps={change}
           />
         ) : null}
+        {Review ? <Review period={month.period} /> : null}
         {chart.rows.length === 0 ? (
           dataError ? null : (
             <EmptyState colors={colors} type={'Insights'} style={gs.mt20} />

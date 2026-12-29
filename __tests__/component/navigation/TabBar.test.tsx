@@ -4,11 +4,12 @@
  * HomeStack.tabLabels.
  */
 import React from 'react';
-import {Text} from 'react-native';
+import {StyleSheet, Text} from 'react-native';
 import {NavigationContainer} from '@react-navigation/native';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
 import {act, fireEvent, screen} from '@testing-library/react-native';
 import {TabBar} from '../../../src/navigation/TabBar';
+import {TAB_BAR_MAX_WIDTH} from '../../../src/navigation/tabBarLayout';
 import type {TabParamList} from '../../../src/navigation/types';
 import en from '../../../src/i18n/locales/en.json';
 import {setMockTranslations} from '../../harness/mocks/reactI18next';
@@ -82,4 +83,11 @@ it('stays where it is when a screen holds the tap back', async () => {
   await show();
   await act(async () => fireEvent.press(screen.getByRole('tab', {name: 'Stats'})));
   expect(open()).toBe('Today');
+});
+
+it('stands in the middle of a phone held sideways, no wider than it needs to be', async () => {
+  await show();
+  const width = screen.getByTestId('tab-bar').parent;
+  expect(StyleSheet.flatten(width?.props['style'])).toMatchObject({width: '100%', maxWidth: TAB_BAR_MAX_WIDTH});
+  expect(StyleSheet.flatten(width?.parent?.props['style'])).toMatchObject({position: 'absolute', alignItems: 'center'});
 });
