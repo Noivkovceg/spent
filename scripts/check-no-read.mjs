@@ -52,6 +52,9 @@ const ALLOWED_ANDROID = {
   // an hour late. Android 13+ knows USE_EXACT_ALARM, 12 and 12L only the other. Neither reads anything.
   'android.permission.USE_EXACT_ALARM': {},
   'android.permission.SCHEDULE_EXACT_ALARM': {maxSdk: 32},
+  // The app lock (bridge/AppLockModule.kt): the system's own sheet asks for a finger, a face or the PIN and
+  // answers yes or no. Reads nothing.
+  'android.permission.USE_BIOMETRIC': {},
 };
 
 /**

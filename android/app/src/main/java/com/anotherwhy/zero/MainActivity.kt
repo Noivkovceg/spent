@@ -19,6 +19,18 @@ class MainActivity : ReactActivity() {
     // support fragment restoration and will crash with IllegalStateException.
     super.onCreate(null)
     applySystemBarAppearance(resources.configuration)
+    AppWindow.applySecure(this)
+  }
+
+  /** The app lock asks again after a while out of sight (AppWindow). */
+  override fun onStart() {
+    super.onStart()
+    AppWindow.onShown()
+  }
+
+  override fun onStop() {
+    super.onStop()
+    AppWindow.onHidden()
   }
 
   /**

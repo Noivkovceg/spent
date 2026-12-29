@@ -6,6 +6,8 @@ import type {IconName} from '../atoms/IconRegistry';
 interface ToggleRowProps {
   title: string;
   subtitle?: string;
+  /** The line must be read to the end: it wraps in full (Row `subtitleWraps`). */
+  subtitleWraps?: boolean;
   icon?: IconName;
   tint?: string;
   value: boolean;
@@ -26,6 +28,7 @@ interface ToggleRowProps {
 export const ToggleRow: React.FC<ToggleRowProps> = ({
   title,
   subtitle,
+  subtitleWraps,
   icon,
   tint,
   value,
@@ -39,6 +42,7 @@ export const ToggleRow: React.FC<ToggleRowProps> = ({
     <Row
       title={title}
       subtitle={subtitle}
+      subtitleWraps={subtitleWraps}
       icon={icon}
       tint={tint}
       onPress={toggle}

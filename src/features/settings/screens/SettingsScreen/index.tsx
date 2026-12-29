@@ -23,6 +23,7 @@ import {useSettingsSheets} from './useSettingsSheets';
 import {MigrationRetryCard} from './MigrationRetryCard';
 import {ProSlot} from '../../../../ui/atoms/ProSlot';
 import {useAutoBackupSummary} from '../../../../ui/hooks/useAutoBackupSummary';
+import {useAppLockSetting} from '../../hooks/useAppLockSetting';
 import {useMonthStartSetting} from '../../hooks/useMonthStartSetting';
 import {LANGUAGES} from '../../languages';
 import {hasTimerWidget} from '../../../../data/timerWidget';
@@ -55,6 +56,7 @@ export const SettingsScreen = () => {
   const {accent} = useTheme();
   const autoBackup = useAutoBackupSummary();
   const monthStart = useMonthStartSetting();
+  const lock = useAppLockSetting();
   const weekStartLabel = getWeekdayNames()[WEEK_START_NAME_INDEX[preferences.weekStart.day]];
 
   const handleOpenDiagnostics = useCallback(() => {
@@ -164,9 +166,11 @@ export const SettingsScreen = () => {
           />
           {/* 2.8 widgets: off writes "••••" instead of every figure into the widget's storage. */}
           <ToggleRow
-            icon={preferences.widgetAmounts.shown ? 'eye' : 'eye-off'}
+            icon={preferences.widgetAmounts.shown && !lock.on ? 'eye' : 'eye-off'}
             title={t('settings.widgetAmounts')}
-            value={preferences.widgetAmounts.shown}
+            subtitle={lock.on ? t('appLock.widgetsHidden') : undefined}
+            disabled={lock.on}
+            value={preferences.widgetAmounts.shown && !lock.on}
             onValueChange={preferences.widgetAmounts.set}
           />
         </SettingsSection>
@@ -211,6 +215,16 @@ export const SettingsScreen = () => {
               onPress={() => navigate('AutoBackupScreen')}
             />
           </ProSlot>
+          {lock.offered ? (
+            <ToggleRow
+              icon="lock"
+              title={t('appLock.title')}
+              subtitle={t('appLock.hint')}
+              subtitleWraps
+              value={lock.on}
+              onValueChange={lock.set}
+            />
+          ) : null}
           <SettingsRow icon="download" label={t('settings.exportData')} onPress={() => logRejection(exportData())} />
           <SettingsRow
             icon="file-spreadsheet"

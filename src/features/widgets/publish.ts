@@ -16,6 +16,7 @@ import {formatAmountWithSymbol, formatCurrency} from '../../platform/numberForma
 import {moneyFormatSpec, type MoneyFormatSpec} from '../../platform/moneyFormatSpec';
 import {getFormatLocale} from '../../platform/locale';
 import {appendErrorLog} from '../../platform/errorLog';
+import {appLockPreference} from '../../platform/appLockPreference';
 import {widgetAmountsPreference} from '../../platform/widgetPreferences';
 import {buildWidgetSnapshot, setupSnapshot, type WidgetSnapshot} from './snapshot';
 import {hasWidgetBridge, writeWidgetSnapshot} from './bridge';
@@ -135,7 +136,8 @@ const computeSnapshot = async (now: Date): Promise<WidgetSnapshot> => {
       again: pickAgain(recent, active),
       last: pickLast(recent, active),
       money: moneyRules(currency?.code || 'USD'),
-      hideAmounts: !widgetAmountsPreference.get(),
+      // A locked app keeps its figures off the home screen too, and its last expense off the icon's menu.
+      hideAmounts: !widgetAmountsPreference.get() || appLockPreference.get(),
       now: now.getTime(),
     },
     {
@@ -261,6 +263,7 @@ export const startWidgetPublisher = (): (() => void) => {
   const onLanguage = (): void => schedule();
   i18n.on('languageChanged', onLanguage);
   const unsubscribeAmounts = widgetAmountsPreference.subscribe(schedule);
+  const unsubscribeLock = appLockPreference.subscribe(schedule);
   // P11: another month start day (or Pro turning on or off) makes "this month" other days.
   const unsubscribeMonthStart = subscribeMonthStartDay(schedule);
   // Pro on or off changes what the widget may show (bills still due, M11), with no data written.
@@ -309,6 +312,7 @@ export const startWidgetPublisher = (): (() => void) => {
     appState.remove();
     i18n.off('languageChanged', onLanguage);
     unsubscribeAmounts();
+    unsubscribeLock();
     unsubscribeMonthStart();
     unsubscribePro();
   };

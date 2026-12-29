@@ -12,6 +12,7 @@ import {createTimeEntry, getRunningEntry, startTimer, stopTimer} from '../../../
 import {accentPreference} from '../../../../src/ui/accentPreference';
 import {ACCENTS, ACCENT_NAMES} from '../../../../src/ui/accents';
 import {HOUR_MS, MINUTE_MS} from '../../../../src/domain/time';
+import {appLockPreference} from '../../../../src/platform/appLockPreference';
 import {
   timerAskHoursPreference,
   timerDuePreference,
@@ -120,6 +121,19 @@ it('tells the timer going on, the finished time of the day, and three things to 
     words: {stop: 'Stop', hoursMinutes: '{h} h {m} min', minutes: '{m} min', openToStart: 'Open Spent to begin'},
   });
   expect(last().words['startOf']).toContain('{t}');
+});
+
+it('names nothing of the past while Spent is locked, and still tells the timer going on', async () => {
+  await did('Walk', '07:00', '07:30');
+  await startTimer(seed.userId, {title: 'Cooking'}, {startAt: at('11:00')});
+  await begin();
+  expect(last().quick).toHaveLength(1);
+  appLockPreference.set(true);
+  await settle();
+  expect(last()).toMatchObject({quick: [], running: {title: 'Cooking'}, dayMs: 30 * MINUTE_MS});
+  appLockPreference.set(false);
+  await settle();
+  expect(last().quick).toHaveLength(1);
 });
 
 it('sends a new one after a start and a stop, and one for a burst of changes', async () => {

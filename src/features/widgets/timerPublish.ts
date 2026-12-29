@@ -10,6 +10,7 @@ import {hasTimerWidget, writeTimerSnapshot} from '../../data/timerWidget';
 import {todayIsoDay} from '../../domain/dates';
 import {coveredPerDay, daySpan, durationOf, HOUR_MS, MINUTE_MS, type TimeEntryData} from '../../domain/time';
 import {afterInteractions} from '../../platform/afterInteractions';
+import {appLockPreference} from '../../platform/appLockPreference';
 import {appendErrorLog} from '../../platform/errorLog';
 import {timerAskHoursPreference, timerDuePreference, timerNoticePreference} from '../../platform/timerPreferences';
 import {ACCENTS} from '../../ui/accents';
@@ -81,7 +82,8 @@ const computeTimerSnapshot = async (now: number): Promise<string> => {
     below: below ? await asRunning(below) : null,
     notice: timerNoticePreference.get(),
     askAfterMs: timerAskHoursPreference.get() * HOUR_MS,
-    quick: recent
+    // What was timed before is not named on the home screen of a locked app.
+    quick: (appLockPreference.get() ? [] : recent)
       .filter(item => item.title !== running?.title)
       .slice(0, QUICK)
       .map(item => ({title: item.title, taskId: item.taskId ?? '', categoryId: item.categoryId ?? ''})),
@@ -161,9 +163,13 @@ export const startTimerWidget = (): (() => void) => {
   // Android: the notifications were pulled down over the app and are gone again. Stop may have been pressed there.
   const shade = AppState.addEventListener('focus', catchUp);
   i18n.on('languageChanged', schedule);
-  const unsubscribes = [accentPreference, timerNoticePreference, timerDuePreference, timerAskHoursPreference].map(
-    preference => preference.subscribe(schedule),
-  );
+  const unsubscribes = [
+    accentPreference,
+    appLockPreference,
+    timerNoticePreference,
+    timerDuePreference,
+    timerAskHoursPreference,
+  ].map(preference => preference.subscribe(schedule));
   const idle = afterInteractions(catchUp);
   return () => {
     if (timer) {

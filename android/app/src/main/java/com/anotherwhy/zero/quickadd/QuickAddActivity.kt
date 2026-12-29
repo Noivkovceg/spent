@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.view.animation.PathInterpolator
+import com.anotherwhy.zero.AppWindow
 import com.anotherwhy.zero.FontScaleSync
 import com.anotherwhy.zero.R
 import com.facebook.react.ReactActivity
@@ -24,6 +25,7 @@ class QuickAddActivity : ReactActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     // As MainActivity: no fragment restoration after a process death.
     super.onCreate(null)
+    AppWindow.applySecure(this)
     // In: a fade, not the platform's slide or zoom (the card's own motion is
     // React's). Out: nothing, because the sheet has already faded its card and
     // its dim (fadeScrim) by the time it closes; a system animation after that

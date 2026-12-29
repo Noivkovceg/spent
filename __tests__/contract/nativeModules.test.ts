@@ -57,6 +57,11 @@ const SPECS: Record<string, {android: string | string[] | null; ios: string | nu
     android: 'android/app/src/main/java/com/anotherwhy/zero/bridge/HabitWidgetModule.kt',
     ios: null,
   },
+  // Spent: the phone's own lock in front of the app. Android only, like the app.
+  NativeAppLock: {
+    android: 'android/app/src/main/java/com/anotherwhy/zero/bridge/AppLockModule.kt',
+    ios: null,
+  },
   // Spent: the timer on the home screen. Android only, like the app.
   NativeTimerWidget: {
     android: 'android/app/src/main/java/com/anotherwhy/zero/bridge/TimerWidgetModule.kt',

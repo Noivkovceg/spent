@@ -8,6 +8,7 @@ import type {WidgetSnapshot} from '../../../../src/features/widgets/snapshot';
 import * as services from '../../../harness/services';
 import {createIncome} from '../../../../src/data/services/incomeService';
 import {publishWidgetSnapshot} from '../../../../src/features/widgets/publish';
+import {appLockPreference} from '../../../../src/platform/appLockPreference';
 import {widgetAmountsPreference} from '../../../../src/platform/widgetPreferences';
 
 jest.mock('../../../../src/pro/entitlementStore', () =>
@@ -63,4 +64,15 @@ it('with amounts shown, nothing replaces the line: it is spoken as written', asy
   const s = lastSnapshot();
   expect(s.incomeLine).not.toContain('••••');
   expect(s.labels.hiddenIncome).toBe('');
+});
+
+it('a locked app keeps its amounts off the widget and its last expense off the icon menu, whatever the switch says', async () => {
+  await seed();
+  await publishWidgetSnapshot(NOW);
+  expect(lastSnapshot().last).not.toBeNull();
+  appLockPreference.set(true);
+  await publishWidgetSnapshot(NOW);
+  appLockPreference.set(false);
+  expect(lastSnapshot().incomeLine).toContain('••••');
+  expect(lastSnapshot().last).toBeNull();
 });

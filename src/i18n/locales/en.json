@@ -406,6 +406,7 @@
     "whatLeavesRowExports": "Exported backups live where you save them.",
     "whatLeavesRowBackup": "A phone backup you switch on may include Spent.",
     "whatLeavesRowAccess": "Anyone who unlocks your phone can open Spent.",
+    "whatLeavesRowAccessLocked": "Anyone who knows your phone's PIN can open Spent.",
     "deleteAllOk": "Delete everything",
     "title": "Settings",
     "dataWarningTitle": "Some data couldn't be updated",
@@ -1334,6 +1335,19 @@
     "setAgain": "Set the passphrase again",
     "samePhone": "These backups are on this phone. If the phone is lost, they are lost with it, so copy the folder somewhere else now and then.",
     "icloudNote": "In iCloud Drive, iOS also keeps them on your other devices."
+  },
+  "appLock": {
+    "title": "Lock Spent",
+    "hint": "Asks for your fingerprint, face or PIN. Also hides Spent in screenshots and recent apps, and amounts on widgets.",
+    "widgetsHidden": "Hidden while the lock is on",
+    "appName": "Spent",
+    "locked": "Locked",
+    "unlock": "Unlock",
+    "unlockPrompt": "Unlock Spent",
+    "turnOffPrompt": "Turn off Spent's lock",
+    "noScreenLock": "This phone has no screen lock. Set a PIN, pattern or fingerprint in the phone's settings first, then come back.",
+    "failed": "The phone couldn't check that it is you, so nothing was changed. Please try again.",
+    "dropped": "This phone no longer has a screen lock, so Spent opened without asking and turned Lock Spent off. Once the phone has a screen lock again, you can turn it back on in Settings."
   },
   "trends": {
     "title": "Trends",

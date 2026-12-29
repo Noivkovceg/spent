@@ -10,6 +10,7 @@ import React, {
 } from 'react';
 import type {IconName} from '../atoms/IconRegistry';
 import {markSheetShown} from '../hooks/useSheetShown';
+import {LockedContext} from './LockedContext';
 
 export type DialogType = 'success' | 'warning' | 'error' | 'info';
 
@@ -158,6 +159,8 @@ export const DialogProvider: React.FC<DialogProviderProps> = ({children, DialogV
   const queueRef = useRef<InternalDialog[]>([]);
   const dismissingRef = useRef(false);
   const showNextTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // A dialog is a window of its own: one opened while the app is locked would lie over the lock. It waits.
+  const locked = useContext(LockedContext);
 
   const present = useCallback((dialog: InternalDialog) => {
     activeRef.current = dialog;
@@ -288,7 +291,7 @@ export const DialogProvider: React.FC<DialogProviderProps> = ({children, DialogV
   return (
     <DialogContext.Provider value={contextValue}>
       {children}
-      <DialogView visible={visible} dialog={display} onClose={dismiss} />
+      <DialogView visible={visible && !locked} dialog={display} onClose={dismiss} />
     </DialogContext.Provider>
   );
 };

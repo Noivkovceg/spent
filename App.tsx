@@ -21,6 +21,8 @@ import {typeStyle} from './src/ui/typeScale';
 import {MigrationWarningBanner} from './src/ui/atoms/MigrationWarningBanner';
 import {CrashReportPrompt} from './src/ui/atoms/CrashReportPrompt';
 import {DataErrorDialog} from './src/ui/atoms/DataErrorDialog';
+import {AppLockNotice} from './src/ui/atoms/AppLockNotice';
+import {AppLock} from './src/ui/molecules/AppLock';
 import {initBackend, isSchemaUpgradePending} from './src/data/startup';
 import {appendErrorLog, formatErrorReport} from './src/platform/errorLog';
 import './src/navigation/sheets';
@@ -290,24 +292,27 @@ const App = () => {
         <SafeAreaProvider>
           <Provider store={store}>
             <ThemeProvider>
-              <DialogProvider DialogView={DialogView}>
-                <SheetProvider>
-                  <UndoProvider Bar={UndoBar} barBottom={undoBarAt}>
-                    <NavigationContainer
-                      ref={setNavigationRef}
-                      linking={{...deepLinking, enabled: isOnboarded}}
-                      onReady={() => tellUndoWhere(currentNavigationState())}
-                      onStateChange={tellUndoWhere}>
-                      <View style={dbStyles.appRoot}>
-                        <MigrationWarningBanner />
-                        <CrashReportPrompt />
-                        <DataErrorDialog />
-                        <MainStack />
-                      </View>
-                    </NavigationContainer>
-                  </UndoProvider>
-                </SheetProvider>
-              </DialogProvider>
+              <AppLock>
+                <DialogProvider DialogView={DialogView}>
+                  <SheetProvider>
+                    <UndoProvider Bar={UndoBar} barBottom={undoBarAt}>
+                      <NavigationContainer
+                        ref={setNavigationRef}
+                        linking={{...deepLinking, enabled: isOnboarded}}
+                        onReady={() => tellUndoWhere(currentNavigationState())}
+                        onStateChange={tellUndoWhere}>
+                        <View style={dbStyles.appRoot}>
+                          <MigrationWarningBanner />
+                          <CrashReportPrompt />
+                          <DataErrorDialog />
+                          <AppLockNotice />
+                          <MainStack />
+                        </View>
+                      </NavigationContainer>
+                    </UndoProvider>
+                  </SheetProvider>
+                </DialogProvider>
+              </AppLock>
             </ThemeProvider>
           </Provider>
         </SafeAreaProvider>
