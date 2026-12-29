@@ -18,11 +18,11 @@ An offline Android app that shows where your money and your time went, and helps
 
 Screen time comes from Android's own record of which app was open, and only once you allow it on the phone's "Usage access" page. It says which app and for how long, never what you did in it, and it stays on the phone.
 
-## Test builds
+## Download
 
-The newest one is on the [Releases](https://github.com/Noivkovceg/spent/releases) page: download the APK and open it on the phone (Android 7 or later, 64-bit).
+The newest Spent is on the [Releases](https://github.com/Noivkovceg/spent/releases) page: download the APK and open it on the phone (Android 7 or later, 64-bit). It has three home-screen widgets: this month's money, the timer and today's habits.
 
-Every push also builds one: open the **Actions** tab, choose the latest **Build** run, and download `spent-test-apk`. All of them are test builds, signed with a public debug key: export your data now and then.
+Every push also builds one: open the **Actions** tab, choose the latest **Build** run, and download `spent-apk`. They are signed with Android's public debug key, so take Spent only from this page, and export your data now and then.
 
 ## Credits and licence
 

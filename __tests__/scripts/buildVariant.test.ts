@@ -45,7 +45,7 @@ const stubTree = (gradlew: Gradlew): {root: string; copy: string; parent: string
   put('src/app.ts', 'export const app = 1;\n');
   put('node_modules/some-dep/index.js', 'module.exports = 1;\n');
   put('android/app/build.gradle', 'applicationId "com.anotherwhy.zero"\ndef qaIdSuffix = ".qa"\n');
-  put('android/app/src/qa/res/values/strings.xml', '<string name="app_name">Spent test</string>\n');
+  put('android/app/src/qa/res/values/strings.xml', '<string name="app_name">Spent</string>\n');
   put(
     'android/app/src/qa/res/xml/shortcuts.xml',
     '<shortcut><intent android:targetPackage="com.anotherwhy.zero.qa" /></shortcut>\n',

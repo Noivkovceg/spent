@@ -1,6 +1,6 @@
 name: Build
 
-# Spent's own build: a test APK on every push, and zero's code checks beside it.
+# Spent's own build: an APK on every push, and zero's code checks beside it.
 
 on:
   push:
@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   apk:
-    name: Test APK
+    name: APK
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -35,7 +35,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Accept Android SDK licences
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
-      # The release code with the store parts left out, signed with the public debug key: for testing only.
+      # The release code with the store parts left out, signed with the public debug key.
       - name: Build
         working-directory: android
         run: ./gradlew assembleFossQa -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
@@ -46,11 +46,11 @@ jobs:
           "$tools/apksigner" verify --verbose "$apk"
           "$tools/aapt2" dump badging "$apk" | grep -E "^package|^application-label:|^uses-permission|^sdkVersion|^native-code"
           sha256sum "$apk"
-          cp "$apk" spent-test.apk
+          cp "$apk" spent.apk
       - uses: actions/upload-artifact@v7
         with:
-          name: spent-test-apk
-          path: spent-test.apk
+          name: spent-apk
+          path: spent.apk
           retention-days: 30
 
   checks:
