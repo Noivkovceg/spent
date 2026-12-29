@@ -47,6 +47,7 @@ describe('the notices file in this tree', () => {
     expect(notices.source).toBe('https://github.com/lossless-protocols-org/zero');
     const [first] = notices.entries;
     expect(first?.name).toBe('zero');
+    expect(first?.version).toBe('3.0.0'); // the zero Spent is made from, not Spent's own version
     expect(first?.text).toContain('GNU General Public License');
     expect(first?.text).toContain(notices.source);
     const text = (name: string) => notices.entries.find(entry => entry.name === name)?.text ?? '';

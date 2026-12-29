@@ -62,6 +62,8 @@ const LICENCE_FILE = /^(licen[cs]e|copying)(\.(md|txt))?$/i;
 const MANIFEST = 'LICENSES/native-manifest.json';
 const LISTINGS = {play: 'LICENSES/native/android-play-runtime.txt', foss: 'LICENSES/native/android-foss-runtime.txt'};
 const PODFILE_LOCK = 'ios/Podfile.lock';
+/** The zero that Spent is made from: its own version, whatever Spent's is. */
+const ZERO_VERSION = '3.0.0';
 const RN_TOML = 'node_modules/react-native/gradle/libs.versions.toml';
 const APACHE_TEXT = 'LICENSES/third-party/native/Apache-2.0.txt';
 /**
@@ -395,7 +397,7 @@ const build = () => {
     entries: [
       {
         name: 'zero',
-        version: String(pkg.version),
+        version: ZERO_VERSION,
         licence: String(pkg.license),
         text: `${read(path.join(root, 'NOTICE'))}\n\nSource code: ${source}`,
       },
