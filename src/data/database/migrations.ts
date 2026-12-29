@@ -21,6 +21,7 @@ import {EXPENSES_TIME_ENTRY_COLUMN, V7_TABLES} from './v7Tables';
 import {TASK_PLAN_COLUMNS, V8_TABLES} from './v8Tables';
 import {PAID_IN_COLUMNS} from './v9Tables';
 import {V10_TABLES} from './v10Tables';
+import {V11_TABLES} from './v11Tables';
 
 /**
  * v6 data step (audit 2026-11-29 H1, owner answer 2): every debt row from
@@ -38,6 +39,11 @@ const V6_DEBT_ACCOUNT_SQL =
 
 export const migrations = schemaMigrations({
   migrations: [
+    {
+      // Spent: the diary, a table of its own. Additive: no existing row changes.
+      toVersion: 11,
+      steps: V11_TABLES.map(table => createTable(table)),
+    },
     {
       // Spent: screen time, a table of its own. Additive: no existing row changes.
       toVersion: 10,

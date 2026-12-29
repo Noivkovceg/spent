@@ -273,7 +273,23 @@ const V10_ADDS = [
   'data.screenDays[].apps[].opens: number',
   ...stamps('data.screenDays[]'),
 ];
-const ADDED = [...V7_ADDS, ...V8_ADDS, ...V9_ADDS, ...V10_ADDS];
+/** All that format 11 adds to 10: the diary. */
+const V11_ADDS = [
+  'data.diaryEntries: array=default',
+  'data.diaryEntries[]: object',
+  'data.diaryEntries[].day: string',
+  'data.diaryEntries[].minute: number?',
+  'data.diaryEntries[].title: string',
+  'data.diaryEntries[].body: string',
+  'data.diaryEntries[].isList: boolean',
+  'data.diaryEntries[].color: enum(|red|orange|yellow|green|teal|blue|purple|pink|brown)',
+  'data.diaryEntries[].labels: array',
+  'data.diaryEntries[].labels[]: string',
+  'data.diaryEntries[].pinned: boolean',
+  'data.diaryEntries[].archivedAt: number?',
+  ...stamps('data.diaryEntries[]'),
+];
+const ADDED = [...V7_ADDS, ...V8_ADDS, ...V9_ADDS, ...V10_ADDS, ...V11_ADDS];
 
 /** The lists no v6 file has. */
 const LATER_LISTS = {
@@ -287,6 +303,7 @@ const LATER_LISTS = {
   monthGoals: [],
   monthReviews: [],
   screenDays: [],
+  diaryEntries: [],
 };
 
 /** A v6 file as today's reader hands it on: the same, with none of what came later. */
@@ -318,20 +335,21 @@ describe('the v6 envelope’s fields are closed', () => {
     expect(FROZEN_FIELDS).toEqual(readJson('fields.json'));
   });
 
-  it('today’s reader knows every one of those fields, each of the same type, and besides them only what v7 to v10 add', () => {
+  it('today’s reader knows every one of those fields, each of the same type, and besides them only what v7 to v11 add', () => {
     expect(TODAY_FIELDS.filter(line => !ADDED.includes(line))).toEqual(readJson('fields.json'));
     expect(sorted(TODAY_FIELDS.filter(line => !FROZEN_FIELDS.includes(line)))).toEqual(sorted(ADDED));
   });
 
-  it('today’s app writes version 10 and accepts 6 to 10, and nothing higher', () => {
-    expect(CURRENT_EXPORT_VERSION).toBe(10);
+  it('today’s app writes version 11 and accepts 6 to 11, and nothing higher', () => {
+    expect(CURRENT_EXPORT_VERSION).toBe(11);
     expect(VERSION_300).toBe(6);
     expect(isEnvelopeTooNew(6)).toBe(false);
     expect(isEnvelopeTooNew(7)).toBe(false);
     expect(isEnvelopeTooNew(8)).toBe(false);
     expect(isEnvelopeTooNew(9)).toBe(false);
     expect(isEnvelopeTooNew(10)).toBe(false);
-    expect(isEnvelopeTooNew(11)).toBe(true);
+    expect(isEnvelopeTooNew(11)).toBe(false);
+    expect(isEnvelopeTooNew(12)).toBe(true);
   });
 
   it('the values the frozen reader pins are today’s: a bound changed in src/domain is a format change too', () => {
@@ -561,7 +579,7 @@ describe('a file today’s export writes from a database that uses every v6 fiel
     expect(EVERY_PATH.filter(at => !pathsIn(file).includes(at))).toEqual([]);
   });
 
-  it('holds besides them only what v7 to v10 add: here, empty lists', () => {
+  it('holds besides them only what v7 to v11 add: here, empty lists', () => {
     expect(sorted(pathsIn(file)).filter(at => !EVERY_PATH.includes(at))).toEqual(
       sorted(Object.keys(LATER_LISTS).map(list => `data.${list}`)),
     );

@@ -49,6 +49,7 @@ import {
   setMonthGoalDone,
   updateMonthReview,
 } from '../../src/data/services/goalService';
+import {createDiaryEntry, setDiaryArchived} from '../../src/data/services/diaryService';
 import {saveScreenDays} from '../../src/data/services/screenTimeService';
 
 const TABLES = MODEL_CLASSES.map(model => model.table).sort();
@@ -82,6 +83,7 @@ const ROWS_IN_BACKUP: Record<string, (data: ExportData) => unknown[] | undefined
   month_goals: data => data.monthGoals,
   month_reviews: data => data.monthReviews,
   screen_days: data => data.screenDays,
+  diary_entries: data => data.diaryEntries,
 };
 
 type Raw = Record<string, unknown>;
@@ -413,6 +415,18 @@ describe('every table is in every data path', () => {
       toChange: 'fewer taxis',
       finishedAt: at('21:00:00'),
     });
+    // v11: an entry of the diary with everything an entry can hold.
+    const written = await createDiaryEntry(userId, {
+      day: '2026-11-05',
+      minute: 1290,
+      title: 'A quiet evening',
+      body: '[x] Walk home',
+      isList: true,
+      color: 'blue',
+      labels: ['Evenings'],
+      pinned: true,
+    });
+    await setDiaryArchived(written, at('21:40:00'));
     // v10: a day of screen time.
     await saveScreenDays(userId, [
       {

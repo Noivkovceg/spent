@@ -3,6 +3,7 @@ import {periodFor} from '../../domain/period';
 import {database} from '../database/database';
 import type {Block} from '../database/models/Block';
 import type {BlockRule} from '../database/models/BlockRule';
+import type {DiaryEntryRow} from '../database/models/DiaryEntryRow';
 import type {Habit} from '../database/models/Habit';
 import type {HabitEntry} from '../database/models/HabitEntry';
 import type {MonthGoal} from '../database/models/MonthGoal';
@@ -12,14 +13,23 @@ import type {TimeGoal} from '../database/models/TimeGoal';
 import type {ExportDraft} from '../backup/export/format';
 import {inFixedOrder} from '../backup/export/fixedOrder';
 import {BOUNDS, HABIT_KINDS, HABIT_SOURCES, HABIT_STATES, TIMER_LINKS} from '../../domain/habits';
+import {DIARY_COLORS, unpackLabels} from '../../domain/diary';
 import {GOAL_KINDS} from '../../domain/goals';
 import {oneOf} from '../../domain/oneOf';
 import {unpackApps} from '../../domain/screenTime';
 
-/** The v8 lists of a backup: blocks, habits, goals and reviews; and v10's screen time. */
+/** The v8 lists of a backup: blocks, habits, goals and reviews; v10's screen time; and v11's diary. */
 type PlanRows = Pick<
   ExportDraft,
-  'blockRules' | 'blocks' | 'habits' | 'habitEntries' | 'timeGoals' | 'monthGoals' | 'monthReviews' | 'screenDays'
+  | 'blockRules'
+  | 'blocks'
+  | 'habits'
+  | 'habitEntries'
+  | 'timeGoals'
+  | 'monthGoals'
+  | 'monthReviews'
+  | 'screenDays'
+  | 'diaryEntries'
 >;
 
 const all = <T extends Model>(table: string): Promise<T[]> =>
@@ -34,16 +44,18 @@ const timesOf = (row: {createdAt: Date; updatedAt: Date}) => ({
 export const readPlanRows = async (
   categoryOf: (categoryId: string | null) => {name: string} | undefined,
 ): Promise<PlanRows> => {
-  const [rules, blocks, habits, habitEntries, timeGoals, monthGoals, monthReviews, screenDays] = await Promise.all([
-    all<BlockRule>('block_rules'),
-    all<Block>('blocks'),
-    all<Habit>('habits'),
-    all<HabitEntry>('habit_entries'),
-    all<TimeGoal>('time_goals'),
-    all<MonthGoal>('month_goals'),
-    all<MonthReview>('month_reviews'),
-    all<ScreenDayRow>('screen_days'),
-  ]);
+  const [rules, blocks, habits, habitEntries, timeGoals, monthGoals, monthReviews, screenDays, diary] =
+    await Promise.all([
+      all<BlockRule>('block_rules'),
+      all<Block>('blocks'),
+      all<Habit>('habits'),
+      all<HabitEntry>('habit_entries'),
+      all<TimeGoal>('time_goals'),
+      all<MonthGoal>('month_goals'),
+      all<MonthReview>('month_reviews'),
+      all<ScreenDayRow>('screen_days'),
+      all<DiaryEntryRow>('diary_entries'),
+    ]);
 
   const ruleRows = inFixedOrder(
     rules.map(rule => ({
@@ -185,6 +197,21 @@ export const readPlanRows = async (
         ...timesOf(row),
       })),
       row => Date.parse(row.day),
+    ),
+    diaryEntries: bodies(
+      diary.map(entry => ({
+        day: entry.day,
+        minute: entry.minute ?? undefined,
+        title: entry.title,
+        body: entry.body,
+        isList: entry.isList,
+        color: oneOf(DIARY_COLORS, entry.color),
+        labels: unpackLabels(entry.labels),
+        pinned: entry.pinned,
+        archivedAt: entry.archivedAt ?? undefined,
+        ...timesOf(entry),
+      })),
+      entry => Date.parse(entry.day) + (entry.minute ?? 0),
     ),
   };
 };

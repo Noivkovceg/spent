@@ -3,6 +3,7 @@ import type {Model} from '@nozbe/watermelondb';
 import {database} from '../database/database';
 import type {Block} from '../database/models/Block';
 import type {BlockRule} from '../database/models/BlockRule';
+import type {DiaryEntryRow} from '../database/models/DiaryEntryRow';
 import type {Habit} from '../database/models/Habit';
 import type {HabitEntry} from '../database/models/HabitEntry';
 import type {MonthGoal} from '../database/models/MonthGoal';
@@ -10,6 +11,7 @@ import type {MonthReview} from '../database/models/MonthReview';
 import type {ScreenDayRow} from '../database/models/ScreenDayRow';
 import type {TimeGoal} from '../database/models/TimeGoal';
 import type {PlannedRows} from '../backup/import/planRowsPlan';
+import {packLabels} from '../../domain/diary';
 import {packApps} from '../../domain/screenTime';
 
 interface Tools {
@@ -20,7 +22,7 @@ interface Tools {
   keepTimestamps: (record: Model, stamps: {createdAt: number; updatedAt: number}) => void;
 }
 
-/** The v8 and v10 rows of a restore, prepared for its one batch. Every id is made anew. */
+/** The v8, v10 and v11 rows of a restore, prepared for its one batch. Every id is made anew. */
 export const preparePlanRows = (plan: PlannedRows, {userId, categoryId, keepTimestamps}: Tools): Model[] => {
   const rules = new Map(plan.blockRules.map(rule => [rule.ref, nanoid(24)]));
   const habits = new Map(plan.habits.map(habit => [habit.ref, nanoid(24)]));
@@ -140,6 +142,21 @@ export const preparePlanRows = (plan: PlannedRows, {userId, categoryId, keepTime
         day.spans = row.spans;
         day.apps = packApps(row.apps);
         keepTimestamps(day, row);
+      }),
+    ),
+    ...plan.diaryEntries.map(row =>
+      database.get<DiaryEntryRow>('diary_entries').prepareCreate(entry => {
+        entry.userId = userId;
+        entry.day = row.day;
+        entry.minute = row.minute ?? null;
+        entry.title = row.title;
+        entry.body = row.body;
+        entry.isList = row.isList;
+        entry.color = row.color;
+        entry.labels = packLabels(row.labels);
+        entry.pinned = row.pinned;
+        entry.archivedAt = row.archivedAt ?? null;
+        keepTimestamps(entry, row);
       }),
     ),
   ];

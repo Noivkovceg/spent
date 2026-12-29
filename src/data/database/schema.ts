@@ -19,6 +19,7 @@ import {EXPENSES_TIME_ENTRY_COLUMN, V7_TABLES} from './v7Tables';
 import {TASK_PLAN_COLUMNS, V8_TABLES} from './v8Tables';
 import {PAID_IN_COLUMNS} from './v9Tables';
 import {V10_TABLES} from './v10Tables';
+import {V11_TABLES} from './v11Tables';
 
 /**
  * What v6 adds to a v5 table for fresh installs, after the table's own v5 SQL, so a fresh
@@ -49,7 +50,7 @@ const withV6Indexes = (table: TableDefinition): TableDefinition => {
  * table says what it is, so no query can count the wrong kind of money.
  */
 export const schema = appSchema({
-  version: 10,
+  version: 11,
   tables: [
     tableSchema({
       name: 'users',
@@ -158,5 +159,7 @@ export const schema = appSchema({
     ...V8_TABLES.map(table => tableSchema(table)),
     // v10 (Spent): screen time (v10Tables.ts).
     ...V10_TABLES.map(table => tableSchema(table)),
+    // v11 (Spent): the diary (v11Tables.ts).
+    ...V11_TABLES.map(table => tableSchema(table)),
   ],
 });

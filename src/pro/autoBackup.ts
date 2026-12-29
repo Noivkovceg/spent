@@ -66,6 +66,7 @@ export const BACKED_UP_TABLES: readonly WatchedTable[] = [
   'time_goals',
   'month_goals',
   'month_reviews',
+  'diary_entries',
 ];
 
 /**

@@ -1,6 +1,7 @@
 import {z} from 'zod';
 import {normalizeDebtType} from '../../../domain/debtType';
-import {MAX_AMOUNT, MAX_NOTE, MAX_TEXT} from '../../../domain/limits';
+import {DIARY_COLORS, MAX_LABELS} from '../../../domain/diary';
+import {MAX_AMOUNT, MAX_DIARY, MAX_NOTE, MAX_TEXT} from '../../../domain/limits';
 import {toMoneyUnits} from '../../../domain/money';
 import {isCalendarDay} from '../../../domain/dates';
 import {MAX_MONTH_START_DAY} from '../../../domain/period';
@@ -399,6 +400,20 @@ const screenDaySchema = z.object({
   ...times,
 });
 
+/** v11: an entry of the diary. */
+const diaryEntrySchema = z.object({
+  day: isoDay,
+  minute: z.number().int().min(0).max(1439).optional(),
+  title: field,
+  body: z.string().max(MAX_DIARY, {error: `must be at most ${MAX_DIARY} characters`}),
+  isList: z.boolean(),
+  color: z.enum(DIARY_COLORS),
+  labels: z.array(field).max(MAX_LABELS),
+  pinned: z.boolean(),
+  archivedAt: timestamp.optional(),
+  ...times,
+});
+
 const budgetSchema = z.object({
   amount,
   month: budgetMonth,
@@ -437,6 +452,8 @@ const exportDataSchema = z.object({
   monthReviews: z.array(monthReviewSchema).default([]),
   // v10. Older files have none.
   screenDays: z.array(screenDaySchema).default([]),
+  // v11. Older files have none.
+  diaryEntries: z.array(diaryEntrySchema).default([]),
 });
 
 /**

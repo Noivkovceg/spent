@@ -1,4 +1,4 @@
-/** The lists formats 8 and 10 added, empty: a backup whose user has no blocks, habits, goals, reviews or screen time. */
+/** The lists formats 8, 10 and 11 added, empty: a backup whose user has no blocks, habits, goals, reviews, screen time or diary. */
 export const NO_PLAN_ROWS: {
   blockRules: [];
   blocks: [];
@@ -8,6 +8,7 @@ export const NO_PLAN_ROWS: {
   monthGoals: [];
   monthReviews: [];
   screenDays: [];
+  diaryEntries: [];
 } = {
   blockRules: [],
   blocks: [],
@@ -17,4 +18,5 @@ export const NO_PLAN_ROWS: {
   monthGoals: [],
   monthReviews: [],
   screenDays: [],
+  diaryEntries: [],
 };

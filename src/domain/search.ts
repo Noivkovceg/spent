@@ -31,11 +31,17 @@ export interface SearchRecord {
 }
 
 /** Words as they are compared: capitals, accents and the dots of "ё" do not count. */
-const plain = (text: string): string =>
+export const plainWords = (text: string): string =>
   text
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '');
+
+/** Whether `words` (plain already) hold every word typed. */
+export const holdsAll = (words: string, query: string): boolean =>
+  plainWords(query)
+    .split(/\s+/)
+    .every(word => words.includes(word));
 
 /** A record with its words ready, so that a letter typed costs no work twice. */
 export interface IndexedRecord {
@@ -50,7 +56,9 @@ export const indexRecords = (
 ): IndexedRecord[] =>
   records.map(record => ({
     record,
-    words: plain([record.title, record.note, categoryName(record.categoryId) ?? '', record.amount ?? ''].join('\n')),
+    words: plainWords(
+      [record.title, record.note, categoryName(record.categoryId) ?? '', record.amount ?? ''].join('\n'),
+    ),
   }));
 
 export interface FoundGroup {
@@ -79,11 +87,10 @@ const newestFirst = (a: SearchRecord, b: SearchRecord): number =>
 
 /** Everything that holds every word typed, by kind; kinds with nothing are left out. */
 export const findIn = (index: readonly IndexedRecord[], query: string): FoundGroup[] => {
-  const typed = plain(query).split(/\s+/).filter(Boolean);
-  if (typed.length === 0) {
+  if (query.trim() === '') {
     return [];
   }
-  const found = index.filter(({words}) => typed.every(word => words.includes(word))).map(({record}) => record);
+  const found = index.filter(({words}) => holdsAll(words, query)).map(({record}) => record);
   return FOUND_KINDS.map(kind => groupOf(kind, found.filter(item => item.kind === kind).sort(newestFirst))).filter(
     group => group.items.length > 0,
   );

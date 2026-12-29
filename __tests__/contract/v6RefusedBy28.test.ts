@@ -113,7 +113,7 @@ beforeAll(async () => {
 
 it('the file holds everything 3.0 adds', () => {
   const data = file.data as Record<string, unknown[]>;
-  expect(file.version).toBe(10);
+  expect(file.version).toBe(11);
   expect(data['transfers']).toHaveLength(1);
   expect(data['checkpoints']).toHaveLength(1);
   expect((data['categories'] as Array<{kind: string}>).filter(c => c.kind === 'income')).toHaveLength(2);

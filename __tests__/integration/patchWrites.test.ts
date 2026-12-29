@@ -44,6 +44,7 @@ import {
   updateAccount,
 } from '../../src/data/services/accountService';
 import {renameHeading} from '../../src/data/services/headingService';
+import {createDiaryEntry, setDiaryArchived, updateDiaryEntry} from '../../src/data/services/diaryService';
 import {saveScreenDays} from '../../src/data/services/screenTimeService';
 import type {ScreenDay} from '../../src/domain/screenTime';
 import {createTask, setTaskDone, updateTask} from '../../src/data/services/taskService';
@@ -210,6 +211,20 @@ const seedHabit = async (userId: string, categoryId: string): Promise<string> =>
     takesMinutes: 30,
   });
   await setHabitArchived(id, true, AT('19:00'));
+  return id;
+};
+
+/** An entry with something in every column. */
+const fullDiaryEntry = async (userId: string): Promise<string> => {
+  const id = await createDiaryEntry(userId, {
+    day: '2026-11-05',
+    minute: 540,
+    title: 'Morning',
+    body: 'Rain.',
+    color: 'teal',
+    labels: ['Sky'],
+  });
+  await setDiaryArchived(id, 1_800_000_000_000);
   return id;
 };
 
@@ -1098,6 +1113,44 @@ const WRITERS: Writer[] = [
     },
   },
   {
+    fn: 'updateDiaryEntry',
+    table: 'diary_entries',
+    seed: async () => {
+      const {userId} = await seedUser();
+      const id = await fullDiaryEntry(userId);
+      return {
+        id,
+        empty: () => updateDiaryEntry(id, {}),
+        patches: {
+          words: {
+            apply: () => updateDiaryEntry(id, {title: 'A wet morning', body: 'Rain!'}),
+            columns: ['title', 'body'],
+          },
+          day: {apply: () => updateDiaryEntry(id, {day: '2026-11-04', minute: null}), columns: ['day', 'minute']},
+          list: {apply: () => updateDiaryEntry(id, {isList: true, body: '[ ] Rain'}), columns: ['is_list', 'body']},
+          look: {
+            apply: () => updateDiaryEntry(id, {color: 'red', labels: ['Weather'], pinned: true}),
+            columns: ['color', 'labels', 'pinned'],
+          },
+        },
+      };
+    },
+  },
+  {
+    fn: 'setDiaryArchived',
+    table: 'diary_entries',
+    seed: async () => {
+      const {userId} = await seedUser();
+      const id = await fullDiaryEntry(userId);
+      return {
+        id,
+        patches: {
+          away: {apply: () => setDiaryArchived(id, 1_900_000_000_000), columns: ['archived_at']},
+        },
+      };
+    },
+  },
+  {
     // A day read again a moment later: it is told whole each time.
     fn: 'saveScreenDays',
     table: 'screen_days',
@@ -1182,6 +1235,8 @@ const EDIT_SITES: Record<string, number> = {
   'services/incomeService.ts': 2,
   // A day of screen time read again (writer above; screenTimeService.test.ts).
   'services/screenTimeService.ts': 1,
+  // updateDiaryEntry and setDiaryArchived (writers above; diaryService.test.ts).
+  'services/diaryService.ts': 2,
   'services/refundService.ts': 1,
   'services/debtorService.ts': 1,
   // renameHeading: the accounts' kind and the people's type under one heading, one batch (headingService.test.ts).
