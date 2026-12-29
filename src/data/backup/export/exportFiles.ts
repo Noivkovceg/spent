@@ -39,6 +39,9 @@ export interface ExportDeps {
   noUserMessage: string;
 }
 
+/** A file of text, put together only when it is written. */
+const asText = (serialize: () => string) => (path: string) => RNFS.writeFile(path, serialize(), 'utf8');
+
 /**
  * Shared write path for every export format. Returns whether the bytes
  * reached somewhere the USER can actually get at, which is not the same as
@@ -60,16 +63,14 @@ export interface ExportDeps {
 const writeAndShareFile = async (
   deps: ExportDeps,
   fileName: string,
-  /** Serialised inside the guarded region: a throw here must also end as a logged 'failed'. */
-  serialize: () => string,
-  /** Writes something other than text (Android only: a backup with pictures). */
-  write: (path: string) => Promise<void> = path => RNFS.writeFile(path, serialize(), 'utf8'),
+  /** Called inside the guarded region: a throw here must also end as a logged 'failed'. */
+  write: (path: string) => Promise<void>,
 ): Promise<ExportOutcome> => {
   try {
     if (Platform.OS === 'ios') {
       // NSTemporaryDirectory() ends with a slash; DocumentDirectoryPath did not.
       const path = `${RNFS.TemporaryDirectoryPath.replace(/\/$/, '')}/${fileName}`;
-      await RNFS.writeFile(path, serialize(), 'utf8');
+      await write(path);
       let result: Awaited<ReturnType<typeof Share.share>>;
       try {
         // Resolves from UIActivityViewController's completion handler, i.e.
@@ -197,13 +198,12 @@ export const exportJson = async (deps: ExportDeps): Promise<ExportOutcome> => {
   // With pictures in the diary the backup is a ZIP: the same JSON, and the pictures beside it.
   const outcome =
     photos.length > 0 && hasPhotos()
-      ? await writeAndShareFile(
+      ? await writeAndShareFile(deps, `${name}.zip`, path => packWithPhotos(json, photos, path))
+      : await writeAndShareFile(
           deps,
-          `${name}.zip`,
-          () => json,
-          path => packWithPhotos(json, photos, path),
-        )
-      : await writeAndShareFile(deps, `${name}.json`, () => json);
+          `${name}.json`,
+          asText(() => json),
+        );
   if (outcome === 'saved') {
     savedBackupAtPreference.set(Date.now());
   }
@@ -257,7 +257,11 @@ export const exportCsv = async (deps: ExportDeps, view: CsvView): Promise<Export
     await deps.handleExportResult(false);
     return 'failed';
   }
-  return writeAndShareFile(deps, `spent_expenses_${getTimestamp()}.csv`, () => entriesToCsv(data, view));
+  return writeAndShareFile(
+    deps,
+    `spent_expenses_${getTimestamp()}.csv`,
+    asText(() => entriesToCsv(data, view)),
+  );
 };
 
 /** The same for time: every finished entry as a spreadsheet row. */
@@ -267,5 +271,9 @@ export const exportTimeCsv = async (deps: ExportDeps): Promise<ExportOutcome> =>
     await deps.handleExportResult(false);
     return 'failed';
   }
-  return writeAndShareFile(deps, `spent_time_${getTimestamp()}.csv`, () => timeToCsv(data));
+  return writeAndShareFile(
+    deps,
+    `spent_time_${getTimestamp()}.csv`,
+    asText(() => timeToCsv(data)),
+  );
 };
