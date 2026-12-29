@@ -15,6 +15,7 @@ import {useTranslation} from 'react-i18next';
 import {useCalendarDays} from '../hooks/useCalendarDays';
 import {openTasksOf, useDaySpoken} from '../hooks/useDaySpoken';
 import {BlocksReport} from './BlocksReport';
+import {DayMoney} from './DayMoney';
 import {DayPicture} from './DayPicture';
 import {SpanHead} from './SpanHead';
 
@@ -29,7 +30,7 @@ interface MonthViewProps {
 
 const GAP = 4;
 
-/** A month of small days: each a picture of how its time went, and a mark where something is still to do. */
+/** A month of small days: each a picture of how its time went, what it cost, and a mark where something is still to do. */
 export const MonthView: React.FC<MonthViewProps> = ({
   period,
   today,
@@ -104,6 +105,7 @@ export const MonthView: React.FC<MonthViewProps> = ({
                 ) : null}
               </View>
               <DayPicture picture={picture} />
+              <DayMoney spent={picture.spent} testID={`spent-${picture.day}`} />
             </Pressable>
           );
         })}

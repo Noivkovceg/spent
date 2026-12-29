@@ -89,7 +89,7 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({parts}) => {
 
   const tasks = useMemo(() => arrangeTasks(data?.tasks ?? [], today), [data?.tasks, today]);
   const progress = useTaskProgress(data?.tasks ?? [], now);
-  const again = (data?.recent ?? []).filter(recent => !running || recent.title !== running.title);
+  const again = (data?.recent ?? []).filter(recent => !going.some(entry => entry.title === recent.title));
   // Newest first: the one to correct is almost always the last.
   const entries = [...(data?.entries ?? [])].reverse();
   // Someone who times only a few things is not to be asked about every pause between them.

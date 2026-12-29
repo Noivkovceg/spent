@@ -25,6 +25,7 @@ type PassThroughProps = Pick<
   | 'accessibilityLiveRegion'
   | 'accessible'
   | 'nativeID'
+  | 'testID'
   | 'maxFontSizeMultiplier'
   | 'adjustsFontSizeToFit'
 >;

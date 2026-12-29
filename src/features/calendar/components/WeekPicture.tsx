@@ -85,7 +85,7 @@ const HEAD = 20;
 
 const styles = StyleSheet.create({
   card: {flexDirection: 'row', gap: SPACE.xs, padding: SPACE.md, paddingBottom: SPACE.lg},
-  hours: {width: 34},
+  hours: {width: 40},
   hour: {position: 'absolute', right: 2},
   column: {flex: 1},
   name: {height: HEAD, textAlign: 'center'},

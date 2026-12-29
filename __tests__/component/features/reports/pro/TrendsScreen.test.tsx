@@ -25,6 +25,9 @@ import * as reportPdf from '../../../../../src/pro/reportPdf';
 import * as services from '../../../../harness/services';
 import {store} from '../../../../../src/store/store';
 import {resetSession} from '../../../../../src/store/rootReducer';
+import {acceptCheckpoint} from '../../../../../src/data/services/checkpointService';
+import {todayIsoDay} from '../../../../../src/domain/dates';
+import {seedAccounts} from '../../../../harness/accountsSeed';
 import {fetchUserData} from '../../../../../src/store/slices/userIdSlice';
 import {fetchCategories} from '../../../../../src/store/slices/categoryDataSlice';
 import {setEntitlement} from '../../../../harness/mocks/entitlement';
@@ -175,9 +178,9 @@ it('a column is as tall as the money in, split into spent and kept; a month with
   expect(styleOf('trend-usual-line').bottom).toBeCloseTo(3 + (1300 / 5000) * TREND_CHART_HEIGHT);
 });
 
-it('under Kept: the value change and Unexplained of the month shown, with the gaps found (thesis S4, S6)', async () => {
+it('under Kept: no line of zeros where no account was ever checked', async () => {
   await show();
-  expect(await screen.findByText('Value change ₹0 · Check gap ₹0 (gaps found ₹0)')).toBeTruthy();
+  expect(screen.queryByText(/^Value change/)).toBeNull();
 });
 
 it('the figures follow the tapped column; the month still running says "so far" and shows kept below zero', async () => {
@@ -402,4 +405,16 @@ it('the month still running does not say its share of money in; a finished month
   await fireEvent.press(screen.getByLabelText(/^October 2026: /));
   // 2,000 in, 600 out: 1,400 kept.
   expect(screen.getByText('70% of money in')).toBeTruthy();
+});
+
+// Last in the file: it brings its own data.
+it('under Kept: the value change and the check gap of the month shown, with the gaps found (thesis S4, S6)', async () => {
+  const seed = await seedAccounts();
+  // The bank held 5,000; counted today at 4,700: 300 the entries do not explain.
+  await acceptCheckpoint(seed.userId, {accountId: seed.bank, balance: 4700, date: todayIsoDay(), note: ''});
+  // Trends draws from the months with entries.
+  await services.createExpense(seed.userId, 'Chai', 20, '', seed.snacks, '2026-10-05T10:00:00');
+  await services.createExpense(seed.userId, 'Chai', 20, '', seed.snacks, '2026-11-15T08:00:00');
+  await show();
+  expect(await screen.findByText('Value change ₹0 · Check gap −\u2060₹300 (gaps found ₹300)')).toBeTruthy();
 });

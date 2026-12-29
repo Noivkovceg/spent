@@ -10,35 +10,57 @@ import {formatDisplayDate} from '../../../platform/dateFormat';
 import {GUTTER} from '../timelineLook';
 
 const PILL = 18;
+const LINE = 1.5;
 
-/** Where the day is now. It reads the clock itself, so a minute passing redraws this line and nothing else. */
+/** Where now is on the line, in points; null on another day. A minute passing redraws only what asks. */
+const useNowOn = (scale: TimeScale): {now: number; top: number} | null => {
+  const now = useNow(MINUTE_MS / 2);
+  return now < scale.window.start || now >= scale.window.end ? null : {now, top: topOf(now, scale)};
+};
+
+/** "11:49" of "11:49 AM": the hours beside it say which half of the day, and the gutter has no room for it. */
+const clockAlone = (time: string): string => time.replace(/^[^\p{Nd}]+|[^\p{Nd}]+$/gu, '');
+
+/** Now, across the day: over the blocks and under the cards, whose words it would run through. */
 export const NowLine: React.FC<{scale: TimeScale}> = ({scale}) => {
   const colors = useThemeColors();
-  const now = useNow(MINUTE_MS / 2);
-  if (now < scale.window.start || now >= scale.window.end) {
-    return null;
-  }
-  return (
-    <View pointerEvents="none" style={[styles.row, {top: topOf(now, scale) - PILL / 2}]} testID="now-line">
-      <View style={[styles.pill, {backgroundColor: colors.accent}]}>
-        <PrimaryText
-          token="micro"
-          weight="semibold"
-          variant="number"
-          color={colors.onAccent}
-          numberOfLines={1}
-          maxFontSizeMultiplier={1.2}>
-          {formatDisplayDate(new Date(now), 'time')}
-        </PrimaryText>
-      </View>
-      <View style={[styles.line, {backgroundColor: colors.accent}]} />
+  const at = useNowOn(scale);
+  return at ? (
+    <View
+      pointerEvents="none"
+      testID="now-line"
+      style={[styles.line, {top: at.top - LINE / 2, backgroundColor: colors.accent}]}
+    />
+  ) : null;
+};
+
+/** Its time, in the gutter with the hours. */
+export const NowTime: React.FC<{scale: TimeScale}> = ({scale}) => {
+  const colors = useThemeColors();
+  const at = useNowOn(scale);
+  return at ? (
+    <View
+      pointerEvents="none"
+      testID="now-time"
+      style={[styles.pill, {top: at.top - PILL / 2, backgroundColor: colors.accent}]}>
+      <PrimaryText
+        token="micro"
+        weight="semibold"
+        variant="number"
+        color={colors.onAccent}
+        numberOfLines={1}
+        maxFontSizeMultiplier={1.2}>
+        {clockAlone(formatDisplayDate(new Date(at.now), 'time'))}
+      </PrimaryText>
     </View>
-  );
+  ) : null;
 };
 
 const styles = StyleSheet.create({
-  row: {position: 'absolute', left: 4, right: 0, height: PILL, flexDirection: 'row', alignItems: 'center'},
+  line: {position: 'absolute', left: GUTTER - 2, right: 0, height: LINE},
   pill: {
+    position: 'absolute',
+    left: 4,
     minWidth: GUTTER - 6,
     height: PILL,
     paddingHorizontal: 4,
@@ -46,5 +68,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  line: {flex: 1, height: 1.5},
 });

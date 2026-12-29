@@ -18,6 +18,7 @@ import {displayCategoryName} from '../../../i18n/displayNames';
 import {formatMonthLabel, getMonthNames, getMonthNamesShort} from '../../../platform/dateFormat';
 import {logRejection} from '../../../platform/errorLog';
 import {monthIndexOfKey, periodFor} from '../../../domain/period';
+import {gapsAreNil} from '../../../domain/positions';
 import {
   categorySeries,
   rangeTotal,
@@ -408,7 +409,7 @@ export const TrendsBody: React.FC<TrendsBodyProps> = ({renderHeader}) => {
                 )}
               </View>
 
-              {category === null && whole ? (
+              {category === null && whole && !gapsAreNil(whole) ? (
                 <PrimaryText token="meta" weight="regular" color={colors.secondaryText} style={styles.gaps}>
                   {t('trends.gapsLine', {
                     value: signedAmount(formatAmount, whole.revaluations),

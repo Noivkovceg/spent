@@ -93,6 +93,10 @@ describe('the timer', () => {
     expect(await getRunningEntry(seed.userId)).toMatchObject({title: 'Walk', categoryId: seed.snacks});
     // The thing going on is not offered to start again.
     expect(screen.queryByText('Start again')).toBeNull();
+    // Nor is it once something else goes on beside it.
+    await press('Meanwhile');
+    expect(await screen.findByText(/^Also going: Walk/)).toBeTruthy();
+    expect(screen.queryByText('Start again')).toBeNull();
   });
 });
 

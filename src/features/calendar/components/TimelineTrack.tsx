@@ -11,9 +11,11 @@ import {useTimeCategories} from '../../../ui/hooks/useTimeCategories';
 import {RADIUS} from '../../../ui/globalStyles';
 import {formatDisplayDate} from '../../../platform/dateFormat';
 import type {CalendarThing} from '../../../domain/calendarDay';
+import type {TimeScale} from '../../../domain/dayLayout';
 import type {TrackLayout} from '../hooks/useDayLayout';
 import {AIR} from '../timelineLook';
 import {BlockBand} from './BlockBand';
+import {NowLine} from './NowLine';
 import {TimelineCard, type CardLook} from './TimelineCard';
 
 export interface TrackActions {
@@ -31,6 +33,8 @@ interface TimelineTrackProps extends TrackLayout, TrackActions {
   scrolled: SharedValue<number>;
   /** Half the width (the comparison): money on a card is a glyph, and the card keeps its words. */
   narrow: boolean;
+  /** Given on the side of what was done: now is drawn across it, under its cards. */
+  nowOn?: TimeScale;
 }
 
 /** A mark's height; it is tapped in a box of 48. */
@@ -56,7 +60,7 @@ const lookOf = (thing: CalendarThing): CardLook =>
  * side with money ends where the line does.
  */
 export const TimelineTrack: React.FC<TimelineTrackProps> = React.memo(
-  ({bands, cards, marks, left, width, lane, scale, scrolled, narrow, onOpenThing, onOpenBlock, onOpenMoney}) => {
+  ({bands, cards, marks, left, width, lane, scale, scrolled, narrow, nowOn, onOpenThing, onOpenBlock, onOpenMoney}) => {
     const {t} = useTranslation();
     const colors = useThemeColors();
     const categoryOf = useTimeCategories();
@@ -99,6 +103,7 @@ export const TimelineTrack: React.FC<TimelineTrackProps> = React.memo(
             onPress={onOpenBlock}
           />
         ))}
+        {nowOn ? <NowLine scale={nowOn} /> : null}
         {cards.map(({about, top, height, level, left: share, words, fromBefore, goesOn}) => {
           const subject = about.kind === 'entry' ? about.entry : about.task;
           const category = categoryOf(subject.categoryId);

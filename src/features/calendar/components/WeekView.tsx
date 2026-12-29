@@ -16,6 +16,7 @@ import {useDaySpoken} from '../hooks/useDaySpoken';
 import {anyHourLabel} from '../timelineLook';
 import {BlocksReport} from './BlocksReport';
 import {DayColumn} from './DayColumn';
+import {DayMoney} from './DayMoney';
 import {SpanHead} from './SpanHead';
 
 interface WeekViewProps {
@@ -28,10 +29,11 @@ interface WeekViewProps {
 }
 
 /** What stands over and under the hours on the page. */
-const AROUND = 330;
+const AROUND = 346;
 const LEAST_HOUR = 18;
 const MOST_HOUR = 26;
-const HOURS = 36;
+/** Room for "12 AM", the widest hour. */
+const HOURS = 46;
 const GAP = 3;
 const EVERY = 3;
 
@@ -106,6 +108,7 @@ export const WeekView: React.FC<WeekViewProps> = ({period, today, rows, onOpenDa
                     {String(Number(picture.day.slice(8)))}
                   </PrimaryText>
                 </View>
+                <DayMoney spent={picture.spent} testID={`spent-${picture.day}`} />
               </View>
               <View style={[styles.day, {height, backgroundColor: colors.containerColor}]}>
                 {Array.from({length: 24 / EVERY - 1}, (_, i) => (i + 1) * EVERY).map(at => (
@@ -128,7 +131,7 @@ const styles = StyleSheet.create({
   week: {flexDirection: 'row', gap: GAP, marginLeft: SPACE.sm, marginRight: SPACE.sm},
   hours: {width: HOURS - GAP},
   hour: {position: 'absolute', right: 3},
-  head: {height: 50, alignItems: 'center', gap: 2},
+  head: {height: 66, alignItems: 'center', gap: 2},
   date: {
     minWidth: 28,
     height: 28,

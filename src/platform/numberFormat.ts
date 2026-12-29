@@ -104,6 +104,22 @@ export const formatNumber = (
   }
 };
 
+/** From here a number is written "12.3K" where there is room for a few signs only. */
+const SHORT_FROM = 10_000;
+
+/** A number for a very narrow place: whole, and shortened once it is long. No currency: the page says it. */
+export const formatShortNumber = (amount: number, locale: string = getFormatLocale()): string => {
+  const whole = Math.round(amount) || 0;
+  if (Math.abs(whole) < SHORT_FROM) {
+    return formatNumber(whole, {locale, maximumFractionDigits: 0});
+  }
+  try {
+    return getNumberFormatter(locale, {notation: 'compact', maximumFractionDigits: 1}).format(whole);
+  } catch {
+    return formatNumber(whole, {locale, maximumFractionDigits: 0});
+  }
+};
+
 /**
  * X19: an amount that is zero once rounded to the currency's decimals is
  * printed as plain 0 — never "-0" or "-₹0.00" (Intl keeps the sign of −0 and

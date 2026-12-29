@@ -21,7 +21,7 @@ import {formatDisplayDate} from '../../../platform/dateFormat';
 import type {TappedSide} from '../hooks/useAddMenu';
 import {useDayLayout, useTimeScale} from '../hooks/useDayLayout';
 import {AIR, EDGE, GUTTER, LANE, LANE_NARROW, hourLabel, timelineScale} from '../timelineLook';
-import {NowLine} from './NowLine';
+import {NowTime} from './NowLine';
 import {TimelineTrack, type TrackActions} from './TimelineTrack';
 
 interface DayTimelineProps extends TrackActions {
@@ -179,6 +179,7 @@ export const DayTimeline: React.FC<DayTimelineProps> = ({
           scale={words}
           scrolled={scrolled}
           narrow={plan !== null}
+          nowOn={scale}
         />
         {idea ? (
           <View
@@ -214,7 +215,7 @@ export const DayTimeline: React.FC<DayTimelineProps> = ({
             </PrimaryText>
           </View>
         )}
-        <NowLine scale={scale} />
+        <NowTime scale={scale} />
       </View>
     </Animated.ScrollView>
   );

@@ -5,7 +5,7 @@
  * domain/dayLayout's own tests.
  */
 import React from 'react';
-import {act, fireEvent, screen, waitFor} from '@testing-library/react-native';
+import {act, fireEvent, screen, waitFor, within} from '@testing-library/react-native';
 import {SheetManager} from 'react-native-actions-sheet';
 import {DateTimePickerAndroid} from '@react-native-community/datetimepicker';
 import {CalendarScreen} from '../../../../../src/features/calendar/screens/CalendarScreen';
@@ -104,6 +104,17 @@ describe('a day', () => {
     expect(screen.getByTestId('span-summary').props['accessibilityLabel']).toBe(
       'Friday, November 6, 2 h 50 min timed, ₹220 spent',
     );
+  });
+
+  it('now is marked in the hours by its time alone, on today only', async () => {
+    setMockUses24HourClock(false);
+    await show();
+    // "PM" is in the hours beside it, and does not fit the mark.
+    expect(within(screen.getByTestId('now-time')).getByText('2:25')).toBeTruthy();
+    expect(screen.getByTestId('now-line')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', {name: 'Previous day'}));
+    await waitFor(() => expect(screen.queryByTestId('now-time')).toBeNull());
+    expect(screen.queryByTestId('now-line')).toBeNull();
   });
 
   it('payments close together are one mark, which lists them', async () => {
@@ -302,6 +313,9 @@ describe('a week and a month', () => {
     await show();
     await fireEvent.press(screen.getByText('Week'));
     expect(title()).toBe('This week');
+    // What a day cost stands under its date, and a day that cost nothing says nothing.
+    expect((await screen.findByTestId('spent-2026-11-04')).props['children']).toBe('220');
+    expect(screen.getByTestId('spent-2026-11-05').props['children']).toBe('');
     await fireEvent.press(await screen.findByRole('button', {name: WEDNESDAY}));
     expect(title()).toBe('Nov 4');
     expect(screen.getByTestId('day-timeline')).toBeTruthy();
@@ -321,6 +335,7 @@ describe('a week and a month', () => {
     expect(title()).toBe('November');
     expect(await screen.findByTestId('block-total-work')).toBeTruthy();
     expect(screen.getByTestId('due-2026-11-04')).toBeTruthy();
+    expect(screen.getByTestId('spent-2026-11-04').props['children']).toBe('220');
     expect(screen.queryByTestId('due-2026-11-05')).toBeNull();
     await fireEvent.press(screen.getByRole('button', {name: 'Next month'}));
     expect(title()).toBe('December');

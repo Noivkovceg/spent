@@ -160,6 +160,18 @@ const pickTime = (clock: string) =>
     onChange?.({type: 'set', nativeEvent: {timestamp: 0, utcOffset: 0}}, new Date(at(TODAY, clock)));
   });
 
+it('any other length is typed in minutes: the field takes the keyboard when it is asked for, not on a task that has one', async () => {
+  await show(undefined, 'New task');
+  await fireEvent.press(button('How long'));
+  expect(screen.queryByTestId('task-minutes')).toBeNull();
+  await fireEvent.press(day('Other'));
+  expect(screen.getByLabelText('Minutes').props['autoFocus']).toBe(true);
+  await screen.unmount();
+  const task = await createTask(seed.userId, {title: 'Swimming', minutes: 50});
+  await show(task, 'Change task');
+  expect(screen.getByLabelText('Minutes').props['autoFocus']).toBe(false);
+});
+
 it('a time, a length, a repeat, a reminder and a star: each is there when asked for, and all are kept', async () => {
   await show(undefined, 'New task');
   await fireEvent.changeText(screen.getByPlaceholderText('What needs doing?'), 'Swimming');

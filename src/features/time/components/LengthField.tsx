@@ -25,8 +25,11 @@ export const LengthField: React.FC<LengthFieldProps> = ({value, onChange}) => {
   const {t} = useTranslation();
   const colors = useThemeColors();
   const [typing, setTyping] = useState(value !== null && !USUAL.includes(value));
+  // Asked for just now, the field takes the keyboard; on a task that had such a length it waits.
+  const [asked, setAsked] = useState(false);
   const choose = (key: number) => {
     setTyping(key === OTHER);
+    setAsked(key === OTHER);
     if (key !== OTHER) {
       onChange(key === NOT_SAID ? null : key);
     }
@@ -53,6 +56,7 @@ export const LengthField: React.FC<LengthFieldProps> = ({value, onChange}) => {
               onChange(minutes > 0 ? Math.min(minutes, MOST_MINUTES) : null);
             }}
             keyboardType="number-pad"
+            autoFocus={asked}
             testID="task-minutes"
           />
         </View>

@@ -9,7 +9,7 @@
 
 import {setMockLocales, resetLocalizeMock} from '../../harness/mocks/localize';
 import {invalidateLocaleCache} from '../../../src/platform/locale';
-import {formatCurrency, formatAmountWithSymbol} from '../../../src/platform/numberFormat';
+import {formatCurrency, formatAmountWithSymbol, formatShortNumber} from '../../../src/platform/numberFormat';
 import {getCurrencyDecimals} from '../../../src/platform/currencyLocale';
 
 // These tests exercise the lakh/crore guard, which only activates on a South
@@ -370,5 +370,20 @@ describe('rounding before choosing decimals', () => {
     expect(formatAmountWithSymbol(499.995, 'INR')).toBe('₹500');
     expect(formatAmountWithSymbol(499.9, 'INR')).toBe('₹499.90');
     expect(formatCurrency(0.1 + 0.2, 'INR')).toBe('0.30');
+  });
+});
+
+describe('formatShortNumber — a few signs wide', () => {
+  it.each([
+    [0, '0'],
+    [-0.2, '0'],
+    [370, '370'],
+    [1483.56, '1,484'],
+    [9999.4, '9,999'],
+    [12345, '12.3K'],
+    [-12345, '-12.3K'],
+    [2_500_000, '2.5M'],
+  ])('%p is %p', (amount, text) => {
+    expect(formatShortNumber(amount, 'en-US')).toBe(text);
   });
 });
