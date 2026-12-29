@@ -28,7 +28,9 @@
         android:focusable="true"
         android:gravity="center_vertical"
         android:minHeight="@dimen/widget_touch"
-        android:paddingEnd="12dp">
+        android:paddingTop="4dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="4dp">
 
         <TextView
             android:id="@+id/task_name"

@@ -90,7 +90,9 @@
                 android:focusable="true"
                 android:gravity="center_vertical"
                 android:minHeight="@dimen/widget_touch"
-                android:paddingEnd="10dp">
+                android:paddingTop="5dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="5dp">
 
                 <TextView
                     android:id="@+id/plan_title"
