@@ -42,7 +42,7 @@ describe('money', () => {
     expect(
       read({...taxi, pattern: {hours: {from: 8, to: 10, count: 9}, days: null, during: {title: 'Commute', count: 8}}}),
     ).toBe(
-      'Taxi cost €57 more | 14 times, €98 in all. The month before it was 6 times, €41. | ' +
+      'Taxi cost €57 more | 14 times, €98 in all. Before: 6 times, €41. | ' +
         '9 of 14 were between 08:00 and 10:00. | 8 of 14 were during Commute.',
     );
   });
@@ -61,7 +61,7 @@ describe('money', () => {
 
   it('one name for several titles says which they are', () => {
     expect(read({...taxi, together: ['Taxi to the market', 'Taxi to the office']})).toBe(
-      'Taxi cost €57 more | 14 times, €98 in all. The month before it was 6 times, €41. | ' +
+      'Taxi cost €57 more | 14 times, €98 in all. Before: 6 times, €41. | ' +
         'Taxi to the market and Taxi to the office together.',
     );
     expect(read({...taxi, together: ['Taxi to the market', 'Taxi to the office', 'Taxi late']})).toContain(
@@ -74,18 +74,18 @@ describe('money', () => {
       'Taxi cost €98 more | 14 times, €98 in all. The month before there was none.',
     );
     expect(read({...taxi, change: 'less', count: 1, spent: 7})).toBe(
-      'Taxi cost €34 less | 1 time, €7 in all. The month before it was 6 times, €41.',
+      'Taxi cost €34 less | 1 time, €7 in all. Before: 6 times, €41.',
     );
     expect(read({...taxi, change: 'less', count: 0, spent: 0})).toBe(
-      'Taxi cost €41 less | Not once. The month before it was 6 times, €41.',
+      'Taxi cost €41 less | Not once. Before: 6 times, €41.',
     );
   });
 
   it('a category, with the one thing behind it when there is one', () => {
     const food = {kind: 'category', change: 'more', categoryId: 'food', spent: 300, before: 220, mostly: null} as const;
-    expect(read(food)).toBe('Food cost €80 more | €300 in all. The month before it was €220.');
+    expect(read(food)).toBe('Food cost €80 more | €300 in all. Before: €220.');
     expect(read({...food, change: 'less', spent: 200, mostly: {title: 'Restaurant', change: -15}})).toBe(
-      'Food cost €20 less | €200 in all. The month before it was €220. | Most of the difference is Restaurant: €15.',
+      'Food cost €20 less | €200 in all. Before: €220. | Most of the difference is Restaurant: €15.',
     );
   });
 
@@ -102,7 +102,7 @@ describe('money', () => {
     } as const;
     expect(read(coffee)).toBe('Coffee adds up to €66 | 22 times, about €3 each.');
     expect(read({...coffee, average: 12.4, before: 19})).toBe(
-      'Coffee adds up to €66 | 22 times, about €12 each. The month before it was 19 times.',
+      'Coffee adds up to €66 | 22 times, about €12 each. Before: 19 times.',
     );
   });
 
@@ -135,16 +135,16 @@ describe('time', () => {
   } as const;
 
   it('long stretches in whole hours, short ones to five minutes', () => {
-    expect(read(study)).toBe('Study took 13 h more | 24 h in all. The month before it was 12 h.');
+    expect(read(study)).toBe('Study took 13 h more | 24 h in all. Before: 12 h.');
     expect(read({...study, ms: 5 * HOUR_MS + 7 * MINUTE_MS, beforeMs: 0})).toBe(
       'Study took 5.08 h more | 5.08 h in all. The month before there was none.',
     );
     expect(read({...study, change: 'less', ms: 0, beforeMs: 12 * HOUR_MS})).toBe(
-      'Study took 12 h less | Not at all. The month before it was 12 h.',
+      'Study took 12 h less | Not at all. Before: 12 h.',
     );
     expect(
       read({kind: 'timeCategory', change: 'more', categoryId: 'ride', ms: 20 * HOUR_MS, beforeMs: 10 * HOUR_MS}),
-    ).toBe('Transport took 10 h more | 20 h in all. The month before it was 10 h.');
+    ).toBe('Transport took 10 h more | 20 h in all. Before: 10 h.');
   });
 
   it('with no month before: what took the most', () => {
@@ -197,7 +197,7 @@ describe('time', () => {
 
 it('habits: the best, the least, the only one, or all alike', () => {
   const habit = {kind: 'habit', rank: 'most', habitId: 'h1', title: 'Read', percent: 90, before: 70} as const;
-  expect(read(habit)).toBe('Read was kept best | 90% of what you planned. The month before it was 70%.');
+  expect(read(habit)).toBe('Read was kept best | 90% of what you planned. Before: 70%.');
   expect(read({...habit, rank: 'least', before: null})).toBe('Read was kept least | 90% of what you planned.');
   expect(read({...habit, rank: 'only'})).toContain('How Read went');
   expect(read({kind: 'habitsAlike', count: 3, percent: 80})).toBe(
@@ -215,14 +215,14 @@ it('the phone: an average day beside the month before, and the app behind it', (
     mostly: {name: 'Video', perDayMs: HOUR},
   } as const;
   expect(read(phone)).toBe(
-    'Screen time went up by 1 h a day | 3 h a day. The month before it was 2 h. | Most of it was Video, 1 h a day.',
+    'Screen time went up by 1 h a day | 3 h a day. Before: 2 h. | Most of it was Video, 1 h a day.',
   );
   expect(read({...phone, change: 'less', perDayMs: HOUR, mostly: null})).toBe(
-    'Screen time went down by 1 h a day | 1 h a day. The month before it was 2 h.',
+    'Screen time went down by 1 h a day | 1 h a day. Before: 2 h.',
   );
   expect(read({...phone, change: 'same', beforePerDayMs: null, mostly: null})).toBe('Screen time was 3 h a day');
   const app = {kind: 'app', change: 'more', name: 'Video', perDayMs: 2 * HOUR, beforePerDayMs: HOUR} as const;
-  expect(read(app)).toBe('Video took 1 h a day more | 2 h a day. The month before it was 1 h.');
+  expect(read(app)).toBe('Video took 1 h a day more | 2 h a day. Before: 1 h.');
   expect(read({...app, change: 'less', perDayMs: HOUR, beforePerDayMs: 2 * HOUR})).toContain('took 1 h a day less');
   expect(comparedIn(phone)).toEqual({here: 3 * HOUR, before: 2 * HOUR});
   expect(comparedIn({...phone, beforePerDayMs: null})).toBeNull();

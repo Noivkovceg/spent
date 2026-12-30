@@ -35,7 +35,7 @@ jest.mock('../../../../../../src/data/photos', () => ({
   clearPhotos: async () => undefined,
 }));
 
-const mockBackup = readFileSync(fromRoot('__tests__', 'contract', 'fixtures', 'legacy', 'v11_diary.json'), 'utf8');
+const mockBackup = readFileSync(fromRoot('__tests__', 'contract', 'fixtures', 'legacy', 'v12_app_times.json'), 'utf8');
 const PHOTOS = ['3f1c2b4a-5d6e-4f70-8a91-b2c3d4e5f607.jpg', '9a8b7c6d-5e4f-4a3b-9c2d-1e0f9a8b7c6d.jpg'];
 const written = () => database.get('diary_entries').query().fetchCount();
 

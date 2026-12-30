@@ -1,14 +1,9 @@
-import React, {useMemo} from 'react';
-import {Pressable, StyleSheet} from 'react-native';
+import React from 'react';
 import type {SharedValue} from 'react-native-reanimated';
 import {useTranslation} from 'react-i18next';
-import {Icon} from '../../../ui/atoms/Icons';
-import {PrimaryText} from '../../../ui/atoms/PrimaryText';
-import {useFormatAmount} from '../../../ui/hooks/useFormatAmount';
 import {useFormatDuration} from '../../../ui/hooks/useFormatDuration';
 import {useThemeColors} from '../../../ui/hooks/useThemeColors';
 import {useTimeCategories} from '../../../ui/hooks/useTimeCategories';
-import {RADIUS} from '../../../ui/globalStyles';
 import {formatDisplayDate} from '../../../platform/dateFormat';
 import type {CalendarThing} from '../../../domain/calendarDay';
 import type {TimeScale} from '../../../domain/dayLayout';
@@ -18,31 +13,18 @@ import {BlockBand} from './BlockBand';
 import {NowLine} from './NowLine';
 import {TimelineCard, type CardLook} from './TimelineCard';
 
-export interface TrackActions {
-  onOpenThing: (key: string) => void;
-  onOpenBlock: (key: string) => void;
-  onOpenMoney: (key: string) => void;
-}
-
-interface TimelineTrackProps extends TrackLayout, TrackActions {
+interface TimelineTrackProps extends TrackLayout {
   left: number;
   width: number;
   /** How wide the strip with the blocks' names is. */
   lane: number;
   scale: number;
   scrolled: SharedValue<number>;
-  /** Half the width (the comparison): money on a card is a glyph, and the card keeps its words. */
-  narrow: boolean;
   /** Given on the side of what was done: now is drawn across it, under its cards. */
   nowOn?: TimeScale;
+  onOpenThing: (key: string) => void;
+  onOpenBlock: (key: string) => void;
 }
-
-/** A mark's height; it is tapped in a box of 48. */
-const MARK = 22;
-/** Words of a card beside a mark end before it. */
-const MARK_ROOM = 66;
-const GLYPH_ROOM = 24;
-const MARK_SLOP = {top: 13, bottom: 13, left: 10, right: 10};
 
 const clock = (moment: number): string => formatDisplayDate(new Date(moment), 'time');
 
@@ -55,25 +37,16 @@ const lookOf = (thing: CalendarThing): CardLook =>
       ? 'planned'
       : 'ticked';
 
-/**
- * One side of the time line: its blocks, the cards standing on them, and the money at its time. The
- * side with money ends where the line does.
- */
+/** One side of the time line: the strip of its time blocks, and beside it the cards. */
 export const TimelineTrack: React.FC<TimelineTrackProps> = React.memo(
-  ({bands, cards, marks, left, width, lane, scale, scrolled, narrow, nowOn, onOpenThing, onOpenBlock, onOpenMoney}) => {
+  ({bands, cards, left, width, lane, scale, scrolled, nowOn, onOpenThing, onOpenBlock}) => {
     const {t} = useTranslation();
     const colors = useThemeColors();
     const categoryOf = useTimeCategories();
     const formatDuration = useFormatDuration();
-    const formatAmount = useFormatAmount();
     // With no block all day the cards take the strip's room as well.
     const strip = bands.length > 0 ? lane + AIR : 0;
-    const room = width - strip - AIR;
-    const besideMoney = useMemo(
-      () => (top: number, height: number) =>
-        marks.some(mark => mark.top + MARK / 2 > top && mark.top - MARK / 2 < top + height),
-      [marks],
-    );
+    const room = width - strip;
 
     return (
       <>
@@ -94,7 +67,6 @@ export const TimelineTrack: React.FC<TimelineTrackProps> = React.memo(
             top={top}
             height={height}
             left={left}
-            width={width}
             lane={lane}
             fromBefore={fromBefore}
             goesOn={goesOn}
@@ -104,7 +76,7 @@ export const TimelineTrack: React.FC<TimelineTrackProps> = React.memo(
           />
         ))}
         {nowOn ? <NowLine scale={nowOn} /> : null}
-        {cards.map(({about, top, height, level, left: share, words, fromBefore, goesOn}) => {
+        {cards.map(({about, top, height, left: from, width: share, fromBefore, goesOn}) => {
           const subject = about.kind === 'entry' ? about.entry : about.task;
           const category = categoryOf(subject.categoryId);
           const look = lookOf(about);
@@ -114,11 +86,6 @@ export const TimelineTrack: React.FC<TimelineTrackProps> = React.memo(
             from: clock(about.start),
             to: look === 'running' ? t('time.now') : clock(about.end),
           });
-          const cardLeft = left + strip + share * room;
-          const cardWidth = width - AIR - (cardLeft - left);
-          const right = words.right * room - share * room;
-          const money =
-            words.right === 1 && besideMoney(top + words.top, words.height) ? (narrow ? GLYPH_ROOM : MARK_ROOM) : 0;
           return (
             <TimelineCard
               key={about.key}
@@ -139,12 +106,8 @@ export const TimelineTrack: React.FC<TimelineTrackProps> = React.memo(
               icon={category?.icon || undefined}
               top={top + 1}
               height={height - 2}
-              left={cardLeft}
-              width={cardWidth}
-              raised={level > 0}
-              wordsTop={words.top}
-              wordsHeight={words.height - 2}
-              wordsWidth={Math.min(right, cardWidth) - money}
+              left={left + strip + from * room}
+              width={share * room - (from + share < 0.999 ? CARD_GAP : 0)}
               fromBefore={fromBefore}
               goesOn={goesOn}
               scale={scale}
@@ -152,62 +115,10 @@ export const TimelineTrack: React.FC<TimelineTrackProps> = React.memo(
             />
           );
         })}
-        {marks.map(mark => {
-          const [first] = mark.rows;
-          const amount = formatAmount(mark.amount);
-          const glyph =
-            narrow &&
-            cards.some(card => mark.top + MARK / 2 > card.top && mark.top - MARK / 2 < card.top + card.height);
-          return (
-            <Pressable
-              key={mark.key}
-              onPress={() => onOpenMoney(mark.key)}
-              hitSlop={MARK_SLOP}
-              accessibilityRole="button"
-              accessibilityLabel={
-                mark.rows.length === 1 && first
-                  ? t('schedule.moneySpoken', {title: first.title, amount, time: clock(first.at)})
-                  : t('schedule.moneySpokenMany', {count: mark.rows.length, amount, time: clock(first?.at ?? 0)})
-              }
-              testID={`money-${mark.key}`}
-              style={({pressed}) => [
-                styles.mark,
-                {
-                  top: mark.top - MARK / 2,
-                  right: AIR + 4,
-                  backgroundColor: colors.accentSoft,
-                },
-                pressed && styles.pressed,
-              ]}>
-              {glyph ? (
-                <Icon name="wallet" size={12} color={colors.onAccentSoft} />
-              ) : (
-                <PrimaryText
-                  token="micro"
-                  weight="semibold"
-                  variant="number"
-                  color={colors.onAccentSoft}
-                  numberOfLines={1}
-                  maxFontSizeMultiplier={1.3}>
-                  {amount}
-                </PrimaryText>
-              )}
-            </Pressable>
-          );
-        })}
       </>
     );
   },
 );
 
-const styles = StyleSheet.create({
-  mark: {
-    position: 'absolute',
-    minHeight: MARK,
-    paddingHorizontal: 6,
-    borderRadius: RADIUS.full,
-    justifyContent: 'center',
-    maxWidth: 110,
-  },
-  pressed: {opacity: 0.7},
-});
+/** Between two cards that stand side by side. */
+const CARD_GAP = 3;

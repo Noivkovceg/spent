@@ -50,7 +50,7 @@ export const WeekdayChart: React.FC<WeekdayChartProps> = ({habit, days}) => {
               label: short[weekday] ?? '',
               spoken: t('habits.figureOn', {figure: say(figure), day: names[weekday]}),
               // The chart measures against its longest bar, at least 1: a share is given in hundredths.
-              ms: isNumber ? figure : figure * 100,
+              value: isNumber ? figure : figure * 100,
             };
           })}
           selectedKey={String(shown.weekday)}

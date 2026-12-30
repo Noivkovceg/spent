@@ -30,6 +30,7 @@ import {
   type TrendPoint,
 } from '../../../domain/trends';
 import type {TrendTile} from '../../../domain/trendTiles';
+import type {LifeTrendsPart} from '../../../ui/lifeTrends';
 import {gs, SPACE, TABS_GAP} from '../../../ui/globalStyles';
 import {useBottomBarSpace} from '../../../ui/context/BottomBarContext';
 import {TrendCategoryRows} from '../components/TrendCategoryRows';
@@ -57,6 +58,8 @@ interface TrendsBodyProps {
    * Trends route's own bar. Handed the share action, so the one bar shares this body.
    */
   renderHeader: (share: ReactNode) => ReactNode;
+  /** The time, the phone and the habits of the same months: the review feature's own. */
+  life?: React.ComponentType<LifeTrendsPart>;
 }
 
 /** A month as PeriodTitle names it: alone this year, short another year; in full when said. */
@@ -84,7 +87,7 @@ const periodWords = (point: TrendPoint, thisYear: string) => ({
  * second tab under one bar, and the Trends route keeps it for a link. It
  * lives in `pro/`, so only ProStack imports it (law L8).
  */
-export const TrendsBody: React.FC<TrendsBodyProps> = ({renderHeader}) => {
+export const TrendsBody: React.FC<TrendsBodyProps> = ({renderHeader, life: Life}) => {
   const {t} = useTranslation();
   const barSpace = useBottomBarSpace();
   const colors = useThemeColors();
@@ -518,6 +521,16 @@ export const TrendsBody: React.FC<TrendsBodyProps> = ({renderHeader}) => {
               </View>
             </>
           )}
+          {Life && trends.ready ? (
+            <Life
+              months={shown.map(point => ({
+                key: point.key,
+                period: point.period,
+                label: shortLabel(point),
+                name: soFar(point, formatMonthLabel(point.period)),
+              }))}
+            />
+          ) : null}
         </ScrollView>
       </TurnPages>
       <BackToNow away={!nav.isCurrentMonth} label={t('common.thisMonth')} onPress={goToThisMonth} />

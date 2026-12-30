@@ -123,9 +123,9 @@ export const DayStrip: React.FC<DayStripProps> = ({
           accessibilityRole="button"
           accessibilityLabel={t('schedule.timelessMoney', {count: timeless})}
           testID="timeless-money"
-          style={[styles.chip, styles.money, {backgroundColor: colors.accentSoft}]}>
-          <Icon name="wallet" size={14} color={colors.onAccentSoft} />
-          <PrimaryText token="meta" weight="medium" color={colors.onAccentSoft} numberOfLines={1}>
+          style={[styles.chip, styles.money, {backgroundColor: colors.containerColor}]}>
+          <Icon name="wallet" size={14} color={colors.secondaryText} />
+          <PrimaryText token="meta" weight="medium" numberOfLines={1}>
             {t('schedule.timelessMoney', {count: timeless})}
           </PrimaryText>
         </Pressable>

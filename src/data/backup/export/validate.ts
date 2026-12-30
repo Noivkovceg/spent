@@ -386,17 +386,20 @@ const monthReviewSchema = z.object({
   ...times,
 });
 
+/** "27120-28230,…": seconds from the day's start (domain/screenTime). */
+const stretches = z
+  .string()
+  .max(200_000)
+  .regex(/^(\d+-\d+(,\d+-\d+)*)?$/, 'must be stretches in seconds');
+
 /** v10: a day of the phone's use. A phone has a few hundred apps at most, and a day so many moments of use. */
 const screenDaySchema = z.object({
   day: isoDay,
   ms: whole,
   unlocks: whole,
-  // "27120-28230,…": seconds from the day's start (domain/screenTime).
-  spans: z
-    .string()
-    .max(200_000)
-    .regex(/^(\d+-\d+(,\d+-\d+)*)?$/, 'must be stretches in seconds'),
-  apps: z.array(z.object({app: field, name: field, ms: whole, opens: whole})).max(5_000),
+  spans: stretches,
+  // v12: when each app was in front. Older files, and days kept before, say only how long.
+  apps: z.array(z.object({app: field, name: field, ms: whole, opens: whole, spans: stretches.optional()})).max(5_000),
   ...times,
 });
 

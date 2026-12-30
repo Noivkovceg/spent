@@ -6,6 +6,7 @@ import {assertUserId} from './assertUserId';
 import {shiftIsoDay, todayIsoDay} from '../../domain/dates';
 import type {Period} from '../../domain/period';
 import {
+  knowsWhen,
   packApps,
   packSpans,
   screenDays,
@@ -23,7 +24,7 @@ const rowsOf = () => database.get<ScreenDayRow>('screen_days');
 
 const toScreenDay = (row: ScreenDayRow): ScreenDay => {
   const day = row.day as IsoDay; // written by saveScreenDays, or checked by a restore
-  return {day, ms: row.ms, unlocks: row.unlocks, spans: unpackSpans(day, row.spans), apps: unpackApps(row.apps)};
+  return {day, ms: row.ms, unlocks: row.unlocks, spans: unpackSpans(day, row.spans), apps: unpackApps(day, row.apps)};
 };
 
 /** Android keeps its log for about a week; a little more is asked for, and what it lacks is left out. */
@@ -49,14 +50,20 @@ export const saveScreenDays = async (userId: string, days: readonly ScreenDay[])
     );
     const changes = days.flatMap(day => {
       const row = known.get(day.day);
-      if (row && row.ms >= day.ms && row.unlocks >= day.unlocks) {
-        return [];
+      if (row) {
+        const grew = day.ms > row.ms || day.unlocks > row.unlocks;
+        const same = day.ms >= row.ms && day.unlocks >= row.unlocks;
+        // Kept before it was noted which app was in front when: the phone may still know that.
+        const saysMore = same && knowsWhen(day) && !knowsWhen(toScreenDay(row));
+        if (!grew && !saysMore) {
+          return [];
+        }
       }
       const fill = (record: ScreenDayRow) => {
         record.ms = day.ms;
         record.unlocks = day.unlocks;
         record.spans = packSpans(day.day, day.spans);
-        record.apps = packApps(day.apps);
+        record.apps = packApps(day.day, day.apps);
       };
       return [
         row
@@ -72,9 +79,13 @@ export const saveScreenDays = async (userId: string, days: readonly ScreenDay[])
   });
 };
 
-const lastDayKnown = async (userId: string): Promise<IsoDay | null> => {
-  const [last] = await rowsOf().query(Q.where('user_id', userId), Q.sortBy('day', Q.desc), Q.take(1)).fetch();
-  return last ? toScreenDay(last).day : null;
+/**
+ * From which day on the phone is asked: the last day known was still going on when it was read, and one
+ * of which only the lengths are known can still be told in full.
+ */
+const readFrom = async (userId: string, oldest: IsoDay, today: IsoDay): Promise<IsoDay> => {
+  const known = await getScreenDays(userId, {start: oldest, next: shiftIsoDay(today, 1)});
+  return (known.find(day => !knowsWhen(day)) ?? known[known.length - 1])?.day ?? oldest;
 };
 
 /** Read again no sooner than this: the pages that show it ask each time they are opened. */
@@ -88,9 +99,7 @@ const readNow = async (userId: string): Promise<void> => {
   }
   const today = todayIsoDay();
   const oldest = shiftIsoDay(today, -LOG_DAYS);
-  const last = await lastDayKnown(userId);
-  // The last day known was still going on when it was read.
-  const from = last !== null && last > oldest && last <= today ? last : oldest;
+  const from = await readFrom(userId, oldest, today);
   const use: PhoneUse = await readPhoneUse(daySpan(from).start);
   await saveScreenDays(userId, screenDays(use, from, today));
   readAt = Date.now();

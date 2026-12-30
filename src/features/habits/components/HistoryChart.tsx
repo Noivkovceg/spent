@@ -84,7 +84,7 @@ export const HistoryChart: React.FC<HistoryChartProps> = ({habit, days, today}) 
             key: period.start,
             label: shortName(unit, period),
             spoken: t('habits.figureOn', {figure: say(figure), day: longName(unit, period)}),
-            ms: figure,
+            value: figure,
           }))}
           selectedKey={bar.period.start}
           onSelect={setPicked}

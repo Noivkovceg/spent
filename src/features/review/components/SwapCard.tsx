@@ -77,18 +77,20 @@ interface SwapCardProps {
   /** The month a goal would be for, and the goals it has. */
   month: string;
   goals: readonly GoalNow[];
+  /** The thing to begin with; the one that weighs most when left out. */
+  startWith?: string;
 }
 
 /**
  * "Instead of the taxi, the bus, 6 of 12 times": what that would keep and how long it would take, from the
  * user's own payments, and a tap to make it a goal. Not drawn when nothing was paid for often.
  */
-export const SwapCard: React.FC<SwapCardProps> = ({rows, month, goals}) => {
+export const SwapCard: React.FC<SwapCardProps> = ({rows, month, goals, startWith}) => {
   const {t} = useTranslation();
   const colors = useThemeColors();
   const say = useSay();
   const monthName = monthTitleOf(useMonthPeriod(month)).shown;
-  const swap = useSwap(rows);
+  const swap = useSwap(rows, startWith);
   const asGoals = useSwapGoals(month, goals);
   if (!swap) {
     return null;

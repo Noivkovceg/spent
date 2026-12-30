@@ -40,6 +40,10 @@ export type HomeStackParamList = {
     length: 'week' | 'month';
     back: number;
   };
+  /** One thing paid for, by its name, or one category, over the last months (Stats, Money). */
+  MoneyDetailScreen: {of: 'thing' | 'category'; key: string; yearMonth: string};
+  /** One app: its days, its hours, and what was going on meanwhile (Stats, Phone; Calendar). */
+  AppUseScreen: {app: string; name: string};
   /** Everything by a word: spending, time, tasks and money in. */
   SearchScreen: undefined;
   /** The diary: everything written, month by month. */

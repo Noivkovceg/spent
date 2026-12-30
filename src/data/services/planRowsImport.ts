@@ -12,7 +12,8 @@ import type {ScreenDayRow} from '../database/models/ScreenDayRow';
 import type {TimeGoal} from '../database/models/TimeGoal';
 import type {PlannedRows} from '../backup/import/planRowsPlan';
 import {packLabels, packPhotos} from '../../domain/diary';
-import {packApps} from '../../domain/screenTime';
+import {packApps, unpackSpans} from '../../domain/screenTime';
+import type {IsoDay} from '../../domain/types';
 
 interface Tools {
   userId: string;
@@ -140,7 +141,11 @@ export const preparePlanRows = (plan: PlannedRows, {userId, categoryId, keepTime
         day.ms = row.ms;
         day.unlocks = row.unlocks;
         day.spans = row.spans;
-        day.apps = packApps(row.apps);
+        const of = row.day as IsoDay; // the file's own check read it as one
+        day.apps = packApps(
+          of,
+          row.apps.map(({spans, ...app}) => (spans === undefined ? app : {...app, spans: unpackSpans(of, spans)})),
+        );
         keepTimestamps(day, row);
       }),
     ),

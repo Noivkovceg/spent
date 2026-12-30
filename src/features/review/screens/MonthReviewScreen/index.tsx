@@ -36,6 +36,7 @@ import {OwnWords} from '../../components/OwnWords';
 import {StepHeading} from '../../components/StepHeading';
 import {SwapCard} from '../../components/SwapCard';
 import {comparedIn, findingText, FINDING_ICONS, wordsForGoal} from '../../findingText';
+import {findingOpener} from '../../openFinding';
 import {useMonthFacts} from '../../hooks/useMonthFacts';
 import {useMonthGoals} from '../../hooks/useMonthGoals';
 import {useReviewMonth} from '../../hooks/useReviewMonth';
@@ -152,33 +153,6 @@ const Findings: React.FC<{findings: readonly Finding[]; at: ReviewMonth; goals: 
           onGoal: () => navigate('MonthGoalScreen', {month, kind: 'words', title: words}),
         };
   };
-  /** The records behind it, where a page shows them. */
-  const opener = (finding: Finding): (() => void) | undefined => {
-    switch (finding.kind) {
-      case 'title':
-      case 'often':
-      case 'category':
-      case 'largest':
-        return () => navigate('CategoryTransactionScreen', {categoryId: finding.categoryId, yearMonth: at.month});
-      case 'activity':
-      case 'longest':
-        return () =>
-          navigate('TimeDetailScreen', {
-            of: 'activity',
-            key: titleKey(finding.title),
-            title: finding.title,
-            length: 'month',
-            back: at.back,
-          });
-      case 'timeCategory':
-        return () =>
-          navigate('TimeDetailScreen', {of: 'category', key: finding.categoryId, length: 'month', back: at.back});
-      case 'habit':
-        return () => navigate('HabitScreen', {habitId: finding.habitId});
-      default:
-        return undefined;
-    }
-  };
   const short = (day: typeof at.period.start) => formatDisplayDate(day, 'monthShort');
 
   return (
@@ -196,7 +170,7 @@ const Findings: React.FC<{findings: readonly Finding[]; at: ReviewMonth; goals: 
             icon={FINDING_ICONS[finding.kind]}
             compared={compared && {...compared, hereLabel: short(at.period.start), beforeLabel: short(at.before.start)}}
             {...goalOf(finding)}
-            onOpen={opener(finding)}
+            onOpen={findingOpener(finding, {yearMonth: at.month, length: 'month', back: at.back})}
             testID={`finding-${index}`}
           />
         );

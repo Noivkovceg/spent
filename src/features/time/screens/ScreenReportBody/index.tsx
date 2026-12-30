@@ -8,13 +8,13 @@ import {SPACE, TABS_GAP, gs} from '../../../../ui/globalStyles';
 import {useFormatDuration} from '../../../../ui/hooks/useFormatDuration';
 import {useMonthStartDay} from '../../../../ui/hooks/useMonthStartDay';
 import {useThemeColors} from '../../../../ui/hooks/useThemeColors';
-import {useTimeCategories} from '../../../../ui/hooks/useTimeCategories';
 import {DayBars} from '../../../../ui/molecules/DayBars';
 import {HeroCard} from '../../../../ui/molecules/HeroCard';
 import {HourBars} from '../../../../ui/molecules/HourBars';
 import {ListSection} from '../../../../ui/molecules/ListSection';
 import {BackToNow} from '../../../../ui/molecules/BackToNow';
-import {ShowAll} from '../../../../ui/molecules/ShowAll';
+import {NumberTiles} from '../../../../ui/molecules/NumberTiles';
+import type {InShortPart} from '../../../../ui/inShort';
 import {TurnPages} from '../../../../ui/molecules/TurnPages';
 import {useTabAgain} from '../../../../ui/hooks/useTabAgain';
 import {SectionHeader} from '../../../../ui/molecules/SectionHeader';
@@ -26,33 +26,36 @@ import {MINUTE_MS} from '../../../../domain/time';
 import {busiestHours} from '../../../../domain/timeReport';
 import {formatDisplayDate} from '../../../../platform/dateFormat';
 import {navigate} from '../../../../platform/navigationUtils';
+import {AppsDuringList} from '../../components/AppsDuringList';
 import {AppTile} from '../../components/AppTile';
 import {ReportPeriodHead} from '../../components/ReportPeriodHead';
 import {ScreenAccessCard} from '../../components/ScreenAccessCard';
-import {useAppIcons} from '../../hooks/useAppIcons';
+import {useAppIcons} from '../../../../ui/hooks/useAppIcons';
 import {useScreenReport} from '../../hooks/useScreenReport';
 
 /** How many apps show before "Show all". */
 const TOP = 8;
-/** How many timed things are listed beside the phone. */
-const DURING = 5;
 /** A month names every fifth day under its bars. */
 const NAMED_EVERY = 5;
 /** A goal set in a month's last week is for the month to come. */
 const GOAL_AHEAD_DAYS = 7;
 
+interface ScreenReportBodyProps {
+  renderHeader: (share: ReactNode) => ReactNode;
+  /** The review feature's sentences, handed over because no feature imports another. */
+  inShort?: React.ComponentType<InShortPart>;
+}
+
 /** The Stats tab's Phone body: how long the phone was in use, on which days, in which apps, and meanwhile. */
-export const ScreenReportBody: React.FC<{renderHeader: (share: ReactNode) => ReactNode}> = ({renderHeader}) => {
+export const ScreenReportBody: React.FC<ScreenReportBodyProps> = ({renderHeader, inShort: InShort}) => {
   const {t} = useTranslation();
   const colors = useThemeColors();
   const barSpace = useBottomBarSpace();
   const formatDuration = useFormatDuration();
-  const categoryOf = useTimeCategories();
   const monthStartDay = useMonthStartDay();
   const {length, chooseLength, back, shift, period, today, allowed, ask, read} = useScreenReport();
   const [pickedDay, setPickedDay] = useState<string | null>(null);
   const [allShown, setAllShown] = useState(false);
-  const [allDuring, setAllDuring] = useState(false);
   const week = length === 'week';
   const report = read?.report ?? null;
   const picked = read?.days.find(({day}) => day === pickedDay);
@@ -70,7 +73,7 @@ export const ScreenReportBody: React.FC<{renderHeader: (share: ReactNode) => Rea
         spoken: known.has(day)
           ? t('timeReport.daySpoken', {day: formatDisplayDate(day, 'weekdayLong'), length: formatDuration(ms)})
           : t('screenTime.unknownDay', {day: formatDisplayDate(day, 'weekdayLong')}),
-        ms,
+        value: ms,
       })),
     [report, known, week, t, formatDuration],
   );
@@ -97,6 +100,19 @@ export const ScreenReportBody: React.FC<{renderHeader: (share: ReactNode) => Rea
   const clock = (hour: number): string => formatDisplayDate(new Date(2026, 0, 5, hour), 'time');
   const busiestWords =
     busiest === null ? '' : t('timeReport.busiest', {from: clock(busiest.from), to: clock((busiest.last + 1) % 24)});
+
+  const minuteWords = (minutes: number): string => formatDisplayDate(new Date(2026, 0, 5, 0, minutes), 'time');
+  const habits = [
+    ...(read && read.habits.picked !== null
+      ? [{label: t('screenTime.pickedUp'), figure: minuteWords(read.habits.picked)}]
+      : []),
+    ...(read && read.habits.put !== null
+      ? [{label: t('screenTime.putDown'), figure: minuteWords(read.habits.put)}]
+      : []),
+    ...(read && read.habits.away !== null
+      ? [{label: t('screenTime.away'), figure: formatDuration(read.habits.away)}]
+      : []),
+  ];
 
   const setGoal = () =>
     navigate('MonthGoalScreen', {
@@ -158,6 +174,14 @@ export const ScreenReportBody: React.FC<{renderHeader: (share: ReactNode) => Rea
                   </PrimaryText>
                 ) : null}
               </HeroCard>
+              <NumberTiles testID="phone-tiles" tiles={habits} />
+              {InShort ? (
+                <InShort
+                  area="phone"
+                  period={period.period}
+                  yearMonth={week ? undefined : periodKeyOf(period.period.start, monthStartDay)}
+                />
+              ) : null}
 
               <SectionHeader
                 title={picked ? formatDisplayDate(picked.day, 'weekdayDayMonth') : t('timeReport.byDay')}
@@ -179,6 +203,7 @@ export const ScreenReportBody: React.FC<{renderHeader: (share: ReactNode) => Rea
               <ListSection title={picked ? t('screenTime.byAppThatDay') : t('screenTime.byApp')}>
                 {shown.map((app, index) => {
                   const perDayMs = picked ? null : screenPerDay(read.days, app.name, today);
+                  const beforeMs = picked ? undefined : report.beforeApps.get(app.app);
                   return (
                     <ShareRow
                       key={app.app}
@@ -191,8 +216,14 @@ export const ScreenReportBody: React.FC<{renderHeader: (share: ReactNode) => Rea
                       noteEnd={
                         perDayMs === null || onlyToday
                           ? undefined
-                          : t('timeReport.perDay', {length: formatDuration(perDayMs)})
+                          : [
+                              t('timeReport.perDay', {length: formatDuration(perDayMs)}),
+                              ...(beforeMs === undefined || beforeMs < MINUTE_MS
+                                ? []
+                                : [t('timeReport.wasBefore', {length: formatDuration(beforeMs)})]),
+                            ].join(' · ')
                       }
+                      onPress={() => navigate('AppUseScreen', {app: app.app, name: app.name})}
                       share={app.ms / longest}
                     />
                   );
@@ -209,30 +240,12 @@ export const ScreenReportBody: React.FC<{renderHeader: (share: ReactNode) => Rea
                 <Pill tone="quiet" icon="target" label={t('screenTime.setGoal')} onPress={setGoal} />
               </View>
 
-              {report.during.length > 0 ? (
+              {read.during.length > 0 ? (
                 <>
-                  <ListSection title={t('screenTime.during')}>
-                    {(allDuring ? report.during : report.during.slice(0, DURING)).map((during, index) => {
-                      const category = categoryOf(during.categoryId);
-                      return (
-                        <ShareRow
-                          key={during.title}
-                          index={index}
-                          icon={category?.icon || undefined}
-                          color={category?.color || colors.secondaryText}
-                          title={during.title}
-                          figure={formatDuration(during.ms)}
-                          note={t('screenTime.duringOf', {length: formatDuration(during.ofMs)})}
-                          share={during.ofMs > 0 ? during.ms / during.ofMs : 0}
-                        />
-                      );
-                    })}
-                  </ListSection>
-                  <ShowAll
-                    total={report.during.length}
-                    few={DURING}
-                    all={allDuring}
-                    onToggle={() => setAllDuring(all => !all)}
+                  <SectionHeader title={t('screenTime.duringTimed')} />
+                  <AppsDuringList
+                    during={read.during}
+                    onOpen={({key, title}) => navigate('TimeDetailScreen', {of: 'activity', key, title, length, back})}
                   />
                 </>
               ) : null}

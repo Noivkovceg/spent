@@ -1,5 +1,5 @@
 /** The day's one side or two: what was planned and never timed is only drawn once. */
-import {useDayLayout, useTimeScale} from '../../../../../src/features/calendar/hooks/useDayLayout';
+import {useDayLayout, useSideLane, useTimeScale} from '../../../../../src/features/calendar/hooks/useDayLayout';
 import {calendarDay, type CalendarRows} from '../../../../../src/domain/calendarDay';
 import {PLAIN_TASK_PLAN, type TaskData} from '../../../../../src/domain/time';
 import {resetLocalizeMock, setMockUses24HourClock} from '../../../../harness/mocks/localize';
@@ -55,18 +55,22 @@ const rows: CalendarRows = {
 const layout = async (compare: boolean) => {
   const picture = calendarDay(rows, TODAY, at('15:00'));
   const {result} = await renderHookInApp(() => {
-    const {scale, least} = useTimeScale(TODAY);
-    return useDayLayout(picture, compare, scale, least);
+    const {scale, least} = useTimeScale(TODAY, 72);
+    return {layout: useDayLayout(picture, compare, scale, least), side: useSideLane(picture.payments, null, scale)};
   });
   const keys = (cards: ReadonlyArray<{about: {key: string}}> = []) => cards.map(card => card.about.key);
-  const {plan, real} = result.current;
-  return {plan: plan && keys(plan.cards), real: keys(real.cards), money: [plan?.marks.length ?? 0, real.marks.length]};
+  const {plan, real} = result.current.layout;
+  return {
+    plan: plan && keys(plan.cards),
+    real: keys(real.cards),
+    beside: result.current.side?.lines.map(({kind}) => kind),
+  };
 };
 
 it('one side has what was done and what is still planned', async () => {
-  expect(await layout(false)).toEqual({plan: null, real: ['entry e1', 'task gym'], money: [0, 1]});
+  expect(await layout(false)).toEqual({plan: null, real: ['entry e1', 'task gym'], beside: ['money']});
 });
 
-it('side by side, the plan stands as it was made, and the money is with what happened', async () => {
-  expect(await layout(true)).toEqual({plan: ['task dentist', 'task gym'], real: ['entry e1'], money: [0, 1]});
+it('side by side, the plan stands as it was made, and the money is beside both', async () => {
+  expect(await layout(true)).toEqual({plan: ['task dentist', 'task gym'], real: ['entry e1'], beside: ['money']});
 });

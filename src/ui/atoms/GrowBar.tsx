@@ -14,7 +14,9 @@ interface GrowBarProps {
   share: number;
   /** `up` stands on its foot, `along` starts at the line's start. */
   direction: 'up' | 'along';
-  color: string;
+  /** Left out for a bar whose children colour it. */
+  color?: string;
+  children?: React.ReactNode;
   /** Its place in the chart: each bar starts a moment after the one before. */
   index?: number;
   style?: StyleProp<ViewStyle>;
@@ -27,7 +29,7 @@ const STAGGER_MS = 22;
 const STAGGER_MOST = 14;
 
 /** A chart's bar that grows to its length, and moves to a new one. With motion turned off it is just there. */
-export const GrowBar: React.FC<GrowBarProps> = ({share, direction, color, index = 0, style, testID}) => {
+export const GrowBar: React.FC<GrowBarProps> = ({share, direction, color, index = 0, style, testID, children}) => {
   const length = useSharedValue(0);
   useEffect(() => {
     length.value = withDelay(
@@ -46,8 +48,9 @@ export const GrowBar: React.FC<GrowBarProps> = ({share, direction, color, index 
   return (
     <Animated.View
       testID={testID}
-      style={[direction === 'up' ? styles.up : styles.along, {backgroundColor: color}, style, grown]}
-    />
+      style={[direction === 'up' ? styles.up : styles.along, {backgroundColor: color}, style, grown]}>
+      {children}
+    </Animated.View>
   );
 };
 

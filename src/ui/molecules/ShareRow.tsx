@@ -18,6 +18,8 @@ interface ShareRowProps {
   /** Under the bar, from the start and at the end. */
   note?: string;
   noteEnd?: string;
+  /** More under the notes, and what a screen reader hears of it. */
+  under?: {spoken: string; node: React.ReactNode};
   /** Its bar's length beside the longest one, 0 to 1. */
   share: number;
   index: number;
@@ -34,6 +36,7 @@ export const ShareRow: React.FC<ShareRowProps> = ({
   figure,
   note,
   noteEnd,
+  under,
   share,
   index,
   onPress,
@@ -42,7 +45,7 @@ export const ShareRow: React.FC<ShareRowProps> = ({
   return (
     <Pressable
       accessible
-      accessibilityLabel={[title, figure, note, noteEnd].filter(Boolean).join(', ')}
+      accessibilityLabel={[title, figure, note, noteEnd, under?.spoken].filter(Boolean).join(', ')}
       accessibilityRole={onPress ? 'button' : undefined}
       disabled={!onPress}
       onPress={onPress}
@@ -72,6 +75,7 @@ export const ShareRow: React.FC<ShareRowProps> = ({
             ) : null}
           </View>
         ) : null}
+        {under?.node}
       </View>
       {onPress ? (
         <View style={styles.open}>

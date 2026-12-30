@@ -1,7 +1,7 @@
 import {useCallback, useEffect, useState} from 'react';
 import {AppState} from 'react-native';
-import {openScreenTimeAccess, screenTimeAllowed} from '../../../data/screenTime';
-import {appendErrorLog, logRejection} from '../../../platform/errorLog';
+import {openScreenTimeAccess, screenTimeAllowed} from '../../data/screenTime';
+import {appendErrorLog, logRejection} from '../../platform/errorLog';
 
 /**
  * Whether Spent may read the phone's screen time; null until known. It is allowed on a page of the phone's

@@ -133,6 +133,9 @@ it('the month holds the whole month, beside as many days of the one before', asy
   expect(total().getByText('4 h 15 min')).toBeTruthy();
   // Thirty bars: only the first day and every fifth are named, and each is still said in full.
   expect(screen.getAllByText(/^\d{1,2}$/).map(node => node.props['children'])).toEqual([
+    // Times started, and days with some.
+    '5',
+    '4',
     '1',
     '5',
     '10',

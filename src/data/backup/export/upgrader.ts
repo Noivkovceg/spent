@@ -105,6 +105,12 @@ export const upgradeExportData = (raw: RawExport): ExportData => {
     version = 11;
   }
 
+  // v11 → v12 (Spent) added when each app was in front, which an older day lacks because only how long
+  // was kept. No row changes.
+  if (version < 12) {
+    version = 12;
+  }
+
   const upgraded: ExportData = {
     ...data,
     budgets: data.budgets ?? [],

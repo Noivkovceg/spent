@@ -28,6 +28,8 @@ interface CategoryDonutProps {
   yearMonth?: string;
   /** Opens a category's rows for other days (a picked range). Takes over from `yearMonth`. */
   onOpenCategory?: (categoryId: string) => void;
+  /** What each category had in the same days of the month before. */
+  before?: ReadonlyMap<string, number>;
 }
 
 /**
@@ -41,6 +43,7 @@ export const CategoryDonut: React.FC<CategoryDonutProps> = ({
   categoryBudgets,
   yearMonth,
   onOpenCategory,
+  before,
 }) => {
   const {t} = useTranslation();
   const colors = useThemeColors();
@@ -138,6 +141,7 @@ export const CategoryDonut: React.FC<CategoryDonutProps> = ({
         onToggleExclude={toggleExcluded}
         categoryBudgets={categoryBudgets}
         onCategoryPress={opens ? handleCategoryPress : undefined}
+        before={before}
       />
     </View>
   );

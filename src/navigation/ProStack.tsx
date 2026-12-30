@@ -1,4 +1,4 @@
-import type React from 'react';
+import React, {type ComponentProps} from 'react';
 import {AccountScreen} from '../features/accounts/screens/AccountScreen';
 import {AccountFormScreen} from '../features/accounts/screens/AccountFormScreen';
 import {TransferScreen} from '../features/accounts/screens/TransferScreen';
@@ -12,7 +12,11 @@ import {BackupPassphraseScreen} from '../features/backup/screens/BackupPassphras
 import {RangeReportScreen} from '../features/reports/pro/RangeReportScreen';
 import {TrendsScreen} from '../features/reports/pro/TrendsScreen';
 import {TrendsBody} from '../features/reports/pro/TrendsBody';
+import {LifeTrends} from '../features/review/components/LifeTrends';
 import {MoneyScreen} from '../features/money/screens/MoneyScreen';
+
+/** Trends with the rest of life under its money. */
+const Trends = () => <TrendsScreen life={LifeTrends} />;
 
 /** A Pro screen: its route name (also listed in `proLinks.ts`) and its component. */
 export interface ProScreen {
@@ -45,11 +49,13 @@ export const PRO_SCREENS: readonly ProScreen[] = [
   {name: 'AutoBackupScreen', component: AutoBackupScreen},
   {name: 'BackupPassphraseScreen', component: BackupPassphraseScreen},
   {name: 'RangeReportScreen', component: RangeReportScreen},
-  {name: 'TrendsScreen', component: TrendsScreen},
+  {name: 'TrendsScreen', component: Trends},
 ];
 
 /**
  * Trends' body, Reports' second tab (RP7, design audit 2026-12). A Pro module, so it is
  * imported here (L8) and HomeStack hands it to the Reports tab only while Pro is applied.
  */
-export const PRO_TRENDS_BODY = TrendsBody;
+export const PRO_TRENDS_BODY = (props: Omit<ComponentProps<typeof TrendsBody>, 'life'>) => (
+  <TrendsBody {...props} life={LifeTrends} />
+);

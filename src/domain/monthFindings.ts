@@ -179,8 +179,10 @@ export type Finding =
   /** The app whose average day changed most. */
   | {kind: 'app'; change: 'more' | 'less'; name: string; perDayMs: number; beforePerDayMs: number};
 
+type Area = 'money' | 'time' | 'habits' | 'phone';
+
 /** Which part of life a finding is about. @internal test */
-export const areaOf = (finding: Finding): 'money' | 'time' | 'habits' | 'phone' => {
+export const areaOf = (finding: Finding): Area => {
   switch (finding.kind) {
     case 'title':
     case 'category':
@@ -975,15 +977,18 @@ const MOST_FINDINGS = 12;
 /**
  * What stands out in `months.month`, the most useful first. The first of each part of life (money,
  * time, habits, the phone) comes before the second of any, so the top of the page shows the whole month.
+ * With `only`, just that part of life.
  */
-export const monthFindings = (rows: ReviewRows, months: ReviewMonths): Finding[] => {
+export const monthFindings = (rows: ReviewRows, months: ReviewMonths, only?: Area): Finding[] => {
   const blocks = placeBlocks(rows.rules, rows.blocks, daysOf(months.month));
   const ranked = [
     ...moneyFindings(rows, months, blocks),
     ...timeFindings(rows, months, blocks),
     ...habitFindings(rows, months),
     ...screenFindings(rows, months),
-  ].sort((a, b) => b.weight - a.weight);
+  ]
+    .filter(({finding}) => only === undefined || areaOf(finding) === only)
+    .sort((a, b) => b.weight - a.weight);
   const seen = new Set<string>();
   const [first, rest]: [Finding[], Finding[]] = [[], []];
   for (const {finding} of ranked) {

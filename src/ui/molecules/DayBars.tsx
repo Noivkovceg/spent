@@ -9,21 +9,25 @@ interface DayBar {
   /** Under the bar; empty for a bar with no name. */
   label: string;
   spoken: string;
-  ms: number;
+  value: number;
+  /** What it is made of, from its foot up; one colour when left out. */
+  parts?: ReadonlyArray<{key: string; color: string; value: number}>;
 }
 
 interface DayBarsProps {
   bars: readonly DayBar[];
   selectedKey: string | null;
   onSelect: (key: string) => void;
+  /** Half as tall, where several stand under one another. */
+  low?: boolean;
 }
 
 const HEIGHT = 132;
 
-/** Time per day as bars. A tap picks a day; the chart's own heading says its figure. */
-export const DayBars: React.FC<DayBarsProps> = ({bars, selectedKey, onSelect}) => {
+/** A figure for each day, weekday or month as bars. A tap picks one; the chart's own heading says its figure. */
+export const DayBars: React.FC<DayBarsProps> = ({bars, selectedKey, onSelect, low = false}) => {
   const colors = useThemeColors();
-  const most = Math.max(1, ...bars.map(bar => bar.ms));
+  const most = Math.max(1, ...bars.map(bar => bar.value));
   const crowded = bars.length > 10;
   return (
     <View style={crowded ? styles.closeRow : styles.row}>
@@ -37,14 +41,21 @@ export const DayBars: React.FC<DayBarsProps> = ({bars, selectedKey, onSelect}) =
             accessibilityLabel={bar.spoken}
             accessibilityState={{selected}}
             style={styles.column}>
-            <View style={[styles.track, {backgroundColor: crowded ? undefined : colors.controlFill}]}>
+            <View
+              style={[styles.track, low && styles.low, {backgroundColor: crowded ? undefined : colors.controlFill}]}>
               <GrowBar
                 direction="up"
                 index={index}
-                share={bar.ms / most}
-                color={selected || selectedKey === null ? colors.accent : colors.heat2}
-                style={crowded ? styles.thin : styles.wide}
-              />
+                share={bar.value / most}
+                color={bar.parts ? undefined : selected || selectedKey === null ? colors.accent : colors.heat2}
+                style={[
+                  crowded ? styles.thin : styles.wide,
+                  bar.parts && !selected && selectedKey !== null && styles.quiet,
+                ]}>
+                {bar.parts?.map(({key, color, value}) => (
+                  <View key={key} style={[styles.part, {flexGrow: value, backgroundColor: color}]} />
+                ))}
+              </GrowBar>
             </View>
             <PrimaryText
               token="micro"
@@ -68,8 +79,11 @@ const styles = StyleSheet.create({
   closeRow: {flexDirection: 'row', gap: 2},
   column: {flex: 1, alignItems: 'center'},
   track: {height: HEIGHT, width: '100%', borderRadius: 10, justifyContent: 'flex-end', overflow: 'hidden'},
-  thin: {borderRadius: 3},
-  wide: {borderRadius: 10},
+  low: {height: HEIGHT / 2},
+  thin: {borderRadius: 3, overflow: 'hidden', flexDirection: 'column-reverse'},
+  wide: {borderRadius: 10, overflow: 'hidden', flexDirection: 'column-reverse'},
+  part: {flexBasis: 0},
+  quiet: {opacity: 0.4},
   // A month's labels stand under every fifth day and may run past their narrow column.
   label: {marginTop: 6, minWidth: 24, textAlign: 'center'},
 });

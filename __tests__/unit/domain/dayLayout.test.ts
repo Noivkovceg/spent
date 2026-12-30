@@ -14,6 +14,7 @@ import {
   momentAt,
   momentOfDate,
   openingMoment,
+  spaceOut,
   topOf,
   type LaidCard,
   type TimeScale,
@@ -53,93 +54,65 @@ describe('the scale', () => {
 });
 
 describe('cards', () => {
+  /** Where each stands across the line, in hundredths: [name, from, width]. */
+  const across = (cards: ReturnType<typeof lay>) =>
+    cards.map(({about, left, width}) => [about.id, Math.round(left * 100), Math.round(width * 100)]);
+
   it('one on its own is as wide as the line, at its time and its length', () => {
     expect(lay(thing('a', '09:00', '10:30'))).toEqual([
-      expect.objectContaining({
-        top: 720,
-        height: 120,
-        left: 0,
-        level: 0,
-        fromBefore: false,
-        goesOn: false,
-        words: {top: 0, height: 120, right: 1},
-      }),
+      expect.objectContaining({top: 720, height: 120, left: 0, width: 1, fromBefore: false, goesOn: false}),
     ]);
   });
 
-  it('two that only meet do not touch each other', () => {
-    expect(lay(thing('a', '09:00', '10:00'), thing('b', '10:00', '11:00')).map(card => card.level)).toEqual([0, 0]);
+  it('two that only meet both keep the whole line', () => {
+    expect(across(lay(thing('a', '09:00', '10:00'), thing('b', '10:00', '11:00')))).toEqual([
+      ['a', 0, 100],
+      ['b', 0, 100],
+    ]);
   });
 
-  it('a short one lies on the longer one, further right, and the longer one keeps its first lines', () => {
-    const cards = lay(thing('call', '10:00', '10:30'), thing('report', '09:00', '12:00'));
-    expect(cards.map(card => card.about.id)).toEqual(['report', 'call']); // the order to draw them in
-    expect(find(cards, 'call')).toMatchObject({level: 1, left: 0.3});
-    expect(find(cards, 'report').words).toEqual({top: 0, height: 80, right: 1});
-  });
-
-  it('one covered from its start has its words further down', () => {
-    const cards = lay(thing('report', '09:00', '12:00'), thing('call', '09:00', '09:30'));
-    expect(find(cards, 'report').words).toEqual({top: 40, height: 200, right: 1});
-  });
-
-  it('one covered from end to end shares the line in halves', () => {
-    const cards = lay(thing('music', '09:00', '10:00'), thing('cleaning', '09:00', '10:00'));
-    expect(find(cards, 'cleaning')).toMatchObject({level: 1, left: 0.48});
-    expect(find(cards, 'music').words).toEqual({top: 0, height: 80, right: 0.48});
-  });
-
-  it('timers begun together share the line evenly, however many they are', () => {
+  it('those at the same time share the line evenly, however many they are', () => {
     const together = (count: number) =>
-      lay(...Array.from({length: count}, (_, i) => thing(`t${i}`, '09:00', '10:00'))).map(({left, words}) => [
-        Number(left.toFixed(2)),
-        Number(words.right.toFixed(2)),
-      ]);
-    expect(together(3)).toEqual([
-      [0, 0.32],
-      [0.32, 0.64],
-      [0.64, 1],
+      across(lay(...Array.from({length: count}, (_, i) => thing(`t${i}`, '09:00', '10:00'))));
+    expect(together(2)).toEqual([
+      ['t0', 0, 50],
+      ['t1', 50, 50],
     ]);
-    expect(together(4).map(([left]) => left)).toEqual([0, 0.24, 0.48, 0.72]);
+    expect(together(4).map(([, from]) => from)).toEqual([0, 25, 50, 75]);
   });
 
-  it('those begun together on something longer share what it leaves them', () => {
-    const cards = lay(
-      thing('trip', '08:00', '14:00'),
-      thing('music', '09:00', '10:00'),
-      thing('book', '09:00', '10:00'),
-    );
-    expect(cards.map(({left}) => Number(left.toFixed(3)))).toEqual([0, 0.3, 0.636]);
-  });
-
-  it('three deep, each lies on the one below and all can still be read', () => {
-    const cards = lay(
-      thing('trip', '08:00', '14:00'),
-      thing('book', '09:00', '12:00'),
-      thing('call', '10:00', '11:00'),
-    );
-    expect(cards.map(card => [card.about.id, card.level])).toEqual([
-      ['trip', 0],
-      ['book', 1],
-      ['call', 2],
-    ]);
-    const lefts = cards.map(card => card.left);
-    expect(lefts[1]).toBeCloseTo(0.3);
-    expect(lefts[2]).toBeCloseTo(0.51);
-    expect(cards.every(card => card.words.height >= LEAST)).toBe(true);
-  });
-
-  it('two short ones on a long one share a level when they are apart', () => {
+  it('short ones beside something long take the narrower column, and one after another share it', () => {
     const cards = lay(thing('work', '09:00', '13:00'), thing('a', '09:30', '10:00'), thing('b', '11:00', '11:30'));
-    expect(cards.map(card => card.level)).toEqual([0, 1, 1]);
+    expect(across(cards)).toEqual([
+      ['work', 0, 63],
+      ['a', 63, 38],
+      ['b', 63, 38],
+    ]);
+  });
+
+  it('one is as wide as the columns beside it are free', () => {
+    const cards = lay(
+      thing('a', '09:00', '12:00'),
+      thing('b', '09:00', '10:00'),
+      thing('c', '09:00', '10:00'),
+      thing('d', '10:30', '12:00'),
+    );
+    expect(across(cards)).toEqual([
+      ['a', 0, 33],
+      ['b', 33, 33],
+      ['c', 67, 33],
+      ['d', 33, 67],
+    ]);
   });
 
   it('very short ones are a line tall, and stand beside each other where that makes them meet', () => {
     const cards = lay(thing('a', '09:00', '09:02'), thing('b', '09:05', '09:07'), thing('c', '09:30', '09:31'));
     expect(cards.every(card => card.height === LEAST)).toBe(true);
-    expect(find(cards, 'a')).toMatchObject({level: 0, words: {right: 0.48}});
-    expect(find(cards, 'b')).toMatchObject({level: 1, left: 0.48});
-    expect(find(cards, 'c').level).toBe(0);
+    expect(across(cards)).toEqual([
+      ['a', 0, 50],
+      ['b', 50, 50],
+      ['c', 0, 100],
+    ]);
   });
 
   it('a timer started this moment is there already, and one in the day’s last minutes stays inside it', () => {
@@ -163,7 +136,7 @@ describe('cards', () => {
     maxLength: 60,
   });
 
-  it('whatever the day holds: all are there, inside the line, tall enough, and no two on one level meet', () => {
+  it('whatever the day holds: all are there, inside the line, tall enough, and no two cover each other', () => {
     fc.assert(
       fc.property(items, given => {
         const cards = layOutCards(
@@ -180,13 +153,14 @@ describe('cards', () => {
           expect(card.height).toBeGreaterThanOrEqual(LEAST);
           expect(card.top).toBeGreaterThanOrEqual(0);
           expect(card.top + card.height).toBeLessThanOrEqual(heightOf(scale) + 0.001);
-          expect(card.left).toBeLessThanOrEqual(0.8);
-          expect(card.words.height).toBeGreaterThanOrEqual(LEAST - 0.001);
-          expect(card.words.right).toBeGreaterThan(card.left);
+          expect(card.left).toBeGreaterThanOrEqual(0);
+          expect(card.width).toBeGreaterThan(0);
+          expect(card.left + card.width).toBeLessThanOrEqual(1.001);
           for (const other of cards) {
-            if (other !== card && other.level === card.level) {
-              const meet = Math.min(card.top + card.height, other.top + other.height) - Math.max(card.top, other.top);
-              expect(meet).toBeLessThanOrEqual(1);
+            const down = Math.min(card.top + card.height, other.top + other.height) - Math.max(card.top, other.top);
+            if (other !== card && down > 1) {
+              const over = Math.min(card.left + card.width, other.left + other.width) - Math.max(card.left, other.left);
+              expect(over).toBeLessThanOrEqual(0.001);
             }
           }
         }
@@ -211,12 +185,23 @@ describe('a tap beside a thin card', () => {
     expect(cardNear(cards, {y: yOf('10:30'), x: 0.5})).toBeNull();
   });
 
-  it('means the nearer of two, and not one that starts further right', () => {
+  it('means the nearer of two, and only the one in its own column', () => {
     const two = lay(thing('a', '09:00', '09:05'), thing('b', '09:25', '09:30'));
     expect(cardNear(two, {y: yOf('09:16'), x: 0.5})?.about.id).toBe('a');
     expect(cardNear(two, {y: yOf('09:24'), x: 0.5})?.about.id).toBe('b');
     const inset = lay(thing('a', '09:00', '09:05'), thing('b', '09:01', '09:04'));
     expect(cardNear(inset, {y: yOf('09:16'), x: 0.1})?.about.id).toBe('a');
+    expect(cardNear(inset, {y: yOf('09:16'), x: 0.9})?.about.id).toBe('b');
+  });
+});
+
+describe('labels in one column', () => {
+  it('stand at their own places, and move down only as far as they must', () => {
+    expect(spaceOut([0, 5, 100], 20, 500)).toEqual([0, 20, 100]);
+  });
+
+  it('move up at the end of the day', () => {
+    expect(spaceOut([460, 480, 490], 20, 500)).toEqual([440, 460, 480]);
   });
 });
 

@@ -2,15 +2,18 @@ import React, {useCallback, useMemo, useRef, useState} from 'react';
 import {StyleSheet, View, type ScrollViewProps} from 'react-native';
 import {SheetManager} from 'react-native-actions-sheet';
 import {useTranslation} from 'react-i18next';
-import {Pill} from '../../../ui/atoms/Pill';
+import {TogglePill} from '../../../ui/atoms/TogglePill';
 import {PrimaryText} from '../../../ui/atoms/PrimaryText';
 import {useFormatAmount} from '../../../ui/hooks/useFormatAmount';
+import {useFormatDuration} from '../../../ui/hooks/useFormatDuration';
 import {useNow} from '../../../ui/hooks/useNow';
 import {useThemeColors} from '../../../ui/hooks/useThemeColors';
 import {SPACE} from '../../../ui/globalStyles';
 import {calendarDay, type CalendarRows} from '../../../domain/calendarDay';
 import type {DiaryEntry} from '../../../domain/diary';
 import {MINUTE_MS, daySpan, type TaskData} from '../../../domain/time';
+import type {AppMark} from '../../../domain/appUse';
+import type {ScreenDay} from '../../../domain/screenTime';
 import type {IsoDay} from '../../../domain/types';
 import {formatDisplayDate} from '../../../platform/dateFormat';
 import {logRejection} from '../../../platform/errorLog';
@@ -27,6 +30,10 @@ interface DayViewProps {
   day: IsoDay;
   today: IsoDay;
   rows: CalendarRows | null;
+  /** The phone's use that day; null while it is hidden or not known. */
+  phone: ScreenDay | null;
+  /** The button that shows or hides it. */
+  appsToggle: React.ReactNode;
   /** Kept by the page: the choice outlives a step to another day. */
   compare: boolean;
   onCompare: (compare: boolean) => void;
@@ -41,6 +48,8 @@ export const DayView: React.FC<DayViewProps> = ({
   day,
   today,
   rows,
+  phone,
+  appsToggle,
   compare,
   onCompare,
   toNow,
@@ -50,6 +59,7 @@ export const DayView: React.FC<DayViewProps> = ({
   const {t} = useTranslation();
   const colors = useThemeColors();
   const formatAmount = useFormatAmount();
+  const formatDuration = useFormatDuration();
   const {tick, planIdea, startIdea} = useCalendarActions();
   const running = rows?.entries.some(entry => entry.endAt === null) ?? false;
   const now = useNow(running || day === today ? MINUTE_MS : null);
@@ -107,6 +117,34 @@ export const DayView: React.FC<DayViewProps> = ({
     },
     [t, formatAmount],
   );
+  const openApps = useCallback(
+    ({start, end, apps}: AppMark) => {
+      const clock = (moment: number): string => formatDisplayDate(new Date(moment), 'time');
+      logRejection(
+        SheetManager.show('row-actions-sheet', {
+          payload: {
+            title: t('screenTime.then', {from: clock(start), to: clock(end)}),
+            extraActions:
+              apps.length > 0
+                ? apps.map(({app, name, ms}) => ({
+                    name: app,
+                    label: [name, formatDuration(ms)].join(' · '),
+                    onPress: () => navigate('AppUseScreen', {app, name}),
+                  }))
+                : [
+                    {
+                      name: 'stats',
+                      label: t('screenTime.lengthsOnly'),
+                      icon: 'smartphone' as const,
+                      onPress: () => navigate('TabStack', {screen: 'ReportsScreen', params: {view: 'phone'}}),
+                    },
+                  ],
+          },
+        }),
+      );
+    },
+    [t, formatDuration],
+  );
   const openTask = useCallback((task: TaskData) => navigate('TaskScreen', {taskId: task.id}), []);
   const openDiary = useCallback((entry: DiaryEntry) => navigate('DiaryEntryScreen', {entryId: entry.id}), []);
   const tickTask = useCallback((task: TaskData) => logRejection(tick(task)), [tick]);
@@ -131,16 +169,18 @@ export const DayView: React.FC<DayViewProps> = ({
         title={formatDisplayDate(day, 'weekdayLong')}
         ms={picture?.timedMs ?? 0}
         spent={picture?.spent ?? 0}
-        unplanned={!comparable && rows !== null && rows.rules.length === 0}>
+        phoneMs={phone?.ms ?? null}>
         {comparable ? (
-          <Pill
-            tone={comparing ? 'primary' : 'quiet'}
-            icon={comparing ? 'x' : undefined}
-            label={comparing ? t('schedule.stopComparing') : t('schedule.compare')}
+          <TogglePill
+            icon="layers"
+            on={comparing}
+            label={t('schedule.plan')}
+            spoken={t('schedule.compare')}
             onPress={() => onCompare(!comparing)}
             testID="compare"
           />
         ) : null}
+        {appsToggle}
       </SpanHead>
       {picture ? (
         <DayStrip
@@ -168,6 +208,7 @@ export const DayView: React.FC<DayViewProps> = ({
           // A page of its own for each day: it opens where that day begins.
           key={day}
           picture={picture}
+          phone={phone}
           compare={comparing}
           picked={picked}
           toNow={toNow}
@@ -175,6 +216,7 @@ export const DayView: React.FC<DayViewProps> = ({
           onOpenThing={openThing}
           onOpenBlock={openBlock}
           onOpenMoney={openMoney}
+          onOpenApps={openApps}
           onScroll={onScroll}
           scrollEventThrottle={scrollEventThrottle}
           idea={

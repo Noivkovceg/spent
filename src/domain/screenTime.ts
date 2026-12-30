@@ -1,5 +1,5 @@
 import {shiftIsoDay} from './dates';
-import {coveredPerHour, daySpan, mergeSpans, MINUTE_MS, overlapMs, spanOf, type Span, type TimeEntryData} from './time';
+import {coveredPerHour, daySpan, MINUTE_MS, overlapMs, type Span} from './time';
 import {titleKey} from './titleKey';
 import type {IsoDay} from './types';
 
@@ -31,6 +31,8 @@ export interface AppUse {
   ms: number;
   /** How many times it was turned to. */
   opens: number;
+  /** When it was in front, in order. Left out where only how long is known: days kept before Spent 3.3. */
+  spans?: readonly Span[];
 }
 
 export interface ScreenDay {
@@ -52,14 +54,23 @@ const CHANGEOVER_MS = 5_000;
 
 const dayOf = (day: IsoDay, use: PhoneUse): ScreenDay => {
   const window = daySpan(day);
-  const apps = new Map<string, AppUse>();
+  const apps = new Map<string, AppUse & {spans: Span[]}>();
   const spans: Span[] = [];
+  /** Adds a stretch to a list, or to its last one when that ended only just before. */
+  const add = (to: Span[], span: Span): void => {
+    const last = to[to.length - 1];
+    if (last && span.start - last.end <= CHANGEOVER_MS) {
+      last.end = span.end;
+    } else {
+      to.push({...span});
+    }
+  };
   let ms = 0;
   let previous: AppStretch | null = null;
   for (const stretch of use.stretches) {
     const length = overlapMs(stretch, window);
     if (length > 0) {
-      const known = apps.get(stretch.app) ?? {app: stretch.app, name: stretch.name, ms: 0, opens: 0};
+      const known = apps.get(stretch.app) ?? {app: stretch.app, name: stretch.name, ms: 0, opens: 0, spans: []};
       const isNewVisit = previous?.app !== stretch.app || stretch.start - previous.end > SAME_VISIT_MS;
       apps.set(stretch.app, {
         ...known,
@@ -69,12 +80,8 @@ const dayOf = (day: IsoDay, use: PhoneUse): ScreenDay => {
       });
       ms += length;
       const span = {start: Math.max(stretch.start, window.start), end: Math.min(stretch.end, window.end)};
-      const last = spans[spans.length - 1];
-      if (last && span.start - last.end <= CHANGEOVER_MS) {
-        last.end = span.end;
-      } else {
-        spans.push(span);
-      }
+      add(spans, span);
+      add(known.spans, span);
     }
     previous = stretch;
   }
@@ -119,11 +126,19 @@ export const unpackSpans = (day: IsoDay, packed: string): Span[] => {
     );
 };
 
-/** The day's apps, as its row keeps them. */
-export const packApps = (apps: readonly AppUse[]): string =>
-  JSON.stringify(apps.map(({app, name, ms, opens}) => [app, name, ms, opens]));
+/** The day's apps, as its row keeps them: `[app, name, ms, opens]`, and when, where that is known. */
+export const packApps = (day: IsoDay, apps: readonly AppUse[]): string =>
+  JSON.stringify(
+    apps.map(({app, name, ms, opens, spans}) => [
+      app,
+      name,
+      ms,
+      opens,
+      ...(spans === undefined ? [] : [packSpans(day, spans)]),
+    ]),
+  );
 
-const isPackedApp = (row: unknown): row is [string, string, number, number] =>
+const isPackedApp = (row: unknown): row is [string, string, number, number, unknown] =>
   Array.isArray(row) &&
   typeof row[0] === 'string' &&
   typeof row[1] === 'string' &&
@@ -131,22 +146,35 @@ const isPackedApp = (row: unknown): row is [string, string, number, number] =>
   typeof row[3] === 'number';
 
 /** Reads packApps' words back; anything else is no app. */
-export const unpackApps = (packed: string): AppUse[] => {
+export const unpackApps = (day: IsoDay, packed: string): AppUse[] => {
   try {
     const rows: unknown = JSON.parse(packed);
     return Array.isArray(rows)
-      ? rows.filter(isPackedApp).map(([app, name, ms, opens]) => ({app, name, ms, opens}))
+      ? rows.filter(isPackedApp).map(([app, name, ms, opens, spans]) => ({
+          app,
+          name,
+          ms,
+          opens,
+          ...(typeof spans === 'string' ? {spans: unpackSpans(day, spans)} : {}),
+        }))
       : [];
   } catch {
     return [];
   }
 };
 
+/** Whether it is known which app was in front when, and not only for how long. */
+export const knowsWhen = ({apps}: Pick<ScreenDay, 'apps'>): boolean => apps.every(app => app.spans !== undefined);
+
 /** The days an average is taken of: whole ones, or today while there is no other. */
 const wholeDays = (days: readonly ScreenDay[], today: string): readonly ScreenDay[] => {
   const whole = days.filter(({day}) => day < today);
   return whole.length > 0 ? whole : days;
 };
+
+/** How long the phone was in use on the days known; null when there is none. */
+export const phoneTime = (days: ReadonlyMap<IsoDay, ScreenDay>): number | null =>
+  days.size === 0 ? null : sum([...days.values()].map(({ms}) => ms));
 
 const sum = (values: readonly number[]): number => values.reduce((total, value) => total + value, 0);
 
@@ -166,15 +194,6 @@ export const screenPerDay = (days: readonly ScreenDay[], appName: string, today:
 /** Fewer days than this on either side, and a week is not set beside another. */
 const LEAST_DAYS = 3;
 
-/** Phone in hand while something was being timed. */
-interface PhoneDuring {
-  title: string;
-  categoryId: string | null;
-  ms: number;
-  /** How long the thing itself took on the days the phone's use is known. */
-  ofMs: number;
-}
-
 export interface ScreenReport {
   /** The average day, and that of the stretch before; null when too few of its days are known. */
   perDayMs: number;
@@ -185,7 +204,8 @@ export interface ScreenReport {
   /** Over the whole stretch, the longest first. */
   apps: AppUse[];
   hours: number[];
-  during: PhoneDuring[];
+  /** The average day of each app in the stretch before, by app; empty where that is not known well enough. */
+  beforeApps: ReadonlyMap<string, number>;
 }
 
 /** One app over several days, under the name it had last. */
@@ -200,50 +220,17 @@ export const appTotals = (days: readonly ScreenDay[]): AppUse[] => {
   return [...totals.values()].sort((a, b) => b.ms - a.ms || (a.app < b.app ? -1 : 1));
 };
 
-/** Less of the phone than this while something was timed says nothing. */
-const LEAST_DURING_MS = 5 * MINUTE_MS;
-
-const phoneDuring = (days: readonly ScreenDay[], entries: readonly TimeEntryData[], now: number): PhoneDuring[] => {
-  const known = days.map(({day, spans}) => ({window: daySpan(day), spans}));
-  const found = new Map<string, {last: TimeEntryData; spans: Span[]}>();
-  for (const entry of entries) {
-    const key = titleKey(entry.title);
-    const about = found.get(key) ?? {last: entry, spans: []};
-    found.set(key, {
-      last: entry.startAt >= about.last.startAt ? entry : about.last,
-      spans: [...about.spans, spanOf(entry, now)],
-    });
-  }
-  return [...found]
-    .filter(([key]) => key !== '')
-    .map(([, {last, spans}]) => {
-      const timed = mergeSpans(spans);
-      const within = (of: readonly Span[]) => sum(timed.flatMap(span => of.map(other => overlapMs(span, other))));
-      return {
-        title: last.title,
-        categoryId: last.categoryId,
-        ms: sum(known.map(day => within(day.spans))),
-        ofMs: within(known.map(day => day.window)),
-      };
-    })
-    .filter(({ms}) => ms >= LEAST_DURING_MS)
-    .sort((a, b) => b.ms - a.ms);
-};
-
 /** A week's or a month's screen time. `days` and `before` are the days known in each; `all` names every day to draw. */
 export const screenReport = (
   {
     days,
     before,
-    entries,
   }: {
     days: readonly ScreenDay[];
     before: readonly ScreenDay[];
-    entries: readonly TimeEntryData[];
   },
   all: readonly IsoDay[],
   today: IsoDay,
-  now: number,
 ): ScreenReport => {
   const counted = wholeDays(days, today);
   const comparable = before.length >= LEAST_DAYS && counted.filter(({day}) => day < today).length >= LEAST_DAYS;
@@ -256,7 +243,7 @@ export const screenReport = (
     days: all.map(day => ({day, ms: msOf.get(day) ?? 0})),
     apps: appTotals(days),
     hours: hoursOf(days),
-    during: phoneDuring(days, entries, now),
+    beforeApps: new Map(comparable ? appTotals(before).map(({app, ms}) => [app, ms / before.length]) : []),
   };
 };
 

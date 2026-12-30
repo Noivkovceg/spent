@@ -84,11 +84,18 @@ export interface TimeReport {
   /** The total less the one before; null when nothing was recorded before. */
   changeMs: number | null;
   perDayMs: number;
-  days: Array<{day: IsoDay; ms: number}>;
+  /** Each day, and what it was made of by category, in the categories' own order. */
+  days: Array<{day: IsoDay; ms: number; parts: Array<{key: string; ms: number}>}>;
   /** By category id; '' for none. The longest first. */
   categories: CategoryTotal[];
   activities: ActivityTotal[];
   hours: number[];
+  /** The same by weekday, Sunday first. */
+  weekHours: number[][];
+  /** How many times something was begun or went on in the period. */
+  count: number;
+  /** The longest one thing went on without a stop, within the period; 0 with nothing. */
+  longestMs: number;
   /** What was paid during the period's entries. */
   spent: number;
 }
@@ -138,6 +145,25 @@ export const timeReport = (
   }
   const days = daysOf(period);
   const perDay = coveredPerDay(entries, days, now);
+  const categories = totalsBy(entries, categoryKey, window, now);
+  const perDayOf = new Map(
+    categories.map(({key}) => [
+      key,
+      coveredPerDay(
+        inside.filter(entry => categoryKey(entry) === key),
+        days,
+        now,
+      ),
+    ]),
+  );
+  const weekHours = Array.from({length: 7}, () => Array.from({length: 24}, () => 0));
+  for (const day of days) {
+    const own = daySpan(day);
+    const row = weekHours[new Date(own.start).getDay()] ?? [];
+    coveredPerHour(inside, own, now).forEach((ms, hour) => {
+      row[hour] = (row[hour] ?? 0) + ms;
+    });
+  }
   const summedMs = inside.reduce((sum, entry) => sum + overlapMs(spanOf(entry, now), window), 0);
 
   return {
@@ -145,8 +171,15 @@ export const timeReport = (
     doubledMs: Math.max(0, summedMs - totalMs),
     changeMs: beforeMs > 0 ? totalMs - beforeMs : null,
     perDayMs: totalMs / Math.max(1, daysSoFarIn(period, today)),
-    days: days.map((day, index) => ({day, ms: perDay[index] ?? 0})),
-    categories: totalsBy(entries, categoryKey, window, now).map(total => ({
+    days: days.map((day, index) => ({
+      day,
+      ms: perDay[index] ?? 0,
+      parts: categories.flatMap(({key}) => {
+        const ms = perDayOf.get(key)?.[index] ?? 0;
+        return ms > 0 ? [{key, ms}] : [];
+      }),
+    })),
+    categories: categories.map(total => ({
       ...total,
       beforeMs: categoryBefore.get(total.key) ?? 0,
       spent: categorySpent.get(total.key) ?? 0,
@@ -158,6 +191,9 @@ export const timeReport = (
       spent: activitySpent.get(total.key) ?? 0,
     })),
     hours: coveredPerHour(entries, window, now),
+    weekHours,
+    count: inside.length,
+    longestMs: Math.max(0, ...inside.map(entry => overlapMs(spanOf(entry, now), window))),
     spent: netSpent(
       paid.filter(payment => byId.has(payment.entryId)),
       [],

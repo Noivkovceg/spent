@@ -38,5 +38,5 @@ export const useReportPeriod = (asked?: {week: IsoDay}) => {
     setBack(0);
   }, []);
   const shift = useCallback((delta: -1 | 1) => setBack(current => Math.max(0, current - delta)), []);
-  return {today, length, chooseLength, back, shift, period, before};
+  return {today, length, chooseLength, back, shift, period, before, weekOffset, monthStartDay};
 };

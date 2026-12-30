@@ -1,3 +1,4 @@
+import {HOUR_MS} from '../../domain/time';
 import {formatDisplayDate, phoneUses24HourClock} from '../../platform/dateFormat';
 import {hexToRgba} from '../../ui/colorUtils';
 import {TYPE} from '../../ui/typeScale';
@@ -17,27 +18,46 @@ export const leastHeight = (fontScale: number): number => (TYPE.meta.lineHeight 
 
 /** Where the hours are written, and where the line begins. */
 export const GUTTER = 46;
-/** The strip a time block's name runs down; the cards stand to the right of it. */
-export const LANE = 26;
+/** The strip of the usual week, beside the hours: a time block's colour with its name down it. */
+export const LANE = 20;
 /** The same strip where the plan and the day stand side by side. */
 export const LANE_NARROW = 16;
-/** Between the strip and the cards, and between the cards and the block's edge. */
+/** Between the strip and the cards, and between the cards and what stands beside them. */
 export const AIR = 5;
+/** The column for money and the apps in use, at the line's end; narrower while only money is in it. */
+export const SIDE_APPS = 92;
+export const SIDE_MONEY = 70;
 /** The line's end, clear of the screen's edge. */
 export const EDGE = 10;
 
 /**
- * A block's colour as its background, as its strip, and where it stands alone in a small picture. The
- * dark page swallows a tint, so it takes more.
+ * A block's colour as its strip, and where it stands alone in a small picture. The dark page swallows a
+ * tint, so it takes more.
  */
-export const blockTints = (color: string, isDark: boolean): {wash: string; strip: string; solid: string} => ({
-  wash: hexToRgba(color, isDark ? 0.2 : 0.13),
-  strip: hexToRgba(color, isDark ? 0.46 : 0.3),
+export const blockTints = (color: string, isDark: boolean): {strip: string; solid: string} => ({
+  strip: hexToRgba(color, isDark ? 0.42 : 0.26),
   solid: hexToRgba(color, isDark ? 0.7 : 0.6),
 });
+/** What was done, in its category's colour: a tint its words can be read on. */
+export const cardTint = (color: string, isDark: boolean): string => hexToRgba(color, isDark ? 0.24 : 0.16);
+/** The same in a week's small picture, where there are no words on it. */
+export const smallTint = (color: string, isDark: boolean): string => hexToRgba(color, isDark ? 0.62 : 0.55);
+
+/** How far a day's hours can be pinched, in percent: the whole day at one look, and five minutes as a line of words. */
+export const DAY_ZOOM = {least: 45, most: 400};
+/** A week's begin as low as they are read at all. */
+export const WEEK_ZOOM = {least: 100, most: 400};
+/** Hours this tall have room for the half hours between them, and these for the quarters. */
+const HALVES_FROM = 150;
+const QUARTERS_FROM = 240;
+/** How far apart the lines across the day are, in ms. */
+export const markStep = (hour: number): number => HOUR_MS / (hour >= QUARTERS_FROM ? 4 : hour >= HALVES_FROM ? 2 : 1);
 
 /** An hour's name down the side: "09:00", and "9 AM" where the phone says so, for the column is narrow. */
 export const hourLabel = (at: Date): string => {
+  if (at.getMinutes() !== 0) {
+    return `:${at.getMinutes()}`;
+  }
   const time = formatDisplayDate(at, 'time');
   return phoneUses24HourClock() === false ? time.replace(':00', '') : time;
 };

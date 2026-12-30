@@ -37,10 +37,12 @@ interface PieChartLabelsProps {
   /** Per-category monthly budget in force, keyed by category id. */
   categoryBudgets?: Record<string, {amount: number}>;
   onCategoryPress?: (categoryId: string) => void;
+  /** What each category had in the same days of the month before, by its id. */
+  before?: ReadonlyMap<string, number>;
 }
 
 export const PieChartLabels: React.FC<PieChartLabelsProps> = React.memo(
-  ({colors, slices, activeKey, excludedKeys, onToggleExclude, categoryBudgets, onCategoryPress}) => {
+  ({colors, slices, activeKey, excludedKeys, onToggleExclude, categoryBudgets, onCategoryPress, before}) => {
     const {t} = useTranslation();
     const formatAmount = useFormatAmount();
     // Percentages are of what is SHOWN: hiding a category re-bases the rest,
@@ -109,6 +111,9 @@ export const PieChartLabels: React.FC<PieChartLabelsProps> = React.memo(
           const isActive = activeKey === slice.key;
           const budget = slice.categoryId ? categoryBudgets?.[slice.categoryId] : undefined;
           const budgetRatio = budget ? slice.value / budget.amount : 0;
+          const spentBefore = before?.get(slice.key) ?? 0;
+          const beforeText =
+            spentBefore > 0 ? t('moneyReport.categoryBefore', {amount: formatAmount(spentBefore)}) : undefined;
           const overBudget = !!budget && slice.value > budget.amount;
           const content = (
             <View
@@ -119,7 +124,7 @@ export const PieChartLabels: React.FC<PieChartLabelsProps> = React.memo(
                 // Owner walk 2026-12-12: the eye's 48 box is the card's height (it was 70, 10 above and
                 // below the box). A budget line, or the stacked large-text layout, keeps room of its own.
                 largeText ? styles.roomAbove : undefined,
-                budget || largeText ? styles.roomBelow : undefined,
+                budget || beforeText || largeText ? styles.roomBelow : undefined,
                 excluded ? styles.excluded : undefined,
                 // Mirrors the chart's selection so the two read as one control.
                 {borderColor: isActive ? slice.color : TRANSPARENT},
@@ -154,6 +159,11 @@ export const PieChartLabels: React.FC<PieChartLabelsProps> = React.memo(
                 ) : null}
                 {isTappable && <Icon name="chevron-right" size={14} color={colors.secondaryText} />}
               </View>
+              {beforeText ? (
+                <PrimaryText token="micro" color={colors.secondaryText} style={largeText ? undefined : styles.before}>
+                  {beforeText}
+                </PrimaryText>
+              ) : null}
               {budget ? (
                 <View style={gs.mt8}>
                   <View style={[gs.rounded4, gs.h4, {backgroundColor: colors.secondaryContainerColor}]}>
@@ -200,6 +210,7 @@ export const PieChartLabels: React.FC<PieChartLabelsProps> = React.memo(
                   slice.label,
                   amountText,
                   excluded || below ? '' : pctText,
+                  beforeText,
                   budget
                     ? t('reports.categoryBudgetLine', {
                         spent: amountText,
@@ -238,5 +249,7 @@ const styles = StyleSheet.create({
   pct: {minWidth: 40, alignItems: 'center'},
   // Its box is 48 to touch, 13 of them empty on each side: the category's name needs that room more.
   eye: {marginHorizontal: -8},
+  // Under the name, past its dot, close to the line it belongs to.
+  before: {marginStart: 18, marginTop: -12},
   figuresBelow: {justifyContent: 'flex-end', marginTop: 4},
 });

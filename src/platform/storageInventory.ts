@@ -46,6 +46,9 @@ export const KEPT_KEYS: ReadonlySet<string> = new Set([
   'listSort',
   'habitsView',
   'diaryView',
+  'appUseShown',
+  'calendarDayZoom',
+  'calendarWeekZoom',
   'widgetShowAmounts',
   // Spent: a wipe must not quietly take the lock off, nor forget to say that the phone's own is gone
   'appLock',

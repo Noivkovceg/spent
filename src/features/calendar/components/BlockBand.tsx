@@ -4,7 +4,6 @@ import Animated, {useAnimatedStyle, type SharedValue} from 'react-native-reanima
 import {PrimaryText} from '../../../ui/atoms/PrimaryText';
 import {useThemeColors} from '../../../ui/hooks/useThemeColors';
 import {useTheme} from '../../../ui/context/ThemeContext';
-import {RADIUS} from '../../../ui/globalStyles';
 import {TYPE} from '../../../ui/typeScale';
 import {blockTints} from '../timelineLook';
 
@@ -19,8 +18,7 @@ interface BlockBandProps {
   top: number;
   height: number;
   left: number;
-  width: number;
-  /** How wide the strip with its name is. */
+  /** How wide the strip is. */
   lane: number;
   fromBefore: boolean;
   goesOn: boolean;
@@ -39,32 +37,14 @@ const LENGTH_FROM = 150;
 const LONGEST = 220;
 
 /**
- * A time block: its colour behind everything that happened in it, and a strip down its side with its
- * name, which is what gets tapped. It is a background, never a card: its time is not anybody's task.
+ * A time block of the usual week: a strip in its colour beside the hours, with its name down it. What was
+ * really done stands in the cards beside it, never on it.
  */
 export const BlockBand: React.FC<BlockBandProps> = React.memo(
-  ({
-    id,
-    title,
-    length,
-    spoken,
-    color,
-    top,
-    height,
-    left,
-    width,
-    lane,
-    fromBefore,
-    goesOn,
-    scale,
-    scrolled,
-    onPress,
-  }) => {
+  ({id, title, length, spoken, color, top, height, left, lane, fromBefore, goesOn, scale, scrolled, onPress}) => {
     const colors = useThemeColors();
     const {isDark} = useTheme();
-    const {wash, strip} = blockTints(color, isDark);
-    const small = height < 100 * scale || lane < 20;
-    const line = (small ? TYPE.micro : TYPE.meta).lineHeight * scale;
+    const line = TYPE.micro.lineHeight * scale;
     /** How long the line of its name may be. */
     const run = Math.min(height - 2 * PAD, LONGEST * scale);
     const [name, setName] = useState(run);
@@ -74,62 +54,54 @@ export const BlockBand: React.FC<BlockBandProps> = React.memo(
       transform: [{translateY: Math.min(Math.max(scrolled.value - top, 0), furthest)}],
     }));
     return (
-      <View
-        pointerEvents="box-none"
-        style={[
-          styles.band,
-          {top: top + 1, left, width, height: Math.max(0, height - 2), backgroundColor: wash},
+      <Pressable
+        onPress={() => onPress(id)}
+        accessibilityRole="button"
+        accessibilityLabel={spoken}
+        testID={`block-${id}`}
+        // As wide as a finger, over the hours' column, where nothing else can be tapped.
+        hitSlop={{left: 48 - lane}}
+        style={({pressed}) => [
+          styles.strip,
+          {
+            top: top + 1,
+            left,
+            width: lane,
+            height: Math.max(0, height - 2),
+            backgroundColor: blockTints(color, isDark).strip,
+          },
           fromBefore && styles.flatTop,
           goesOn && styles.flatFoot,
+          pressed && styles.pressed,
         ]}>
-        <Pressable
-          onPress={() => onPress(id)}
-          accessibilityRole="button"
-          accessibilityLabel={spoken}
-          testID={`block-${id}`}
-          // As wide as a finger, over the hours' column, where nothing else can be tapped.
-          hitSlop={{left: 48 - lane}}
-          style={({pressed}) => [
-            styles.strip,
-            {width: lane, backgroundColor: strip},
-            fromBefore && styles.flatTop,
-            goesOn && styles.flatFoot,
-            pressed && styles.pressed,
-          ]}>
-          {height >= NAMED_FROM ? (
-            <Animated.View style={[styles.follow, {width: lane, height: run}, follow]}>
-              {/* Turned to read downwards: a line as long as the strip gives it, laid on its side. */}
-              <View style={[styles.turned, {width: run, height: line, left: (lane - run) / 2, top: (run - line) / 2}]}>
-                <View style={styles.words} onLayout={event => setName(event.nativeEvent.layout.width)}>
+        {height >= NAMED_FROM ? (
+          <Animated.View style={[styles.follow, {width: lane, height: run}, follow]}>
+            {/* Turned to read downwards: a line as long as the strip gives it, laid on its side. */}
+            <View style={[styles.turned, {width: run, height: line, left: (lane - run) / 2, top: (run - line) / 2}]}>
+              <View style={styles.words} onLayout={event => setName(event.nativeEvent.layout.width)}>
+                <PrimaryText token="micro" weight="semibold" numberOfLines={1} maxFontSizeMultiplier={scale}>
+                  {title}
+                </PrimaryText>
+                {height >= LENGTH_FROM * scale ? (
                   <PrimaryText
-                    token={small ? 'micro' : 'meta'}
-                    weight="semibold"
+                    token="micro"
+                    color={colors.secondaryText}
                     numberOfLines={1}
                     maxFontSizeMultiplier={scale}>
-                    {title}
+                    {length}
                   </PrimaryText>
-                  {height >= LENGTH_FROM * scale && !small ? (
-                    <PrimaryText
-                      token="meta"
-                      color={colors.secondaryText}
-                      numberOfLines={1}
-                      maxFontSizeMultiplier={scale}>
-                      {length}
-                    </PrimaryText>
-                  ) : null}
-                </View>
+                ) : null}
               </View>
-            </Animated.View>
-          ) : null}
-        </Pressable>
-      </View>
+            </View>
+          </Animated.View>
+        ) : null}
+      </Pressable>
     );
   },
 );
 
 const styles = StyleSheet.create({
-  band: {position: 'absolute', borderRadius: RADIUS.sm},
-  strip: {position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: RADIUS.sm, overflow: 'hidden'},
+  strip: {position: 'absolute', borderRadius: 6, overflow: 'hidden'},
   follow: {position: 'absolute', top: PAD, left: 0},
   turned: {position: 'absolute', flexDirection: 'row', transform: [{rotate: '90deg'}]},
   words: {flexDirection: 'row', gap: 6, flexShrink: 1},

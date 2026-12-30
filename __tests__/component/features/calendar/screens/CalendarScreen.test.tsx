@@ -7,16 +7,22 @@
 import React from 'react';
 import {act, fireEvent, screen, waitFor, within} from '@testing-library/react-native';
 import {SheetManager} from 'react-native-actions-sheet';
+import {State} from 'react-native-gesture-handler';
+import {fireGestureHandler, getByGestureTestId} from 'react-native-gesture-handler/jest-utils';
 import {DateTimePickerAndroid} from '@react-native-community/datetimepicker';
 import {CalendarScreen} from '../../../../../src/features/calendar/screens/CalendarScreen';
 import {createDiaryEntry} from '../../../../../src/data/services/diaryService';
 import {createHabit} from '../../../../../src/data/services/habitService';
+import * as phone from '../../../../../src/data/screenTime';
+import {saveScreenDays} from '../../../../../src/data/services/screenTimeService';
 import {createTask, getTaskById, getTasksPlanned} from '../../../../../src/data/services/taskService';
 import {startTimer} from '../../../../../src/data/services/timeService';
 import {getRunningEntry} from '../../../../harness/runningEntry';
 import {topOf} from '../../../../../src/domain/dayLayout';
 import {daySpan} from '../../../../../src/domain/time';
 import type {IsoDay} from '../../../../../src/domain/types';
+import {appUseShownPreference} from '../../../../../src/platform/appUsePreference';
+import {dayZoomPreference, weekZoomPreference} from '../../../../../src/platform/calendarZoomPreference';
 import {navigate} from '../../../../../src/platform/navigationUtils';
 import {resetLocalizeMock, setMockUses24HourClock} from '../../../../harness/mocks/localize';
 import {setMockTranslations} from '../../../../harness/mocks/reactI18next';
@@ -235,14 +241,15 @@ describe('the plan beside the day', () => {
     const task = await createTask(seed.userId, {title: 'Dentist', plannedDay: TODAY, startMinute: 600, minutes: 60});
     await seed.did('Dentist', '10:20', '11:30');
     await show();
-    await fireEvent.press(await screen.findByRole('button', {name: 'Compare with plan'}));
-    expect(screen.getByText('Plan')).toBeTruthy();
+    await fireEvent.press(await screen.findByRole('switch', {name: 'Compare with plan'}));
+    expect(screen.getAllByText('Plan')).toHaveLength(2);
     expect(screen.getByText('What happened')).toBeTruthy();
     expect(screen.getByTestId(`card-task ${task}`)).toBeTruthy();
     expect(screen.getByLabelText('Dentist, 10:20 – 11:30, 1 h 10 min')).toBeTruthy();
     await tapAt('07:30', 80);
     expect(offered().choices.map(choice => choice.name)).toEqual(['plan', 'block', 'diary']);
-    await fireEvent.press(screen.getByRole('button', {name: 'Stop comparing'}));
+    const compare = screen.getByRole('switch', {name: 'Compare with plan', checked: true});
+    await fireEvent.press(compare);
     expect(screen.queryByText('What happened')).toBeNull();
   });
 });
@@ -366,5 +373,122 @@ describe('a week and a month', () => {
     await show();
     await fireEvent.press(screen.getByRole('button', {name: 'Your usual week'}));
     expect(navigate).toHaveBeenLastCalledWith('WeekPlanScreen');
+  });
+});
+
+describe('two fingers', () => {
+  const forget = () => [dayZoomPreference, weekZoomPreference].forEach(one => one.set(100));
+  afterEach(forget);
+  const spread = (scale: number) =>
+    act(async () => {
+      fireGestureHandler(getByGestureTestId('hour-zoom'), [
+        {state: State.BEGAN, scale: 1, focalY: 200},
+        {state: State.ACTIVE, scale: 1, focalY: 200},
+        {scale, focalY: 200},
+        // One finger is lifted: what is left is no middle.
+        {scale, focalY: 420},
+        {state: State.END, scale, focalY: 420},
+      ]);
+      jest.advanceTimersByTime(50);
+    });
+
+  it('draw the day’s hours out, down to the quarters, and it stays so', async () => {
+    await show();
+    expect(screen.queryAllByText(':15', {includeHiddenElements: true})).toHaveLength(0);
+    await spread(3.2);
+    expect(screen.queryAllByText(':15', {includeHiddenElements: true}).length).toBeGreaterThan(20);
+    expect(dayZoomPreference.get()).toBe(320);
+    await spread(0.01);
+    expect(dayZoomPreference.get()).toBe(45);
+  });
+
+  it('put the names on a week’s cards', async () => {
+    await show();
+    await fireEvent.press(screen.getByText('Week'));
+    await screen.findByTestId('week-view');
+    const names = () => screen.queryAllByText(/./, {includeHiddenElements: true}).length;
+    const before = names();
+    await spread(4);
+    expect(weekZoomPreference.get()).toBe(400);
+    expect(names()).toBeGreaterThan(before);
+  });
+});
+
+describe('the apps in use', () => {
+  const chat = {app: 'com.example.chat', name: 'Chat'};
+  const video = {app: 'com.example.video', name: 'Video'};
+  const spanFrom = (from: string, to: string) => ({start: at(from), end: at(to)});
+  const MINUTE = 60_000;
+  const seedPhone = (known = true) =>
+    saveScreenDays(seed.userId, [
+      {
+        day: TODAY,
+        ms: 50 * MINUTE,
+        unlocks: 12,
+        spans: [spanFrom('08:00', '08:30'), spanFrom('12:00', '12:20')],
+        apps: [
+          {
+            ...chat,
+            ms: 30 * MINUTE,
+            opens: 2,
+            ...(known ? {spans: [spanFrom('08:00', '08:10'), spanFrom('12:00', '12:20')]} : {}),
+          },
+          {...video, ms: 20 * MINUTE, opens: 1, ...(known ? {spans: [spanFrom('08:10', '08:30')]} : {})},
+        ],
+      },
+    ]);
+  let allowed: jest.SpyInstance;
+  beforeEach(() => {
+    jest.spyOn(phone, 'hasScreenTime').mockReturnValue(true);
+    jest.spyOn(phone, 'readPhoneUse').mockResolvedValue({first: 0, stretches: [], unlocks: []});
+    allowed = jest.spyOn(phone, 'screenTimeAllowed').mockResolvedValue(true);
+    appUseShownPreference.set(true);
+  });
+  afterEach(() => appUseShownPreference.set(true));
+  const toggle = (checked: boolean) => screen.findByRole('switch', {name: 'Show the apps in use', checked});
+
+  it('stand at the day’s side; a tap says which and for how long, and one press puts them away', async () => {
+    await seedPhone();
+    await show();
+    await fireEvent.press(await screen.findByLabelText('From 08:00 on the phone for 30 min: Video, Chat'));
+    expect(offered().title).toBe('On the phone, 08:00 – 08:30');
+    expect(offered().choices.map(({label}) => label)).toEqual(['Video · 20 min', 'Chat · 10 min']);
+    await choose(chat.app);
+    expect(navigate).toHaveBeenLastCalledWith('AppUseScreen', chat);
+    expect(screen.getByTestId('span-summary').props['accessibilityLabel']).toMatch(/, 50 min on the phone$/);
+
+    await fireEvent.press(await toggle(true));
+    await waitFor(() => expect(screen.queryByLabelText(/on the phone/)).toBeNull());
+    expect(appUseShownPreference.get()).toBe(false);
+    await fireEvent.press(await toggle(false));
+    expect(await screen.findByLabelText(/^From 12:00 on the phone for 20 min/)).toBeTruthy();
+  });
+
+  it('of a day kept without them say only how long, and lead to Stats', async () => {
+    await seedPhone(false);
+    await show();
+    await fireEvent.press(await screen.findByLabelText('From 08:00 on the phone for 30 min: Screen time'));
+    await choose('stats');
+    expect(navigate).toHaveBeenLastCalledWith('TabStack', {screen: 'ReportsScreen', params: {view: 'phone'}});
+  });
+
+  it('are in the week and the month too', async () => {
+    await seedPhone();
+    await show();
+    await fireEvent.press(screen.getByText('Week'));
+    await waitFor(() =>
+      expect(screen.getByTestId('span-summary').props['accessibilityLabel']).toMatch(/50 min on the phone$/),
+    );
+    await fireEvent.press(screen.getByText('Month'));
+    expect(await screen.findByTestId(`phone-${TODAY}`)).toBeTruthy();
+    await fireEvent.press(await toggle(true));
+    await waitFor(() => expect(screen.queryByTestId(`phone-${TODAY}`)).toBeNull());
+  });
+
+  it('until the phone may be asked, the button leads to where that is allowed', async () => {
+    allowed.mockResolvedValue(false);
+    await show();
+    await fireEvent.press(await toggle(false));
+    expect(navigate).toHaveBeenLastCalledWith('TabStack', {screen: 'ReportsScreen', params: {view: 'phone'}});
   });
 });

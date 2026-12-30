@@ -7,7 +7,7 @@ import {validateExportEnvelope} from '../../../../src/data/backup/export/validat
 import {upgradeExportData} from '../../../../src/data/backup/export/upgrader';
 import {fromRoot} from '../../../harness/paths';
 
-const SAMPLE = fromRoot('__tests__', 'contract', 'fixtures', 'legacy', 'v11_diary.json');
+const SAMPLE = fromRoot('__tests__', 'contract', 'fixtures', 'legacy', 'v12_app_times.json');
 const sample = () => JSON.parse(fs.readFileSync(SAMPLE, 'utf8')) as {data: Record<string, unknown[]>};
 const restore = async (file: unknown) => {
   const checked = validateExportEnvelope(file);

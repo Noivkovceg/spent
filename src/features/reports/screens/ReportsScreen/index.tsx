@@ -10,6 +10,16 @@ import {IconButton} from '../../../../ui/atoms/IconButton';
 import {MonthCalendarHeatmap} from '../../components/MonthCalendarHeatmap';
 import {CategoryDonut} from '../../components/CategoryDonut';
 import {MoneyInStrip} from '../../components/MoneyInStrip';
+import {PaceChart} from '../../components/PaceChart';
+import {PaidForList} from '../../components/PaidForList';
+import {PaymentList} from '../../components/PaymentList';
+import {WhenPaid} from '../../components/WhenPaid';
+import {useChangeWords} from '../../hooks/useChangeWords';
+import {useMoneyReport} from '../../hooks/useMoneyReport';
+import {NumberTiles} from '../../../../ui/molecules/NumberTiles';
+import type {InShortPart} from '../../../../ui/inShort';
+import {monthTitleOf} from '../../../../ui/hooks/useMonthView';
+import type {PaidFor} from '../../../../domain/moneyReport';
 import {useReports} from './useReports';
 import {usePeriodArticulation} from '../../../../ui/hooks/usePeriodArticulation';
 import {lastDayOf, type Period} from '../../../../domain/period';
@@ -63,6 +73,8 @@ interface ReportsScreenProps {
   phoneBody?: React.ComponentType<{renderHeader: (share: ReactNode) => ReactNode}>;
   /** The way to the month's review, on Money: the review feature's own. */
   review?: React.ComponentType<{period: Period}>;
+  /** What stood out in the month, in a few sentences: the review feature's too. */
+  inShort?: React.ComponentType<InShortPart>;
   /** Another page (Today) asked for a week on Time, or for Phone: the route's params, new each time it does. */
   params?: TabParamList['ReportsScreen'];
 }
@@ -79,11 +91,23 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
   timeBody: Time,
   phoneBody: Phone,
   review: Review,
+  inShort: InShort,
   params,
 }) => {
   // A failed load is not "no insights yet": the banner says so.
   const dataError = useDataError(REPORTS_DOMAINS);
   const {colors, month, totals, budget, chart, currency} = useReports();
+  const {periods, report} = useMoneyReport(month.yearMonth);
+  const changeWords = useChangeWords();
+  const {yearMonth} = month;
+  const openCategory = useCallback(
+    (categoryId: string) => navigate('MoneyDetailScreen', {of: 'category', key: categoryId, yearMonth}),
+    [yearMonth],
+  );
+  const openThing = useCallback(
+    ({name}: PaidFor) => navigate('MoneyDetailScreen', {of: 'thing', key: name, yearMonth}),
+    [yearMonth],
+  );
   // Pro: the month's whole sum (thesis S4, S6). Null without Pro, and nothing is read.
   const change = usePeriodArticulation(month.period.start, lastDayOf(month.period));
   // Pro (P12): this month as a PDF, built from the rows on screen at the tap.
@@ -239,7 +263,26 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
             note={t('reports.perDay', {
               // Divided in money units, half up at the currency's decimals (F90): a float divide printed 386.66.
               amount: formatSpend(amountPerDay(spent, month.daysSoFar, getCurrencyDecimals(currency.code))).text,
-            })}
+            })}>
+            {report && report.spentBefore !== null && report.count > 0 ? (
+              <PrimaryText token="meta" color={colors.onHeroQuiet}>
+                {changeWords(report.spent - report.spentBefore, periods)}
+              </PrimaryText>
+            ) : null}
+          </HeroCard>
+          <NumberTiles
+            testID="reports-tiles"
+            tiles={
+              report && report.count > 0
+                ? [
+                    {label: t('moneyReport.payments'), figure: String(report.count)},
+                    ...(report.usual === null
+                      ? []
+                      : [{label: t('moneyReport.usual'), figure: formatAmount(report.usual)}]),
+                    {label: t('moneyReport.emptyDays'), figure: String(report.emptyDays)},
+                  ]
+                : []
+            }
           />
           <View testID="reports-budget" style={[gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
             {budget.status ? (
@@ -269,25 +312,35 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
             )}
           </View>
 
-          {/* Pro (P11, P12): trends, a custom range and this month as a PDF. Nothing is drawn without Pro. */}
-          {/* Money in: only when the month has income or refunds. Donut and heatmap stay spending. */}
-          {received > 0 || totals.refunded > 0 || hasGaps(change) ? (
-            <MoneyInStrip
-              colors={colors}
-              // With Pro, one read gives every figure of the card, so its lines always add up.
-              received={received}
-              spent={spent}
-              refunded={totals.refunded}
-              gaps={change}
-            />
-          ) : null}
-          {Review ? <Review period={month.period} /> : null}
+          {/* From the whole to the parts: what it is made of, when it went, and the payments themselves. */}
           {chart.rows.length === 0 ? (
             dataError ? null : (
               <EmptyState colors={colors} type={'Insights'} style={gs.mt20} />
             )
           ) : (
             <>
+              {InShort ? <InShort area="money" period={month.period} yearMonth={month.yearMonth} /> : null}
+              {report ? (
+                <PaceChart
+                  pace={report.pace}
+                  period={month.period}
+                  name={month.title.shown}
+                  nameBefore={monthTitleOf(periods.wholeBefore).shown}
+                  budget={budget.status?.amount ?? null}
+                />
+              ) : null}
+              <SectionHeader title={t('reports.byCategory')} />
+              <View style={[gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
+                <CategoryDonut
+                  transactions={chart.rows}
+                  categoryBudgets={budget.byCategory}
+                  before={report?.categoriesBefore}
+                  onOpenCategory={openCategory}
+                />
+              </View>
+              {report ? (
+                <PaidForList title={t('moneyReport.paidMost')} things={report.things} onOpen={openThing} />
+              ) : null}
               <SectionHeader title={t('reports.byDay')} />
               <View style={[gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
                 <MonthCalendarHeatmap
@@ -297,16 +350,32 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
                   weekStart={chart.weekStart}
                 />
               </View>
-              <SectionHeader title={t('reports.byCategory')} />
-              <View style={[gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
-                <CategoryDonut
-                  transactions={chart.rows}
-                  categoryBudgets={budget.byCategory}
-                  yearMonth={month.yearMonth}
-                />
-              </View>
+              {report ? (
+                <>
+                  <WhenPaid
+                    weekdays={report.weekdays}
+                    hours={report.hours}
+                    note={t(report.hasBills ? 'moneyReport.aWeekdayNoBills' : 'moneyReport.aWeekday')}
+                  />
+                  <PaymentList title={t('moneyReport.largest')} payments={report.largest} />
+                </>
+              ) : null}
             </>
           )}
+          {/* Money in: only when the month has income or refunds. Donut and heatmap stay spending. */}
+          {received > 0 || totals.refunded > 0 || hasGaps(change) ? (
+            <View style={styles.moneyIn}>
+              <MoneyInStrip
+                colors={colors}
+                // With Pro, one read gives every figure of the card, so its lines always add up.
+                received={received}
+                spent={spent}
+                refunded={totals.refunded}
+                gaps={change}
+              />
+            </View>
+          ) : null}
+          {Review ? <Review period={month.period} /> : null}
         </ScrollView>
       </TurnPages>
       <BackToNow away={!month.isCurrent} label={t('common.thisMonth')} onPress={goToThisMonth} />
@@ -318,4 +387,5 @@ const styles = StyleSheet.create({
   // TABS_GAP: the content starts the one gap under the Month/Trends row, as Trends' does.
   scroll: {paddingTop: TABS_GAP},
   card: {padding: SPACE.lg, marginBottom: SPACE.md},
+  moneyIn: {marginTop: SPACE.lg},
 });

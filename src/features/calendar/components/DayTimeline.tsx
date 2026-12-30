@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
+import React, {useCallback, useEffect, useRef, useState, type ReactNode} from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -7,6 +7,7 @@ import {
   type GestureResponderEvent,
   type ScrollViewProps,
 } from 'react-native';
+import {GestureDetector} from 'react-native-gesture-handler';
 import Animated, {useAnimatedRef, useScrollOffset, useSharedValue} from 'react-native-reanimated';
 import {useTranslation} from 'react-i18next';
 import {PrimaryText} from '../../../ui/atoms/PrimaryText';
@@ -15,17 +16,41 @@ import {useNow} from '../../../ui/hooks/useNow';
 import {useThemeColors} from '../../../ui/hooks/useThemeColors';
 import {SPACE} from '../../../ui/globalStyles';
 import type {CalendarDay} from '../../../domain/calendarDay';
+import type {AppMark} from '../../../domain/appUse';
 import {cardNear, heightOf, hourMarks, momentAt, openingMoment, topOf, type TimeScale} from '../../../domain/dayLayout';
+import type {ScreenDay} from '../../../domain/screenTime';
 import {MINUTE_MS} from '../../../domain/time';
+import {dayZoomPreference} from '../../../platform/calendarZoomPreference';
 import {formatDisplayDate} from '../../../platform/dateFormat';
 import type {TappedSide} from '../hooks/useAddMenu';
-import {useDayLayout, useTimeScale} from '../hooks/useDayLayout';
-import {AIR, EDGE, GUTTER, LANE, LANE_NARROW, hourLabel, timelineScale} from '../timelineLook';
+import {useDayLayout, useSideLane, useTimeScale} from '../hooks/useDayLayout';
+import {useHourZoom} from '../hooks/useHourZoom';
+import {
+  AIR,
+  DAY_ZOOM,
+  EDGE,
+  GUTTER,
+  LANE,
+  LANE_NARROW,
+  SIDE_APPS,
+  SIDE_MONEY,
+  hourHeight,
+  hourLabel,
+  markStep,
+  timelineScale,
+} from '../timelineLook';
 import {NowTime} from './NowLine';
-import {TimelineTrack, type TrackActions} from './TimelineTrack';
+import {SideLane} from './SideLane';
+import {TimelineTrack} from './TimelineTrack';
 
-interface DayTimelineProps extends TrackActions {
+interface DayTimelineProps {
   picture: CalendarDay;
+  /** The phone's use that day; null while it is hidden or not known. */
+  phone: ScreenDay | null;
+  onOpenThing: (key: string) => void;
+  onOpenBlock: (key: string) => void;
+  onOpenMoney: (key: string) => void;
+  onOpenApps: (mark: AppMark) => void;
   /** The plan and what happened side by side. */
   compare: boolean;
   /** An empty place was tapped: the quarter of an hour there. */
@@ -67,7 +92,7 @@ const HourLines: React.FC<{scale: TimeScale}> = React.memo(({scale}) => {
   const now = topOf(useNow(MINUTE_MS / 2), scale);
   return (
     <View pointerEvents="none" importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>
-      {hourMarks(scale.window).map(at => {
+      {hourMarks(scale.window, markStep(scale.hour)).map(at => {
         const top = topOf(at, scale);
         return <Hour key={at} at={at} top={top} named={Math.abs(top - now) > HOUR_ROW + 2} />;
       })}
@@ -76,11 +101,13 @@ const HourLines: React.FC<{scale: TimeScale}> = React.memo(({scale}) => {
 });
 
 /**
- * A day from midnight to midnight: the hours, the time blocks behind, and on them what was done and
- * what is planned. It opens at now, or at the first thing of the day.
+ * A day from midnight to midnight, each kind of thing in a column of its own: the hours, the usual week's
+ * blocks, what was done and is planned, and at the end the money and the apps in use. It opens at now, or
+ * at the first thing of the day, and two fingers draw its hours out to read the small things.
  */
 export const DayTimeline: React.FC<DayTimelineProps> = ({
   picture,
+  phone,
   compare,
   onEmpty,
   picked,
@@ -91,6 +118,7 @@ export const DayTimeline: React.FC<DayTimelineProps> = ({
   onOpenThing,
   onOpenBlock,
   onOpenMoney,
+  onOpenApps,
 }) => {
   const {t} = useTranslation();
   const colors = useThemeColors();
@@ -98,8 +126,16 @@ export const DayTimeline: React.FC<DayTimelineProps> = ({
   const {width: windowWidth, fontScale} = useWindowDimensions();
   const [measured, setMeasured] = useState<number | null>(null);
   const width = (measured ?? windowWidth) - EDGE;
-  const {scale, least} = useTimeScale(picture.day);
+  const zoom = useHourZoom({
+    preference: dayZoomPreference,
+    range: DAY_ZOOM,
+    usual: hourHeight(fontScale),
+    above: HEAD,
+    onScroll,
+  });
+  const {scale, least} = useTimeScale(picture.day, zoom.hour);
   const {plan, real} = useDayLayout(picture, compare, scale, least);
+  const side = useSideLane(picture.payments, compare ? null : phone, scale);
   const words = timelineScale(fontScale);
 
   // Worked out once, for the day it is opened on: a change of the day's entries does not move the page.
@@ -125,110 +161,124 @@ export const DayTimeline: React.FC<DayTimelineProps> = ({
     }
   });
 
-  const columns = plan ? (width - GUTTER - COLUMN_GAP) / 2 : width - GUTTER;
+  const sideWidth = side === null ? 0 : side.sessions.length > 0 ? SIDE_APPS : SIDE_MONEY;
+  const room = width - GUTTER - (sideWidth > 0 ? sideWidth + AIR : 0);
+  const columns = plan ? (room - COLUMN_GAP) / 2 : room;
   const realLeft = plan ? GUTTER + columns + COLUMN_GAP : GUTTER;
   const lane = plan ? LANE_NARROW : LANE;
 
   const tap = (event: GestureResponderEvent) => {
     const {locationX, locationY} = event.nativeEvent;
-    const side: TappedSide = plan ? (locationX < realLeft ? 'plan' : 'real') : null;
-    const track = side === 'plan' && plan ? plan : real;
+    const tapped: TappedSide = plan ? (locationX < realLeft ? 'plan' : 'real') : null;
+    const track = tapped === 'plan' && plan ? plan : real;
     const strip = track.bands.length > 0 ? lane + AIR : 0;
-    const from = (side === 'plan' ? GUTTER : realLeft) + strip;
+    const from = (tapped === 'plan' ? GUTTER : realLeft) + strip;
     // A five-minute card is thinner than a finger: a tap just beside it is meant for it.
-    const near = cardNear(track.cards, {y: locationY, x: (locationX - from) / (columns - strip - AIR)});
+    const near = cardNear(track.cards, {y: locationY, x: (locationX - from) / (columns - strip)});
     if (near) {
       onOpenThing(near.about.key);
     } else {
-      onEmpty(momentAt(locationY, scale), side);
+      onEmpty(momentAt(locationY, scale), tapped);
     }
   };
 
-  const actions = useMemo(() => ({onOpenThing, onOpenBlock, onOpenMoney}), [onOpenThing, onOpenBlock, onOpenMoney]);
   const strip = real.bands.length > 0 ? lane + AIR : 0;
+  /** Where the cards of what was done stand. */
+  const cards = {left: realLeft + strip, width: columns - strip};
 
   return (
-    <Animated.ScrollView
-      ref={page}
-      testID="day-timeline"
-      showsVerticalScrollIndicator={false}
-      contentOffset={{x: 0, y: opening}}
-      onContentSizeChange={settle}
-      onScroll={onScroll}
-      scrollEventThrottle={scrollEventThrottle}
-      onLayout={event => setMeasured(event.nativeEvent.layout.width)}
-      contentContainerStyle={{paddingTop: HEAD, paddingBottom: listEnd}}>
-      <View style={[styles.line, {height: heightOf(scale)}]}>
-        <HourLines scale={scale} />
-        <Pressable
-          onPress={tap}
-          accessibilityRole="button"
-          accessibilityLabel={t('schedule.addToDay')}
-          // Where on the line it is tapped is the point of it: a screen reader has the page's add button.
-          importantForAccessibility="no"
-          testID="timeline-empty"
-          style={StyleSheet.absoluteFill}
-        />
-        {plan ? (
+    <GestureDetector gesture={zoom.gesture}>
+      <Animated.ScrollView
+        ref={page}
+        testID="day-timeline"
+        showsVerticalScrollIndicator={false}
+        contentOffset={zoom.offset ?? {x: 0, y: opening}}
+        scrollEnabled={!zoom.pinching}
+        onContentSizeChange={settle}
+        onScroll={zoom.onScroll}
+        scrollEventThrottle={scrollEventThrottle}
+        onLayout={event => setMeasured(event.nativeEvent.layout.width)}
+        contentContainerStyle={{paddingTop: HEAD, paddingBottom: listEnd}}>
+        <View style={[styles.line, {height: heightOf(scale)}]}>
+          <HourLines scale={scale} />
+          <Pressable
+            onPress={tap}
+            accessibilityRole="button"
+            accessibilityLabel={t('schedule.addToDay')}
+            // Where on the line it is tapped is the point of it: a screen reader has the page's add button.
+            importantForAccessibility="no"
+            testID="timeline-empty"
+            style={StyleSheet.absoluteFill}
+          />
+          {plan ? (
+            <TimelineTrack
+              {...plan}
+              onOpenThing={onOpenThing}
+              onOpenBlock={onOpenBlock}
+              left={GUTTER}
+              width={columns}
+              lane={lane}
+              scale={words}
+              scrolled={scrolled}
+            />
+          ) : null}
           <TimelineTrack
-            {...plan}
-            {...actions}
-            left={GUTTER}
+            {...real}
+            onOpenThing={onOpenThing}
+            onOpenBlock={onOpenBlock}
+            left={realLeft}
             width={columns}
             lane={lane}
             scale={words}
             scrolled={scrolled}
-            narrow
+            nowOn={scale}
           />
-        ) : null}
-        <TimelineTrack
-          {...real}
-          {...actions}
-          left={realLeft}
-          width={columns}
-          lane={lane}
-          scale={words}
-          scrolled={scrolled}
-          narrow={plan !== null}
-          nowOn={scale}
-        />
-        {idea ? (
-          <View
-            style={[
-              styles.idea,
-              {
-                top: topOf(idea.at, scale) + 2,
-                height: topOf(idea.until, scale) - topOf(idea.at, scale) - 4,
-                left: realLeft + strip,
-                right: AIR,
-              },
-            ]}>
-            {idea.node}
-          </View>
-        ) : null}
-        {picked === null ? null : (
-          <View
-            pointerEvents="none"
-            testID="picked-place"
-            style={[
-              styles.picked,
-              {
-                top: topOf(picked, scale),
-                height: scale.hour / 2,
-                left: realLeft + strip,
-                right: AIR,
-                borderColor: colors.accent,
-                backgroundColor: colors.accentSoft,
-              },
-            ]}>
-            <PrimaryText token="meta" weight="semibold" color={colors.onAccentSoft} numberOfLines={1}>
-              {formatDisplayDate(new Date(picked), 'time')}
-            </PrimaryText>
-          </View>
-        )}
-        <NowTime scale={scale} />
-      </View>
-    </Animated.ScrollView>
+          {side ? (
+            <SideLane
+              side={side}
+              scale={scale}
+              words={words}
+              width={sideWidth}
+              onOpenMoney={onOpenMoney}
+              onOpenApps={onOpenApps}
+            />
+          ) : null}
+          {idea ? (
+            <View
+              style={[
+                styles.idea,
+                {
+                  top: topOf(idea.at, scale) + 2,
+                  height: topOf(idea.until, scale) - topOf(idea.at, scale) - 4,
+                  ...cards,
+                },
+              ]}>
+              {idea.node}
+            </View>
+          ) : null}
+          {picked === null ? null : (
+            <View
+              pointerEvents="none"
+              testID="picked-place"
+              style={[
+                styles.picked,
+                {
+                  top: topOf(picked, scale),
+                  height: scale.hour / 2,
+                  ...cards,
+                  borderColor: colors.accent,
+                  backgroundColor: colors.accentSoft,
+                },
+              ]}>
+              <PrimaryText token="meta" weight="semibold" color={colors.onAccentSoft} numberOfLines={1}>
+                {formatDisplayDate(new Date(picked), 'time')}
+              </PrimaryText>
+            </View>
+          )}
+          <NowTime scale={scale} />
+        </View>
+      </Animated.ScrollView>
+    </GestureDetector>
   );
 };
 

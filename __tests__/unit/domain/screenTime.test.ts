@@ -1,8 +1,10 @@
 /** Screen time (Spent): the phone's log told as days, and what a week or a month of them says. */
 import {shiftIsoDay} from '../../../src/domain/dates';
 import {
+  knowsWhen,
   packApps,
   packSpans,
+  phoneTime,
   screenDays,
   screenPerDay,
   screenReport,
@@ -11,7 +13,7 @@ import {
   type PhoneUse,
   type ScreenDay,
 } from '../../../src/domain/screenTime';
-import {HOUR_MS, MINUTE_MS, type TimeEntryData} from '../../../src/domain/time';
+import {HOUR_MS, MINUTE_MS} from '../../../src/domain/time';
 import type {IsoDay} from '../../../src/domain/types';
 
 const at = (day: string, clock: string): number => new Date(`${day}T${clock}`).getTime();
@@ -51,8 +53,24 @@ describe('the log as days', () => {
         {start: at(TODAY, '12:00:00'), end: at(TODAY, '12:05:00')},
       ],
       apps: [
-        {...video, ms: 21 * MINUTE_MS, opens: 1},
-        {...chat, ms: 15 * MINUTE_MS, opens: 2},
+        {
+          ...video,
+          ms: 21 * MINUTE_MS,
+          opens: 1,
+          spans: [
+            {start: at(TODAY, '08:10:02'), end: at(TODAY, '08:30:02')},
+            {start: at(TODAY, '08:30:40'), end: at(TODAY, '08:31:40')},
+          ],
+        },
+        {
+          ...chat,
+          ms: 15 * MINUTE_MS,
+          opens: 2,
+          spans: [
+            {start: at(TODAY, '08:00:00'), end: at(TODAY, '08:10:00')},
+            {start: at(TODAY, '12:00:00'), end: at(TODAY, '12:05:00')},
+          ],
+        },
       ],
     });
   });
@@ -94,16 +112,27 @@ describe('how a day is kept', () => {
     ];
     expect(packSpans(TODAY, spans)).toBe('0-930,82800-86399');
     expect(unpackSpans(TODAY, packSpans(TODAY, spans))).toEqual(spans);
-    const apps = [{...chat, name: 'Chat, "two"', ms: 90_000, opens: 2}];
-    expect(unpackApps(packApps(apps))).toEqual(apps);
+    const apps = [{...chat, name: 'Chat, "two"', ms: 90_000, opens: 2, spans}];
+    expect(unpackApps(TODAY, packApps(TODAY, apps))).toEqual(apps);
+  });
+
+  it('kept before it was noted when each app was in front, says only how long', () => {
+    const apps = [{...chat, ms: 90_000, opens: 2}];
+    expect(unpackApps(TODAY, '[["com.example.chat","Chat",90000,2]]')).toEqual(apps);
+    expect(packApps(TODAY, apps)).toBe('[["com.example.chat","Chat",90000,2]]');
+    expect([knowsWhen({apps}), knowsWhen({apps: []}), knowsWhen({apps: [{...apps[0]!, spans: []}]})]).toEqual([
+      false,
+      true,
+      true,
+    ]);
   });
 
   it('reads nothing out of words that are not its own', () => {
     expect(unpackSpans(TODAY, '')).toEqual([]);
     expect(unpackSpans(TODAY, '10-5,x-y,7')).toEqual([]);
-    expect(unpackApps('')).toEqual([]);
-    expect(unpackApps('{"a":1}')).toEqual([]);
-    expect(unpackApps('[["a"],["b","B",1,2]]')).toEqual([{app: 'b', name: 'B', ms: 1, opens: 2}]);
+    expect(unpackApps(TODAY, '')).toEqual([]);
+    expect(unpackApps(TODAY, '{"a":1}')).toEqual([]);
+    expect(unpackApps(TODAY, '[["a"],["b","B",1,2]]')).toEqual([{app: 'b', name: 'B', ms: 1, opens: 2}]);
   });
 });
 
@@ -114,6 +143,13 @@ const day = (date: string, minutes: number, over: Partial<ScreenDay> = {}): Scre
   spans: [],
   apps: [{...chat, ms: minutes * MINUTE_MS, opens: 4}],
   ...over,
+});
+
+it('adds up the days known, and says nothing where none is', () => {
+  expect(phoneTime(new Map([day('2026-11-16', 60), day('2026-11-17', 30)].map(one => [one.day, one])))).toBe(
+    90 * MINUTE_MS,
+  );
+  expect(phoneTime(new Map())).toBeNull();
 });
 
 describe('an average day', () => {
@@ -135,15 +171,6 @@ describe('an average day', () => {
 describe('a week of it', () => {
   const WEEK = Array.from({length: 7}, (_, index) => shiftIsoDay('2026-11-16', index));
   const before = ['2026-11-09', '2026-11-10', '2026-11-11'].map(date => day(date, 100));
-  const entry = (title: string, from: string, to: string): TimeEntryData =>
-    // What the report reads of an entry.
-    ({
-      id: title + from,
-      title,
-      categoryId: null,
-      startAt: at('2026-11-16', from),
-      endAt: at('2026-11-16', to),
-    }) as TimeEntryData;
 
   it('draws every day, adds up the apps, and says when in the day', () => {
     const days = [
@@ -156,7 +183,7 @@ describe('a week of it', () => {
       }),
       day('2026-11-17', 30, {unlocks: 21}),
     ];
-    const report = screenReport({days, before, entries: []}, WEEK, TODAY, at(TODAY, '09:00:00'));
+    const report = screenReport({days, before}, WEEK, TODAY);
     expect(report.days.map(({ms}) => ms / MINUTE_MS)).toEqual([60, 30, 0, 0, 0, 0, 0]);
     expect(report.perDayMs).toBe(45 * MINUTE_MS);
     expect(report.unlocksPerDay).toBe(16);
@@ -172,40 +199,12 @@ describe('a week of it', () => {
   it('sets a week beside the one before once three days of each are known', () => {
     const later: IsoDay = '2026-11-19';
     const days = ['2026-11-16', '2026-11-17', TODAY].map(date => day(date, 80));
-    expect(screenReport({days, before, entries: []}, WEEK, later, at(later, '09:00:00')).beforePerDayMs).toBe(
-      100 * MINUTE_MS,
-    );
-    expect(
-      screenReport({days, before: before.slice(1), entries: []}, WEEK, later, at(later, '09:00:00')).beforePerDayMs,
-    ).toBeNull();
-  });
-
-  it('says how long the phone was in use while something was timed', () => {
-    const days = [
-      day('2026-11-16', 90, {
-        spans: [
-          {start: at('2026-11-16', '09:30:00'), end: at('2026-11-16', '10:30:00')},
-          {start: at('2026-11-16', '20:00:00'), end: at('2026-11-16', '20:30:00')},
-        ],
-      }),
-    ];
-    const entries = [
-      entry('Study', '09:00:00', '10:00:00'),
-      // Timed twice at once is still one hour of it.
-      entry('study', '09:15:00', '10:00:00'),
-      entry('Work', '10:00:00', '12:00:00'),
-      entry('Walk', '19:00:00', '20:02:00'),
-      entry('', '20:00:00', '21:00:00'),
-    ];
-    const report = screenReport({days, before: [], entries}, WEEK, TODAY, at(TODAY, '09:00:00'));
-    expect(report.during).toEqual([
-      {title: 'study', categoryId: null, ms: 30 * MINUTE_MS, ofMs: HOUR_MS},
-      {title: 'Work', categoryId: null, ms: 30 * MINUTE_MS, ofMs: 2 * HOUR_MS},
-    ]);
+    expect(screenReport({days, before}, WEEK, later).beforePerDayMs).toBe(100 * MINUTE_MS);
+    expect(screenReport({days, before: before.slice(1)}, WEEK, later).beforePerDayMs).toBeNull();
   });
 
   it('is empty when nothing is known', () => {
-    const report = screenReport({days: [], before: [], entries: []}, WEEK, TODAY, 0);
+    const report = screenReport({days: [], before: []}, WEEK, TODAY);
     expect([report.perDayMs, report.unlocksPerDay, report.apps, report.hours.length]).toEqual([0, 0, [], 24]);
   });
 });

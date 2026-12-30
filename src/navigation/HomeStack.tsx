@@ -24,7 +24,17 @@ import {useAppliedPro, useProFeature} from '../ui/hooks/useProFeature';
 import {ProAnnouncements} from './ProAnnouncements';
 import {isProRoute} from './proLinks';
 import {PRO_SCREENS, PRO_TRENDS_BODY} from './ProStack';
-import {CalendarTab, HabitsTab, MoneyReview, PLAN_SCREENS, PhoneBody, TimeBody, TodayTab} from './PlanStack';
+import {
+  CalendarTab,
+  HabitsTab,
+  MoneyDetail,
+  MoneyInShort,
+  MoneyReview,
+  PLAN_SCREENS,
+  PhoneBody,
+  TimeBody,
+  TodayTab,
+} from './PlanStack';
 import {hasScreenTime} from '../data/screenTime';
 import {AddIncomeScreen, AddTransactionsScreen} from './AddEntryScreen';
 import {QuickAddScreen} from '../features/widgets/screens/QuickAddScreen';
@@ -75,6 +85,7 @@ const ReportsTab = ({route}: BottomTabScreenProps<TabParamList, 'ReportsScreen'>
       timeBody={TimeBody}
       phoneBody={hasScreenTime() ? PhoneBody : undefined}
       review={MoneyReview}
+      inShort={MoneyInShort}
       params={route.params}
     />
   );
@@ -184,6 +195,7 @@ export const HomeStack = () => {
         <Stack.Screen name="TimeEntryScreen" component={TimeEntryScreen} />
         <Stack.Screen name="TaskScreen" component={TaskScreen} />
         <Stack.Screen name="TimeDetailScreen" component={TimeDetailScreen} />
+        <Stack.Screen name="MoneyDetailScreen" component={MoneyDetail} />
         <Stack.Screen name="SearchScreen" component={SearchScreen} />
         {PLAN_SCREENS.map(({name, component}) => (
           <Stack.Screen key={name} name={name} component={component} />

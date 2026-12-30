@@ -16,7 +16,8 @@ import {BOUNDS, HABIT_KINDS, HABIT_SOURCES, HABIT_STATES, TIMER_LINKS} from '../
 import {DIARY_COLORS, unpackLabels, unpackPhotos} from '../../domain/diary';
 import {GOAL_KINDS} from '../../domain/goals';
 import {oneOf} from '../../domain/oneOf';
-import {unpackApps} from '../../domain/screenTime';
+import {packSpans, unpackApps} from '../../domain/screenTime';
+import type {IsoDay} from '../../domain/types';
 
 /** The v8 lists of a backup: blocks, habits, goals and reviews; v10's screen time; and v11's diary. */
 type PlanRows = Pick<
@@ -193,7 +194,11 @@ export const readPlanRows = async (
         ms: Math.round(row.ms),
         unlocks: row.unlocks,
         spans: row.spans,
-        apps: unpackApps(row.apps).map(app => ({...app, ms: Math.round(app.ms)})),
+        apps: unpackApps(row.day as IsoDay, row.apps).map(({spans, ...app}) => ({
+          ...app,
+          ms: Math.round(app.ms),
+          spans: spans && packSpans(row.day as IsoDay, spans),
+        })),
         ...timesOf(row),
       })),
       row => Date.parse(row.day),

@@ -2,16 +2,48 @@ import React from 'react';
 import {StyleSheet, View} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import {Icon} from '../../../ui/atoms/Icons';
+import type {IconName} from '../../../ui/atoms/IconRegistry';
 import {PrimaryText} from '../../../ui/atoms/PrimaryText';
+import {SPACE} from '../../../ui/globalStyles';
 import {useFormatAmount} from '../../../ui/hooks/useFormatAmount';
 import {useFormatDuration} from '../../../ui/hooks/useFormatDuration';
 import {useThemeColors} from '../../../ui/hooks/useThemeColors';
 
-/** What the days shown came to: how long was timed, and what was spent. */
-export const SpanSummary: React.FC<{title: string; ms: number; spent: number}> = ({title, ms, spent}) => {
-  const {t} = useTranslation();
+const Figure: React.FC<{icon: IconName; words: string}> = ({icon, words}) => {
   const colors = useThemeColors();
-  const length = useFormatDuration()(ms);
+  return (
+    <View style={styles.figure}>
+      <Icon name={icon} size={13} color={colors.secondaryText} />
+      <PrimaryText token="meta" variant="number" color={colors.secondaryText}>
+        {words}
+      </PrimaryText>
+    </View>
+  );
+};
+
+interface SpanSummaryProps {
+  title: string;
+  ms: number;
+  spent: number;
+  /** How long the phone was in use; null leaves it out. */
+  phoneMs: number | null;
+}
+
+/** Which days they are; its words are said with the figures under it. */
+export const SpanTitle: React.FC<{title: string}> = ({title}) => (
+  <View importantForAccessibility="no-hide-descendants" style={styles.title}>
+    <PrimaryText token="meta" weight="semibold">
+      {title}
+    </PrimaryText>
+  </View>
+);
+
+/** What the days shown came to: how long was timed, what was spent, and how long the phone was in use. */
+export const SpanFigures: React.FC<SpanSummaryProps> = ({title, ms, spent, phoneMs}) => {
+  const {t} = useTranslation();
+  const formatDuration = useFormatDuration();
+  const length = formatDuration(ms);
+  const phone = phoneMs === null ? null : formatDuration(phoneMs);
   const formatAmount = useFormatAmount();
   // More came back than went out: said as on Money, not as a spending below nothing.
   const amount = spent < 0 ? t('refund.back', {amount: formatAmount(-spent)}) : formatAmount(spent);
@@ -22,29 +54,19 @@ export const SpanSummary: React.FC<{title: string; ms: number; spent: number}> =
         title,
         t('schedule.timedSpoken', {length}),
         spent < 0 ? amount : t('time.spentDuring', {amount}),
+        ...(phone === null ? [] : [t('screenTime.phoneSpoken', {length: phone})]),
       ].join(', ')}
       testID="span-summary"
-      style={styles.words}>
-      <PrimaryText token="meta" weight="semibold">
-        {title}
-      </PrimaryText>
-      <View style={styles.figures}>
-        <Icon name="timer" size={13} color={colors.secondaryText} />
-        <PrimaryText token="meta" variant="number" color={colors.secondaryText}>
-          {length}
-        </PrimaryText>
-        <View style={styles.gap} />
-        <Icon name="wallet" size={13} color={colors.secondaryText} />
-        <PrimaryText token="meta" variant="number" color={colors.secondaryText}>
-          {amount}
-        </PrimaryText>
-      </View>
+      style={styles.figures}>
+      <Figure icon="timer" words={length} />
+      <Figure icon="wallet" words={amount} />
+      {phone === null ? null : <Figure icon="smartphone" words={phone} />}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  words: {flexShrink: 1, gap: 1},
-  figures: {flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4},
-  gap: {width: 6},
+  title: {flexShrink: 1},
+  figures: {flexDirection: 'row', flexWrap: 'wrap', columnGap: SPACE.md},
+  figure: {flexDirection: 'row', alignItems: 'center', gap: 4},
 });

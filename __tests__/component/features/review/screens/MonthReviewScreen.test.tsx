@@ -99,7 +99,7 @@ describe('a month with records', () => {
     expect(screen.getByText('₹16 more than the month before')).toBeOnTheScreen();
     expect(screen.getByText('The plain facts of November, next to the month before.')).toBeOnTheScreen();
     const taxi = card('Taxi cost ₹56 more');
-    expect(taxi.getByText('14 times, ₹98 in all. The month before it was 6 times, ₹42.')).toBeOnTheScreen();
+    expect(taxi.getByText('14 times, ₹98 in all. Before: 6 times, ₹42.')).toBeOnTheScreen();
     expect(taxi.getByText('All of them were during Work.')).toBeOnTheScreen();
     expect(screen.getByText('Study took 9 h 20 min more')).toBeOnTheScreen();
     expect(screen.getAllByTestId(/^finding-/)).toHaveLength(4);
@@ -135,8 +135,9 @@ describe('a month with records', () => {
       baseline: 14,
     });
     await fireEvent.press(taxi.getByRole('button', {name: 'Look closer'}));
-    expect(navigate).toHaveBeenLastCalledWith('CategoryTransactionScreen', {
-      categoryId: months.transport,
+    expect(navigate).toHaveBeenLastCalledWith('MoneyDetailScreen', {
+      of: 'thing',
+      key: 'Taxi',
       yearMonth: '2026-11',
     });
     await fireEvent.press(card('Study took 9 h 20 min more').getByRole('button', {name: 'Look closer'}));

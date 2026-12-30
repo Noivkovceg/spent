@@ -5,10 +5,13 @@ import {AddFab} from '../../../../ui/atoms/AddFab';
 import {IconButton} from '../../../../ui/atoms/IconButton';
 import {PrimaryView} from '../../../../ui/atoms/PrimaryView';
 import {AppBar} from '../../../../ui/molecules/AppBar';
+import {AppsToggle} from '../../../../ui/molecules/AppsToggle';
 import {BackToNow} from '../../../../ui/molecules/BackToNow';
 import {SegmentedControl} from '../../../../ui/molecules/SegmentedControl';
 import {TurnPages} from '../../../../ui/molecules/TurnPages';
+import {useAppUse} from '../../../../ui/hooks/useAppUse';
 import {useFabScroll} from '../../../../ui/hooks/useFabScroll';
+import {useScreenDays} from '../../../../ui/hooks/useScreenDays';
 import {useTabAgain} from '../../../../ui/hooks/useTabAgain';
 import {useThemeColors} from '../../../../ui/hooks/useThemeColors';
 import {SPACE, gs} from '../../../../ui/globalStyles';
@@ -38,6 +41,9 @@ export const CalendarScreen = () => {
   const view = useCalendarView();
   const {span, day, today, period} = view;
   const rows = useCalendarRows(period.start, lastDayOf(period), span === 'day' ? AHEAD : 0);
+  const appUse = useAppUse();
+  const phone = useScreenDays(period, appUse.shown);
+  const appsToggle = <AppsToggle use={appUse} />;
   const fabScroll = useFabScroll();
   const [compare, setCompare] = useState(false);
   const openAddMenu = useAddMenu(day);
@@ -56,6 +62,8 @@ export const CalendarScreen = () => {
     period,
     today,
     rows,
+    phone,
+    appsToggle,
     onOpenDay: view.openDay,
     scroller: again.scroller,
     onScroll: again.onScroll,
@@ -105,6 +113,8 @@ export const CalendarScreen = () => {
               day={day}
               today={today}
               rows={rows}
+              phone={phone.get(day) ?? null}
+              appsToggle={appsToggle}
               compare={compare}
               onCompare={setCompare}
               toNow={toNow}

@@ -13,13 +13,17 @@ import {HabitFormScreen} from '../features/habits/screens/HabitFormScreen';
 import {HabitScreen} from '../features/habits/screens/HabitScreen';
 import {HabitsScreen} from '../features/habits/screens/HabitsScreen';
 import {LoopImportScreen} from '../features/habits/screens/LoopImportScreen';
+import {MoneyDetailScreen} from '../features/reports/screens/MoneyDetailScreen';
+import {InShort} from '../features/review/components/InShort';
 import {QuietTimes} from '../features/review/components/QuietTimes';
 import {ReviewCard} from '../features/review/components/ReviewCard';
 import {ReviewLink} from '../features/review/components/ReviewLink';
+import {SwapFor} from '../features/review/components/SwapFor';
 import {TimeGoalsReport} from '../features/review/components/TimeGoalsReport';
 import {MonthGoalScreen} from '../features/review/screens/MonthGoalScreen';
 import {MonthReviewScreen} from '../features/review/screens/MonthReviewScreen';
 import {TimeGoalScreen} from '../features/review/screens/TimeGoalScreen';
+import {AppUseScreen} from '../features/time/screens/AppUseScreen';
 import {ScreenReportBody} from '../features/time/screens/ScreenReportBody';
 import {TasksScreen} from '../features/time/screens/TasksScreen';
 import {TimeReportBody} from '../features/time/screens/TimeReportBody';
@@ -40,19 +44,24 @@ export const PLAN_SCREENS: readonly {name: keyof HomeStackParamList; component: 
   {name: 'MonthReviewScreen', component: MonthReviewScreen},
   {name: 'MonthGoalScreen', component: MonthGoalScreen},
   {name: 'TimeGoalScreen', component: TimeGoalScreen},
+  {name: 'AppUseScreen', component: AppUseScreen},
   {name: 'TasksScreen', component: TasksScreen},
   {name: 'DiaryScreen', component: DiaryScreen},
   {name: 'DiaryEntryScreen', component: DiaryEntryScreen},
 ];
 
 const TODAY_PARTS = {blocks: BlockNow, habits: HabitsToday, review: ReviewCard, diary: DiaryToday};
-const REPORT_PARTS = {blocks: BlocksReport, goals: TimeGoalsReport};
+const REPORT_PARTS = {blocks: BlocksReport, goals: TimeGoalsReport, inShort: InShort};
 
 export const TodayTab = () => <TodayScreen parts={TODAY_PARTS} />;
 export const CalendarTab = CalendarScreen;
 export const HabitsTab = () => <HabitsScreen suggestions={QuietTimes} />;
-export const PhoneBody = ScreenReportBody;
+export const PhoneBody = (props: ComponentProps<typeof ScreenReportBody>) => (
+  <ScreenReportBody {...props} inShort={InShort} />
+);
 export const MoneyReview = ReviewLink;
+export const MoneyInShort = InShort;
+export const MoneyDetail = () => <MoneyDetailScreen swap={SwapFor} />;
 export const TimeBody = (props: ComponentProps<typeof TimeReportBody>) => (
   <TimeReportBody {...props} parts={REPORT_PARTS} />
 );

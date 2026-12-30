@@ -17,11 +17,19 @@ import {useThemeColors} from '../../../../ui/hooks/useThemeColors';
 import {SPACE, TABS_GAP, gs} from '../../../../ui/globalStyles';
 import {MINUTE_MS} from '../../../../domain/time';
 import {busiestHours} from '../../../../domain/timeReport';
-import type {Period} from '../../../../domain/period';
+import {appsDuring} from '../../../../domain/appUse';
+import {periodKeyOf, type Period} from '../../../../domain/period';
 import type {IsoDay} from '../../../../domain/types';
-import {formatDisplayDate} from '../../../../platform/dateFormat';
+import {formatDisplayDate, getWeekdayShortNames} from '../../../../platform/dateFormat';
 import {navigate} from '../../../../platform/navigationUtils';
 import {DayBars} from '../../../../ui/molecules/DayBars';
+import {AppsToggle} from '../../../../ui/molecules/AppsToggle';
+import {NumberTiles} from '../../../../ui/molecules/NumberTiles';
+import {WeekHours} from '../../../../ui/molecules/WeekHours';
+import type {InShortPart} from '../../../../ui/inShort';
+import {useAppUse} from '../../../../ui/hooks/useAppUse';
+import {useScreenDays} from '../../../../ui/hooks/useScreenDays';
+import {AppsDuringList} from '../../components/AppsDuringList';
 import {HourBars} from '../../../../ui/molecules/HourBars';
 import {ShareRow} from '../../../../ui/molecules/ShareRow';
 import {useTimeCategories} from '../../../../ui/hooks/useTimeCategories';
@@ -36,7 +44,9 @@ const NAMED_EVERY = 5;
 interface TimeReportBodyProps {
   renderHeader: (share: ReactNode) => ReactNode;
   /** Other features' parts of this page, handed over because no feature imports another. */
-  parts?: Record<'blocks' | 'goals', React.ComponentType<{period: Period}>>;
+  parts?: Record<'blocks' | 'goals', React.ComponentType<{period: Period}>> & {
+    inShort: React.ComponentType<InShortPart>;
+  };
   /** A week to open, asked for by another page (useTimeReport). */
   asked?: {week: IsoDay};
 }
@@ -49,7 +59,13 @@ export const TimeReportBody: React.FC<TimeReportBodyProps> = ({renderHeader, par
   const formatDuration = useFormatDuration();
   const formatAmount = useFormatAmount();
   const categoryOf = useTimeCategories();
-  const {length, chooseLength, back, shift, period, report} = useTimeReport(asked);
+  const {length, chooseLength, back, shift, period, report, entries, weekOffset, monthStartDay} = useTimeReport(asked);
+  const appUse = useAppUse();
+  const phoneDays = useScreenDays(period.period, appUse.possible && appUse.shown);
+  const during = useMemo(
+    () => (entries ? appsDuring([...phoneDays.values()], entries, Date.now()) : []),
+    [phoneDays, entries],
+  );
   const [pickedDay, setPickedDay] = useState<string | null>(null);
   const [allShown, setAllShown] = useState(false);
   const week = length === 'week';
@@ -68,7 +84,7 @@ export const TimeReportBody: React.FC<TimeReportBodyProps> = ({renderHeader, par
 
   const bars = useMemo(
     () =>
-      (report?.days ?? []).map(({day, ms}, index) => ({
+      (report?.days ?? []).map(({day, ms, parts: made}, index) => ({
         key: day,
         label: week
           ? formatDisplayDate(day, 'weekdayShort')
@@ -76,9 +92,14 @@ export const TimeReportBody: React.FC<TimeReportBodyProps> = ({renderHeader, par
             ? String(Number(day.slice(8)))
             : '',
         spoken: t('timeReport.daySpoken', {day: formatDisplayDate(day, 'weekdayLong'), length: formatDuration(ms)}),
-        ms,
+        value: ms,
+        parts: made.map(({key, ms: value}) => ({
+          key,
+          color: categoryOf(key || null)?.color ?? colors.secondaryText,
+          value,
+        })),
       })),
-    [report, week, t, formatDuration],
+    [report, week, t, formatDuration, categoryOf, colors.secondaryText],
   );
   const picked = report?.days.find(({day}) => day === pickedDay);
 
@@ -96,6 +117,14 @@ export const TimeReportBody: React.FC<TimeReportBodyProps> = ({renderHeader, par
   const clock = (hour: number): string => formatDisplayDate(new Date(2026, 0, 5, hour), 'time');
   const busiestWords =
     busiest === null ? '' : t('timeReport.busiest', {from: clock(busiest.from), to: clock((busiest.last + 1) % 24)});
+  const weekHours = useMemo(() => {
+    const names = getWeekdayShortNames();
+    return Array.from({length: 7}, (_, index) => (index + weekOffset) % 7).map(weekday => ({
+      key: String(weekday),
+      label: names[weekday] ?? '',
+      hours: report?.weekHours[weekday] ?? [],
+    }));
+  }, [report, weekOffset]);
   const longest = report?.categories[0]?.ms ?? 1;
   const activities = report?.activities ?? [];
 
@@ -147,6 +176,26 @@ export const TimeReportBody: React.FC<TimeReportBodyProps> = ({renderHeader, par
             </View>
           ) : null}
 
+          {report && report.totalMs > 0 ? (
+            <NumberTiles
+              testID="time-tiles"
+              tiles={[
+                {label: t('timeReport.started'), figure: String(report.count)},
+                {label: t('timeReport.longest'), figure: formatDuration(report.longestMs)},
+                {
+                  label: t('timeReport.daysWith'),
+                  figure: String(report.days.filter(({ms}) => ms >= MINUTE_MS).length),
+                },
+              ]}
+            />
+          ) : null}
+          {parts ? (
+            <parts.inShort
+              area="time"
+              period={period.period}
+              yearMonth={week ? undefined : periodKeyOf(period.period.start, monthStartDay)}
+            />
+          ) : null}
           {parts ? <parts.goals period={period.period} /> : null}
           {report && report.totalMs > 0 ? (
             <>
@@ -237,12 +286,36 @@ export const TimeReportBody: React.FC<TimeReportBodyProps> = ({renderHeader, par
                 </View>
               ) : null}
 
+              {appUse.possible ? (
+                <>
+                  <View style={styles.apps}>
+                    <SectionHeader title={t('screenTime.duringTimed')} style={gs.flex1} />
+                    <AppsToggle use={appUse} />
+                  </View>
+                  {!appUse.shown ? null : during.length > 0 ? (
+                    <AppsDuringList
+                      during={during}
+                      onOpen={({key, title}) =>
+                        navigate('TimeDetailScreen', {of: 'activity', key, title, length, back})
+                      }
+                    />
+                  ) : (
+                    <PrimaryText token="meta" color={colors.secondaryText}>
+                      {t('screenTime.nothing')}
+                    </PrimaryText>
+                  )}
+                </>
+              ) : null}
+
               <SectionHeader title={t('timeReport.byHour')} />
               <View style={[gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
                 <HourBars hours={report.hours} busiest={busiest} spoken={busiestWords} />
                 <PrimaryText token="meta" color={colors.secondaryText} style={gs.mt10}>
                   {busiestWords}
                 </PrimaryText>
+                <View style={styles.weekHours}>
+                  <WeekHours rows={weekHours} spoken={t('timeReport.weekHours')} />
+                </View>
               </View>
 
               {report.spent > 0 ? (
@@ -264,5 +337,13 @@ const styles = StyleSheet.create({
   scroll: {paddingTop: TABS_GAP},
   card: {padding: SPACE.lg},
   under: {marginTop: SPACE.sm, marginHorizontal: SPACE.lg},
+  apps: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACE.sm,
+    marginTop: SPACE.sm,
+  },
+  weekHours: {marginTop: SPACE.lg},
   more: {alignItems: 'flex-start', marginTop: SPACE.sm},
 });

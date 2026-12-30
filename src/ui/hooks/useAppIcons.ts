@@ -1,6 +1,6 @@
 import {useEffect, useState} from 'react';
-import {appIcons} from '../../../data/screenTime';
-import {appendErrorLog} from '../../../platform/errorLog';
+import {appIcons} from '../../data/screenTime';
+import {appendErrorLog} from '../../platform/errorLog';
 
 const NONE: ReadonlyMap<string, string | null> = new Map();
 

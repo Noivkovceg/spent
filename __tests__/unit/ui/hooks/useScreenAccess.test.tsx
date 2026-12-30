@@ -1,10 +1,10 @@
 /** Whether the phone's screen time may be read: known only by asking, so asked again on every way back. */
 import {AppState} from 'react-native';
 import {act} from '@testing-library/react-native';
-import * as phone from '../../../../../src/data/screenTime';
-import {useScreenAccess} from '../../../../../src/features/time/hooks/useScreenAccess';
-import * as errorLog from '../../../../../src/platform/errorLog';
-import {renderHookInApp} from '../../../../harness/render';
+import * as phone from '../../../../src/data/screenTime';
+import {useScreenAccess} from '../../../../src/ui/hooks/useScreenAccess';
+import * as errorLog from '../../../../src/platform/errorLog';
+import {renderHookInApp} from '../../../harness/render';
 
 /** Everybody who asked to be told, the hook among them. */
 let listeners: Set<(state: string) => void>;

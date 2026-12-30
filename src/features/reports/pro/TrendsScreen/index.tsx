@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {type ComponentProps} from 'react';
 import {useTranslation} from 'react-i18next';
 import {PrimaryView} from '../../../../ui/atoms/PrimaryView';
 import {AppBar} from '../../../../ui/molecules/AppBar';
@@ -11,12 +11,13 @@ import {TrendsBody} from '../TrendsBody';
  * (RP7, design audit 2026-12); this route stays for a link to it, as the same
  * body under a pushed bar with the share action.
  */
-export const TrendsScreen = () => {
+export const TrendsScreen: React.FC<Pick<ComponentProps<typeof TrendsBody>, 'life'>> = ({life}) => {
   const {t} = useTranslation();
   const colors = useThemeColors();
   return (
     <PrimaryView colors={colors}>
       <TrendsBody
+        life={life}
         renderHeader={share => <AppBar variant="pushed" title={t('trends.title')} onBack={goBack} trailing={share} />}
       />
     </PrimaryView>

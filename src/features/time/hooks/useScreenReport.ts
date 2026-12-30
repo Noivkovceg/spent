@@ -2,16 +2,28 @@ import {useCallback, useEffect} from 'react';
 import {getScreenDays, hasScreenDays, syncScreenTime} from '../../../data/services/screenTimeService';
 import type {WatchedTable} from '../../../data/services/tableChanges';
 import {getEntriesIn} from '../../../data/services/timeService';
+import {appsDuring, type AppsDuring} from '../../../domain/appUse';
 import {daysOf} from '../../../domain/period';
+import {phoneHabits, type PhoneHabits} from '../../../domain/phoneHabits';
 import {screenReport, type ScreenDay, type ScreenReport} from '../../../domain/screenTime';
 import {logRejection} from '../../../platform/errorLog';
 import {useAppSelector} from '../../../store/hooks';
 import {selectUserId} from '../../../store/slices/userIdSlice';
 import {useFreshRead} from '../../../ui/hooks/useFreshRead';
 import {useReportPeriod} from './useReportPeriod';
-import {useScreenAccess} from './useScreenAccess';
+import {useScreenAccess} from '../../../ui/hooks/useScreenAccess';
 
 const TABLES: readonly WatchedTable[] = ['screen_days', 'time_entries'];
+
+interface ScreenRead {
+  report: ScreenReport;
+  days: ScreenDay[];
+  /** Whether the phone's use was ever kept. */
+  ever: boolean;
+  habits: PhoneHabits;
+  /** The apps in use during what was timed. */
+  during: AppsDuring[];
+}
 
 /** The Phone page of Stats: its period, whether the phone may be read, and what is known. */
 export const useScreenReport = () => {
@@ -19,7 +31,7 @@ export const useScreenReport = () => {
   const when = useReportPeriod();
   const {allowed, ask} = useScreenAccess();
   const {period, before, today} = when;
-  const load = useCallback(async (): Promise<{report: ScreenReport; days: ScreenDay[]; ever: boolean} | null> => {
+  const load = useCallback(async (): Promise<ScreenRead | null> => {
     if (!userId) {
       return null;
     }
@@ -31,8 +43,8 @@ export const useScreenReport = () => {
       getEntriesIn(userId, period.window),
       hasScreenDays(userId),
     ]);
-    const report = screenReport({days, before: daysBefore, entries}, daysOf(period.period), today, Date.now());
-    return {report, days, ever};
+    const report = screenReport({days, before: daysBefore}, daysOf(period.period), today);
+    return {report, days, ever, habits: phoneHabits(days, today), during: appsDuring(days, entries, Date.now())};
   }, [userId, period, before, today]);
   const read = useFreshRead(load, TABLES);
   useEffect(() => {

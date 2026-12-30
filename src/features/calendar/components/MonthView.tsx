@@ -15,6 +15,8 @@ import {useThemeColors} from '../../../ui/hooks/useThemeColors';
 import {RADIUS, SPACE} from '../../../ui/globalStyles';
 import type {CalendarRows} from '../../../domain/calendarDay';
 import {lastDayOf, type Period} from '../../../domain/period';
+import {phoneTime, type ScreenDay} from '../../../domain/screenTime';
+import {HOUR_MS} from '../../../domain/time';
 import type {IsoDay} from '../../../domain/types';
 import {weekdayOf} from '../../../domain/weekdays';
 import {formatDisplayDate, getWeekdayShortNames} from '../../../platform/dateFormat';
@@ -25,13 +27,17 @@ import {openTasksOf, useDaySpoken} from '../hooks/useDaySpoken';
 import {BlocksReport} from './BlocksReport';
 import {DayMoney} from './DayMoney';
 import {DiaryMark} from './DiaryMark';
-import {DayPicture} from './DayPicture';
+import {DayBar} from './DayBar';
 import {SpanHead} from './SpanHead';
 
 interface MonthViewProps {
   period: Period;
   today: IsoDay;
   rows: CalendarRows | null;
+  /** The phone's use by day; empty while it is hidden. */
+  phone: ReadonlyMap<IsoDay, ScreenDay>;
+  /** The button that shows or hides it. */
+  appsToggle: React.ReactNode;
   onOpenDay: (day: IsoDay) => void;
   scroller: React.RefObject<ScrollViewInstance | null>;
   onScroll: ScrollViewProps['onScroll'];
@@ -39,12 +45,15 @@ interface MonthViewProps {
 }
 
 const GAP = 4;
+const LEAST_FULL_MS = 8 * HOUR_MS;
 
-/** A month of small days: each a picture of how its time went, what it cost, and marks where something is still to do and where something was written. */
+/** A month of small days: how long each one's time was and on what, what it cost, and marks where something is still to do and where something was written. */
 export const MonthView: React.FC<MonthViewProps> = ({
   period,
   today,
   rows,
+  phone,
+  appsToggle,
   onOpenDay,
   scroller,
   onScroll,
@@ -58,6 +67,12 @@ export const MonthView: React.FC<MonthViewProps> = ({
   const month = useCalendarDays(rows, period, today);
   const {width} = useWindowDimensions();
   const cell = Math.floor((width - 2 * SPACE.md - 6 * GAP) / 7);
+  // The longest day fills its cell; a month hardly timed does not look like a full one.
+  const fullMs = Math.max(
+    LEAST_FULL_MS,
+    ...(month?.days ?? []).map(({timedMs}) => timedMs),
+    ...[...phone.values()].map(({ms}) => ms),
+  );
   const blanks = leadingBlanks(weekdayOf(period.start), weekStart);
   return (
     <ScrollView
@@ -74,8 +89,9 @@ export const MonthView: React.FC<MonthViewProps> = ({
         })}
         ms={month?.timedMs ?? 0}
         spent={month?.spent ?? 0}
-        unplanned={rows !== null && rows.rules.length === 0}
-      />
+        phoneMs={phoneTime(phone)}>
+        {appsToggle}
+      </SpanHead>
       <View style={styles.grid} importantForAccessibility="no-hide-descendants">
         {rotateWeekdays(getWeekdayShortNames(), weekStart).map(name => (
           <PrimaryText
@@ -100,7 +116,11 @@ export const MonthView: React.FC<MonthViewProps> = ({
               accessibilityRole="button"
               accessibilityLabel={spokenOf(picture)}
               testID={`month-${picture.day}`}
-              style={({pressed}) => [{width: cell}, pressed && styles.pressed]}>
+              style={({pressed}) => [
+                styles.day,
+                {width: cell, borderColor: colors.divider},
+                pressed && styles.pressed,
+              ]}>
               <View style={styles.head}>
                 <View style={[styles.date, current && {backgroundColor: colors.accent}]}>
                   <PrimaryText
@@ -117,7 +137,7 @@ export const MonthView: React.FC<MonthViewProps> = ({
                 ) : null}
                 <DiaryMark picture={picture} />
               </View>
-              <DayPicture picture={picture} />
+              <DayBar picture={picture} phoneMs={phone.get(picture.day)?.ms ?? null} fullMs={fullMs} />
               <DayMoney spent={picture.spent} testID={`spent-${picture.day}`} />
             </Pressable>
           );
@@ -131,7 +151,7 @@ export const MonthView: React.FC<MonthViewProps> = ({
 };
 
 const styles = StyleSheet.create({
-  grid: {flexDirection: 'row', flexWrap: 'wrap', columnGap: GAP, rowGap: SPACE.sm, marginHorizontal: SPACE.md},
+  grid: {flexDirection: 'row', flexWrap: 'wrap', columnGap: GAP, rowGap: SPACE.xs, marginHorizontal: SPACE.md},
   weekday: {textAlign: 'center', marginBottom: SPACE.xs},
   head: {height: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3},
   date: {
@@ -143,6 +163,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   due: {width: 5, height: 5, borderRadius: 3},
+  day: {borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 3, paddingBottom: 4},
   report: {marginHorizontal: SPACE.lg},
   pressed: {opacity: 0.6},
 });

@@ -15,7 +15,7 @@ const TABLES: readonly WatchedTable[] = ['time_entries', 'expenses'];
 /** The Time report's period and figures. `asked` opens the week of a day (useReportPeriod). */
 export const useTimeReport = (asked?: {week: IsoDay}) => {
   const userId = useAppSelector(selectUserId);
-  const {length, chooseLength, back, shift, period} = useReportPeriod(asked);
+  const {length, chooseLength, back, shift, period, weekOffset, monthStartDay} = useReportPeriod(asked);
 
   const [read, setRead] = useState<{of: typeof period; rows: TimeReportRows; now: number} | null>(null);
   const request = useRef(0);
@@ -40,5 +40,6 @@ export const useTimeReport = (asked?: {week: IsoDay}) => {
     [read, period],
   );
 
-  return {length, chooseLength, back, shift, period, report};
+  const entries = read && read.of === period ? read.rows.entries : null;
+  return {length, chooseLength, back, shift, period, report, entries, weekOffset, monthStartDay};
 };

@@ -17,13 +17,13 @@ const MOST_CHOICES = 5;
 /**
  * The swap in the monthly review: which thing for which, how many times, and what that comes to. It begins
  * with a pair out of the user's own payments; every part of it can be chosen anew. Null when nothing was
- * paid for often enough to do it less.
+ * paid for often enough to do it less. `startWith` names the thing to begin with.
  */
-export const useSwap = (rows: SwapRows) => {
+export const useSwap = (rows: SwapRows, startWith: string | null = null) => {
   const things = useMemo(() => paidThings(rows), [rows]);
   const first = useMemo(() => firstSwap(things, rows.grown), [things, rows]);
   /** What the user chose, by name; null while it is as suggested. */
-  const [fromName, setFromName] = useState<string | null>(null);
+  const [fromName, setFromName] = useState<string | null>(startWith);
   const [toName, setToName] = useState<string | null>(null);
   /** The other thing is one the user names: '' until typed, null while it is one of those offered. */
   const [typed, setTyped] = useState<string | null>(null);
@@ -52,7 +52,7 @@ export const useSwap = (rows: SwapRows) => {
   const times = Math.min(from.times, chosenTimes ?? Math.max(1, Math.round(from.times / 2)));
   return {
     /** What there could be less of, the chosen one among them. */
-    froms: froms.slice(0, MOST_CHOICES),
+    froms: froms.filter((thing, index) => index < MOST_CHOICES || thing === from),
     from,
     chooseFrom: (chosen: string) => {
       setFromName(chosen);

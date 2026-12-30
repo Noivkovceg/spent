@@ -87,6 +87,8 @@ export const TurnPages: React.FC<TurnPagesProps> = ({at, of, onTurn, canGoForwar
     () =>
       Gesture.Pan()
         .withTestId('turn-pages')
+        // Two fingers are for looking closer (the calendar), not for turning.
+        .maxPointers(1)
         .activeOffsetX([-SIDEWAYS, SIDEWAYS])
         .failOffsetY([-UPDOWN, UPDOWN])
         .onUpdate(({translationX}) => {

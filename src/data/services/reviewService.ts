@@ -11,7 +11,8 @@ import {getHabitEntries, getHabits} from './habitService';
 import {getRefundRowsByMonth} from './refundService';
 import {getScreenDays} from './screenTimeService';
 import {getEntriesIn} from './timeService';
-import {windowOf, type GoalRows} from '../../domain/goalProgress';
+import {windowOf} from '../../domain/goalProgress';
+import type {DayRows} from '../../domain/goTogether';
 import {lookBack} from '../../domain/habitDays';
 import type {ReviewRows} from '../../domain/monthFindings';
 import {shiftIsoDay} from '../../domain/dates';
@@ -126,7 +127,7 @@ export const getWeekStatRows = async (userId: string, both: Period) => {
 const HABIT_LOOK_BACK = 31;
 
 /** What the goals of a month are measured by. */
-export const getGoalRows = async (userId: string, period: Period): Promise<GoalRows> => {
+export const getGoalRows = async (userId: string, period: Period): Promise<DayRows> => {
   const [payments, refunds, entries, habits, habitEntries, screen] = await Promise.all([
     getAllExpensesByMonth(userId, period),
     getRefundRowsByMonth(userId, period),

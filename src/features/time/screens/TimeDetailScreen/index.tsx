@@ -84,7 +84,7 @@ export const TimeDetailScreen: React.FC = () => {
           day: week ? formatDisplayDate(period.start, 'dayMonth') : formatMonthLabel(period),
           length: formatDuration(ms),
         }),
-        ms,
+        value: ms,
       })),
     [shown?.bars, week, t, formatDuration],
   );
@@ -106,7 +106,7 @@ export const TimeDetailScreen: React.FC = () => {
       key: String(index),
       label: shortNames[index] ?? '',
       spoken: t('timeReport.daySpoken', {day: names[index] ?? '', length: formatDuration(ms)}),
-      ms,
+      value: ms,
     }));
   }, [detail?.weekdays, t, formatDuration]);
   const [weekday, setWeekday] = useState<string | null>(null);
@@ -211,7 +211,7 @@ export const TimeDetailScreen: React.FC = () => {
 
             <SectionHeader
               title={t('timeReport.byWeekday')}
-              trailing={pickedWeekday ? formatDuration(pickedWeekday.ms) : undefined}
+              trailing={pickedWeekday ? formatDuration(pickedWeekday.value) : undefined}
             />
             <View style={[gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
               <DayBars

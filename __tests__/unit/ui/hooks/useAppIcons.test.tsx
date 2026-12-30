@@ -1,9 +1,9 @@
 /** The apps' icons on the Phone page: asked for once a list, and a failure leaves the places empty. */
 import {act} from '@testing-library/react-native';
-import * as phone from '../../../../../src/data/screenTime';
-import {useAppIcons} from '../../../../../src/features/time/hooks/useAppIcons';
-import * as errorLog from '../../../../../src/platform/errorLog';
-import {renderHookInApp} from '../../../../harness/render';
+import * as phone from '../../../../src/data/screenTime';
+import {useAppIcons} from '../../../../src/ui/hooks/useAppIcons';
+import * as errorLog from '../../../../src/platform/errorLog';
+import {renderHookInApp} from '../../../harness/render';
 
 afterEach(() => jest.restoreAllMocks());
 

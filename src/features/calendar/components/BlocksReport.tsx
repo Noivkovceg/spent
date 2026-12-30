@@ -57,7 +57,7 @@ const BlockDetail: React.FC<{total: BlockTotal; average: string}> = ({total: {da
               ? String(Number(day.slice(8)))
               : '',
           spoken: t('timeReport.daySpoken', {day: formatDisplayDate(day, 'weekdayLong'), length: formatDuration(ms)}),
-          ms,
+          value: ms,
         }))}
         selectedKey={pickedDay}
         onSelect={key => setPickedDay(current => (current === key ? null : key))}
