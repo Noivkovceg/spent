@@ -1,7 +1,6 @@
 /** The to-do page's list (Spent, stage 4): what it reads, and that a write that fails is told. The rest is on the page. */
 import {act, waitFor} from '@testing-library/react-native';
 import {database} from '../../../../../src/data/database/database';
-import {shiftIsoDay, todayIsoDay} from '../../../../../src/domain/dates';
 import {DAY_MS} from '../../../../../src/domain/time';
 import {createTask, setTaskDone} from '../../../../../src/data/services/taskService';
 import {useTaskList} from '../../../../../src/features/time/hooks/useTaskList';
@@ -36,7 +35,7 @@ it('holds what is open and what was done in the last week, not what was done bef
 });
 
 it('says so when it cannot save, and keeps the words', async () => {
-  await createTask(seed.userId, {title: 'Late', plannedDay: shiftIsoDay(todayIsoDay(), -1)});
+  await createTask(seed.userId, {title: 'Late'});
   const {result} = await renderHookInApp(() => useTaskList());
   await waitFor(() => expect(result.current.tasks).toHaveLength(1));
   const failNext = () => jest.spyOn(database, 'write').mockRejectedValueOnce(new Error('disk full'));
@@ -47,8 +46,6 @@ it('says so when it cannot save, and keeps the words', async () => {
   });
   expect(added).toBe(false);
   failNext();
-  await act(() => result.current.moveToToday(result.current.tasks ?? []));
-  failNext();
   await act(() => result.current.reorder(['x']));
-  expect(dialogsSaid()).toEqual(Array.from({length: 3}, () => 'error: tasks.saveFailed'));
+  expect(dialogsSaid()).toEqual(Array.from({length: 2}, () => 'error: tasks.saveFailed'));
 });

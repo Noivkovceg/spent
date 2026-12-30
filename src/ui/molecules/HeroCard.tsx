@@ -10,7 +10,8 @@ import {RISE} from '../motion';
 interface HeroCardProps {
   /** What the figure is ("Spent this month"). */
   label: string;
-  figure: string;
+  /** Left out by a card that is a list of its own (several timers): its children follow the label. */
+  figure?: string;
   /** The figure is a clock that runs: it changes every second, and just changes. */
   runs?: boolean;
   /** A quiet sentence under the figure. */
@@ -42,23 +43,24 @@ export const HeroCard: React.FC<HeroCardProps> = ({
 }) => {
   const colors = useThemeColors();
   const spoken = accessibilityLabel ?? [label, figure, note].filter(Boolean).join(', ');
-  const block = (
-    <>
-      {/* A new figure comes up in the old one's place. */}
-      <LayoutAnimationConfig skipEntering>
-        <Animated.View key={runs ? 'clock' : figure} entering={RISE}>
-          <Amount token="hero" color={colors.onHero}>
-            {figure}
-          </Amount>
-        </Animated.View>
-      </LayoutAnimationConfig>
-      {note ? (
-        <PrimaryText token="meta" color={colors.onHeroQuiet} style={styles.note}>
-          {note}
-        </PrimaryText>
-      ) : null}
-    </>
-  );
+  const block =
+    figure === undefined ? null : (
+      <>
+        {/* A new figure comes up in the old one's place. */}
+        <LayoutAnimationConfig skipEntering>
+          <Animated.View key={runs ? 'clock' : figure} entering={RISE}>
+            <Amount token="hero" color={colors.onHero}>
+              {figure}
+            </Amount>
+          </Animated.View>
+        </LayoutAnimationConfig>
+        {note ? (
+          <PrimaryText token="meta" color={colors.onHeroQuiet} style={styles.note}>
+            {note}
+          </PrimaryText>
+        ) : null}
+      </>
+    );
   return (
     <Animated.View entering={RISE} testID={testID} style={[styles.card, {backgroundColor: colors.hero}]}>
       <View style={styles.head}>
@@ -67,7 +69,7 @@ export const HeroCard: React.FC<HeroCardProps> = ({
         </PrimaryText>
         {trailing ?? null}
       </View>
-      {onPress ? (
+      {block === null ? null : onPress ? (
         <Pressable
           onPress={onPress}
           accessibilityRole="button"
@@ -80,7 +82,9 @@ export const HeroCard: React.FC<HeroCardProps> = ({
           {block}
         </View>
       )}
-      {children ? <View style={[styles.foot, {borderTopColor: colors.heroRaise}]}>{children}</View> : null}
+      {children ? (
+        <View style={block ? [styles.foot, {borderTopColor: colors.heroRaise}] : undefined}>{children}</View>
+      ) : null}
     </Animated.View>
   );
 };

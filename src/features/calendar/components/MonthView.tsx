@@ -1,5 +1,13 @@
 import React from 'react';
-import {Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type ScrollViewProps} from 'react-native';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+  type ScrollViewProps,
+  type ScrollViewInstance,
+} from 'react-native';
 import {PrimaryText} from '../../../ui/atoms/PrimaryText';
 import {useListEndSpace} from '../../../ui/context/BottomBarContext';
 import {usePreference} from '../../../ui/hooks/usePreference';
@@ -25,6 +33,7 @@ interface MonthViewProps {
   today: IsoDay;
   rows: CalendarRows | null;
   onOpenDay: (day: IsoDay) => void;
+  scroller: React.RefObject<ScrollViewInstance | null>;
   onScroll: ScrollViewProps['onScroll'];
   scrollEventThrottle: number;
 }
@@ -37,6 +46,7 @@ export const MonthView: React.FC<MonthViewProps> = ({
   today,
   rows,
   onOpenDay,
+  scroller,
   onScroll,
   scrollEventThrottle,
 }) => {
@@ -51,6 +61,7 @@ export const MonthView: React.FC<MonthViewProps> = ({
   const blanks = leadingBlanks(weekdayOf(period.start), weekStart);
   return (
     <ScrollView
+      ref={scroller}
       testID="month-view"
       showsVerticalScrollIndicator={false}
       onScroll={onScroll}

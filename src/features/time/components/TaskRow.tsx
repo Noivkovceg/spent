@@ -25,6 +25,8 @@ interface TaskRowProps {
   onTick: (task: TaskData) => void;
   onStart: (task: TaskData) => void;
   onStop: (entryId: string) => void;
+  /** Held down: all that can be done with it. */
+  onMenu: (task: TaskData, runningEntryId?: string) => void;
   /** Offered in place of Start on a late task: it is for today now. */
   onToday?: (task: TaskData) => void;
   /** It stands under its day already ("Tomorrow"): the date is not said again. */
@@ -33,7 +35,20 @@ interface TaskRowProps {
 
 /** One task: tick it off, start its timer, or tap it to change it. */
 export const TaskRow: React.FC<TaskRowProps> = React.memo(
-  ({task, category, today, runningEntryId, progress, onOpen, onTick, onStart, onStop, onToday, dayKnown = false}) => {
+  ({
+    task,
+    category,
+    today,
+    runningEntryId,
+    progress,
+    onOpen,
+    onTick,
+    onStart,
+    onStop,
+    onMenu,
+    onToday,
+    dayKnown = false,
+  }) => {
     const {t} = useTranslation();
     const colors = useThemeColors();
     const formatDuration = useFormatDuration();
@@ -81,6 +96,7 @@ export const TaskRow: React.FC<TaskRowProps> = React.memo(
       [runningEntryId, onStop, onStart, task],
     );
     const toToday = useCallback(() => onToday?.(task), [onToday, task]);
+    const openMenu = useCallback(() => onMenu(task, runningEntryId), [onMenu, runningEntryId, task]);
     const movable = overdue && !running && onToday !== undefined;
     const tickLabel = done ? t('tasks.markOpen', {title: task.title}) : t('tasks.markDone', {title: task.title});
     const onAction = useCallback(
@@ -95,9 +111,12 @@ export const TaskRow: React.FC<TaskRowProps> = React.memo(
           case 'today':
             toToday();
             break;
+          case 'menu':
+            openMenu();
+            break;
         }
       },
-      [tick, startOrStop, toToday],
+      [tick, startOrStop, toToday, openMenu],
     );
     return (
       <Row
@@ -128,12 +147,14 @@ export const TaskRow: React.FC<TaskRowProps> = React.memo(
         }
         chevron={false}
         onPress={() => onOpen(task)}
+        onLongPress={openMenu}
         accessibilityLabel={[task.title, ...marks, ...parts].join(', ')}
         accessibilityState={done ? {checked: true} : undefined}
         accessibilityActions={[
           {name: 'tick', label: tickLabel},
           ...(movable ? [{name: 'today', label: t('tasks.toToday')}] : []),
           ...(done ? [] : [{name: 'timer', label: running ? t('time.stop') : t('time.start')}]),
+          {name: 'menu', label: t('common.moreActions')},
         ]}
         onAccessibilityAction={onAction}
         testID={`task-${task.id}`}

@@ -15,7 +15,7 @@ class TimerFinishActivity : Activity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     val entry = intent.getStringExtra(EXTRA_ENTRY).orEmpty()
-    if (TimerStore.state(this)?.running?.id == entry) TimerStore.queueStop(this)
+    if (TimerStore.state(this)?.timers.orEmpty().any { it.id == entry }) TimerStore.queueStop(this, entry)
     TimerWidgetProvider.updateAll(applicationContext)
     val asking = if (intent.getBooleanExtra(EXTRA_NAMED, false)) "" else "finish=1&"
     startActivity(

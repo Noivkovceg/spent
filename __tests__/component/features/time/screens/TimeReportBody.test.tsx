@@ -118,8 +118,9 @@ it('steps back to earlier weeks, with the empty state where nothing was recorded
   expect(await screen.findByText('No time recorded here')).toBeTruthy();
   expect(screen.queryByText('By category')).toBeNull();
   await press('Later');
-  await press('Later');
+  await press('This week'); // the way back in one tap
   expect(await total().findByText('4 h 15 min')).toBeTruthy();
+  expect(screen.queryByTestId('go-now')).toBeNull();
 });
 
 it('the month holds the whole month, beside as many days of the one before', async () => {

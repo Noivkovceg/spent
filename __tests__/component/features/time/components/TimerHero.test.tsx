@@ -1,6 +1,6 @@
 /**
- * The Today screen's deep card while a timer runs (Spent, stage 1): it counts by itself, second by
- * second, and is read out in minutes, once. Its buttons are proved on the Today screen.
+ * The Today screen's deep card (Spent, stage 1): every timer that runs, each counting by
+ * itself, second by second, and read out in minutes, once; and what was just stopped, to go on with.
  */
 import React from 'react';
 import {act, fireEvent, screen} from '@testing-library/react-native';
@@ -38,20 +38,10 @@ const entry = (title: string, startAt: number, endAt: number | null): TimeEntryD
   startAt,
   endAt,
 });
-const onStop = jest.fn();
+const on = {onStart: jest.fn(), onStop: jest.fn(), onChange: jest.fn(), onGoOn: jest.fn()};
+beforeEach(() => jest.clearAllMocks());
 const show = (entries: TimeEntryData[], ...running: TimeEntryData[]) =>
-  renderWithTheme(
-    <TimerHero
-      day="2026-11-06"
-      label="Time today"
-      entries={entries}
-      running={running}
-      onStart={jest.fn()}
-      onMeanwhile={jest.fn()}
-      onStop={onStop}
-      onChange={jest.fn()}
-    />,
-  );
+  renderWithTheme(<TimerHero day="2026-11-06" label="Time today" entries={entries} running={running} {...on} />);
 
 it("counts by the second beside the day's total, and is read out in minutes", async () => {
   const running = entry('Walk', at('11:55:53'), null);
@@ -73,16 +63,66 @@ it('one started before midnight gives the day only its own share', async () => {
   expect(screen.getByText('No name yet')).toBeTruthy();
 });
 
-it('with two at once shows both, each with its own Stop, and offers no third', async () => {
+/** Past the moment in which a second tap is taken for a slip. */
+const wait = () => act(async () => jest.advanceTimersByTime(1000));
+
+it('with several shows each in full: its own clock, its own Stop and its own page', async () => {
   const work = entry('Work', at('09:00:00'), null);
+  const unnamed = entry('', at('11:00:00'), null);
   const call = entry('Call', at('11:50:00'), null);
-  await show([work, call], call, work);
-  expect(screen.getByText('10:00')).toBeTruthy();
-  expect(screen.getByText('Today 3 h')).toBeTruthy(); // not 3 h 10 min: the call was during the work
-  expect(screen.getByText('Also going: Work, since 09:00')).toBeTruthy();
-  expect(screen.queryByRole('button', {name: 'Meanwhile'})).toBeNull();
-  const [first, second] = screen.getAllByRole('button', {name: 'Stop'});
-  await fireEvent.press(first!);
-  await fireEvent.press(second!);
-  expect(onStop.mock.calls).toEqual([[call], [work]]);
+  await show([work, unnamed, call], call, unnamed, work);
+  expect(screen.getByText('3 timers running')).toBeTruthy();
+  expect(screen.getAllByText(/^\d+:\d\d(:\d\d)?$/).map(node => node.props['children'])).toEqual([
+    '10:00',
+    '1:00:00',
+    '3:00:00',
+  ]);
+  expect(screen.getByLabelText('No name yet, Running since 11:00, 1 h')).toBeTruthy();
+  expect(screen.getByText('Today 3 h')).toBeTruthy(); // not 4 h 10 min: the others were during the work
+  await fireEvent.press(screen.getByRole('button', {name: 'Stop Work'}));
+  // The rows move up under the finger: a second tap at once is not for the one that came there.
+  await fireEvent.press(screen.getByRole('button', {name: 'Stop Call'}));
+  expect(on.onStop.mock.calls).toEqual([[work]]);
+  await wait();
+  await fireEvent.press(screen.getByRole('button', {name: 'Stop Call'}));
+  expect(on.onStop.mock.calls).toEqual([[work], [call]]);
+  await fireEvent.press(screen.getByRole('button', {name: 'Change Work'}));
+  await fireEvent.press(screen.getByLabelText('Call, Running since 11:50, 10 min'));
+  expect(on.onChange.mock.calls).toEqual([[work], [call]]);
+  await wait();
+  await fireEvent.press(screen.getByRole('button', {name: 'Start another timer'}));
+  expect(on.onStart).toHaveBeenCalledTimes(1);
+});
+
+it('while one runs another can be started, and the first is stopped or changed by itself', async () => {
+  const walk = entry('Walk', at('11:30:00'), null);
+  await show([walk], walk);
+  await fireEvent.press(screen.getByRole('button', {name: 'Start another timer'}));
+  expect(on.onStart).toHaveBeenCalledTimes(1);
+  await fireEvent.press(screen.getByRole('button', {name: 'common.change'}));
+  expect(on.onChange).toHaveBeenCalledWith(walk);
+  await wait();
+  await fireEvent.press(screen.getByRole('button', {name: 'Stop'}));
+  expect(on.onStop).toHaveBeenCalledWith(walk);
+});
+
+it('what was stopped a moment ago is offered to go on with, until a quarter of an hour has gone', async () => {
+  const walk = entry('Walk', at('11:00:00'), at('11:55:00'));
+  await show([entry('Tea', at('10:00:00'), at('10:10:00')), walk]);
+  expect(screen.getByText('Walk, stopped at 11:55')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', {name: 'Continue Walk'}));
+  expect(on.onGoOn).toHaveBeenCalledWith(walk);
+  await act(async () => jest.advanceTimersByTime(11 * 60_000));
+  expect(screen.queryByRole('button', {name: 'Continue Walk'})).toBeNull();
+});
+
+it('it is offered beside what still runs as well, but not once the same thing runs again', async () => {
+  const call = entry('Call', at('11:20:00'), at('11:58:00'));
+  const work = entry('Work', at('09:00:00'), null);
+  await show([work, call], work);
+  expect(screen.getByRole('button', {name: 'Continue Call'})).toBeTruthy();
+  await screen.unmount();
+  const again = entry('call', at('11:59:00'), null);
+  await show([work, call, again], again, work);
+  expect(screen.queryByRole('button', {name: 'Continue Call'})).toBeNull();
 });

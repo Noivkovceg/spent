@@ -8,7 +8,7 @@ import {getTaskById} from '../../data/services/taskService';
 import {observeTables} from '../../data/services/tableChanges';
 import {hasTimerWidget, writeTimerSnapshot} from '../../data/timerWidget';
 import {todayIsoDay} from '../../domain/dates';
-import {coveredPerDay, daySpan, durationOf, HOUR_MS, MINUTE_MS, type TimeEntryData} from '../../domain/time';
+import {coveredPerDay, daySpan, durationOf, HOUR_MS, MINUTE_MS, SLIP_MS, type TimeEntryData} from '../../domain/time';
 import {afterInteractions} from '../../platform/afterInteractions';
 import {appLockPreference} from '../../platform/appLockPreference';
 import {appendErrorLog} from '../../platform/errorLog';
@@ -24,8 +24,8 @@ import {widgetFaces} from './face';
  */
 
 const DEBOUNCE_MS = 300;
-/** The recent things the widget offers to start again. */
-const QUICK = 3;
+/** The recent things told: three fit on the widget, which leaves out those that run. */
+const QUICK = 6;
 
 /** When the time planned for the timer's task is used up, counting what was spent on it before; 0 for no plan. */
 const planOf = async ({id, taskId, startAt}: TimeEntryData): Promise<{plannedMs: number; dueAt: number}> => {
@@ -45,6 +45,12 @@ const asRunning = async (entry: TimeEntryData) => {
   return {id, title, startAt, ...(await planOf(entry))};
 };
 
+/** The one stopped last, while a press on the widget may still take that back; null when it is too long ago. */
+const lastStopped = (entries: readonly TimeEntryData[], now: number): TimeEntryData | null => {
+  const ended = entries.filter(({endAt}) => endAt !== null && now - endAt <= SLIP_MS);
+  return ended.sort((a, b) => (a.endAt ?? 0) - (b.endAt ?? 0)).at(-1) ?? null;
+};
+
 const computeTimerSnapshot = async (now: number): Promise<string> => {
   const t = i18n.t.bind(i18n);
   const [user] = await getAllUsers();
@@ -53,17 +59,16 @@ const computeTimerSnapshot = async (now: number): Promise<string> => {
     ? await Promise.all([
         getRunningEntries(user.id),
         getEntriesIn(user.id, daySpan(day)),
-        getRecentTitles(user.id, QUICK + 1),
+        getRecentTitles(user.id, QUICK),
       ])
     : [[], [], []];
-  const [running] = going;
-  // With two at once, the one that was there first: from its start on, every minute is counted by the widget.
-  const below = going.length > 1 ? going[going.length - 1] : undefined;
-  const countedFrom = (below ?? running)?.startAt ?? now;
+  // From the start of the one that was there first, every minute is counted by the widget.
+  const countedFrom = going.at(-1)?.startAt ?? now;
+  const stopped = lastStopped(entries, now);
   return JSON.stringify({
     ready: user !== undefined,
     day,
-    // The finished time only, up to where the running one starts: the widget adds that, which grows without the app.
+    // The finished time only, up to where the first running one starts: the widget adds those, which grow without the app.
     dayMs:
       coveredPerDay(
         entries.flatMap(({startAt, endAt}) =>
@@ -72,15 +77,17 @@ const computeTimerSnapshot = async (now: number): Promise<string> => {
         [day],
         now,
       )[0] ?? 0,
-    running: running ? await asRunning(running) : null,
-    below: below ? await asRunning(below) : null,
+    // The one started last first.
+    timers: await Promise.all(going.map(asRunning)),
+    stopped: stopped ? {...(await asRunning(stopped)), endAt: stopped.endAt} : null,
     notice: timerNoticePreference.get(),
     askAfterMs: timerAskHoursPreference.get() * HOUR_MS,
     // What was timed before is not named on the home screen of a locked app.
-    quick: (appLockPreference.get() ? [] : recent)
-      .filter(item => item.title !== running?.title)
-      .slice(0, QUICK)
-      .map(item => ({title: item.title, taskId: item.taskId ?? '', categoryId: item.categoryId ?? ''})),
+    quick: (appLockPreference.get() ? [] : recent).map(item => ({
+      title: item.title,
+      taskId: item.taskId ?? '',
+      categoryId: item.categoryId ?? '',
+    })),
     ...widgetFaces(),
     words: {
       start: t('time.start'),
@@ -93,7 +100,11 @@ const computeTimerSnapshot = async (now: number): Promise<string> => {
       minutes: t('time.minutes', {minutes: '{m}'}),
       startOf: t('timerWidget.startOf', {title: '{t}'}),
       openToStart: t('timerWidget.openToStart'),
-      also: t('timerWidget.also', {title: '{t}'}),
+      more: t('timerWidget.more', {total: '{n}'}),
+      another: t('timerWidget.another'),
+      anotherSpoken: t('time.another'),
+      stopped: t('timerWidget.stopped', {title: '{t}'}),
+      goOn: t('time.goOn'),
       ask: t('timerWidget.ask', {title: '{t}'}),
       ranFor: t('timerWidget.ranFor', {length: '{t}'}),
       due: t('timerWidget.due', {title: '{t}'}),

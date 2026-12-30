@@ -40,10 +40,14 @@ class TimerRendererTest {
 
   private fun state(snapshot: JSONObject): TimerState = checkNotNull(TimerState.parse(snapshot.toString()))
 
-  private fun height(dp: Int) = Bundle().apply { putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, dp) }
+  private fun height(dp: Int, widthDp: Int = 330) =
+      Bundle().apply {
+        putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, dp)
+        putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, widthDp)
+      }
 
-  private fun draw(state: TimerState?, heightDp: Int = 60): View =
-      TimerRenderer.build(context, height(heightDp), state).apply(context, FrameLayout(context))
+  private fun draw(state: TimerState?, heightDp: Int = 100, widthDp: Int = 330): View =
+      TimerRenderer.build(context, height(heightDp, widthDp), state).apply(context, FrameLayout(context))
 
   /** Every text the widget shows: a view inside a hidden group is not shown either. */
   private fun textsOf(view: View): List<String> =
@@ -62,11 +66,13 @@ class TimerRendererTest {
   private fun View.clocked(): Long = SystemClock.elapsedRealtime() - findViewById<Chronometer>(R.id.timer_clock).base
 
   /** What the button with this [request] number sends to the widget's own receiver, or null when it sends nothing. */
-  private fun sent(request: Int, action: String): Intent? =
+  private fun sent(request: Int, action: String, about: String? = null): Intent? =
       PendingIntent.getBroadcast(
               context,
               request,
-              Intent(context, TimerWidgetProvider::class.java).setAction(action),
+              Intent(context, TimerWidgetProvider::class.java)
+                  .setAction(action)
+                  .setData(about?.let(TimerRenderer::about)),
               PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
           )
           ?.let { shadowOf(it).savedIntent }
@@ -119,7 +125,21 @@ class TimerRendererTest {
     assertTrue(textsOf(view).toString(), textsOf(view).containsAll(listOf("Running", "Reading")))
     assertEquals("Stop, Reading", view.said(R.id.timer_action))
     assertTrue("${view.clocked()} ms", view.clocked() in 10 * MINUTE..11 * MINUTE)
-    checkNotNull(sent(1, TimerWidgetProvider.stopAction(context)))
+    val press = checkNotNull(sent(1, TimerWidgetProvider.stopAction(context), about = "e1"))
+    assertEquals("e1", press.getStringExtra(TimerWidgetProvider.EXTRA_ENTRY))
+  }
+
+  /** A cell high there is room for two lines: what runs is worth more than the word "Running". */
+  @Test
+  fun `a low widget says what runs over its clock, not under it`() {
+    val s = state(snapshot(running = running("e1", "Reading", System.currentTimeMillis()), quick = listOf(quick("Walk"))))
+    // Low, and with its room taken by the quick starts.
+    for (heightDp in listOf(60, 118)) {
+      val texts = textsOf(draw(s, heightDp))
+      assertEquals("Reading", texts.first())
+      assertTrue(texts.toString(), "Running" !in texts)
+    }
+    assertEquals(listOf("Time today", "0 min"), textsOf(draw(state(snapshot()), 60)))
   }
 
   @Test
@@ -139,7 +159,7 @@ class TimerRendererTest {
         PendingIntent.getActivity(
             context,
             1,
-            Intent(context, TimerFinishActivity::class.java),
+            Intent(context, TimerFinishActivity::class.java).setData(TimerRenderer.about("e1")),
             PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
         )
     val intent = shadowOf(checkNotNull(opened)).savedIntent
@@ -157,8 +177,66 @@ class TimerRendererTest {
       assertEquals("button, $s", s != null, view.shows(R.id.timer_action))
       assertEquals("clock, $s", s?.running != null, view.shows(R.id.timer_clock))
       assertEquals("total, $s", s != null && s.running == null, view.shows(R.id.timer_total))
-      assertEquals("quick starts, $s", !s?.quick.isNullOrEmpty(), view.shows(R.id.timer_quick))
+      assertEquals("quick starts, $s", s != null, view.shows(R.id.timer_quick))
+      assertTrue(view.shows(R.id.timer_one) && !view.shows(R.id.timer_rows))
     }
+  }
+
+  // Several at once
+
+  private val now = System.currentTimeMillis()
+  private val call = running("e3", "Call", now - 4 * MINUTE)
+  private val before = listOf(running("e2", "", now - 20 * MINUTE), running("e1", "Reading", now - HOUR))
+
+  @Test
+  fun `each of several has its own name, clock and Stop`() {
+    val view = draw(state(snapshot(running = call, others = before, quick = listOf(quick("Walk")))), 202)
+    assertTrue(!view.shows(R.id.timer_one))
+    val rows = view.findViewById<ViewGroup>(R.id.timer_rows)
+    assertEquals(3, rows.childCount)
+    assertEquals(
+        listOf("Call", "No name yet", "Reading"),
+        (0..2).map { rows.getChildAt(it).findViewById<TextView>(R.id.timer_row_name).text.toString() })
+    assertEquals("Stop, Reading", rows.getChildAt(2).said(R.id.timer_row_stop))
+    val clock = rows.getChildAt(2).findViewById<Chronometer>(R.id.timer_row_clock)
+    assertTrue(SystemClock.elapsedRealtime() - clock.base in HOUR..HOUR + MINUTE)
+    for (id in listOf("e3", "e1")) {
+      assertEquals(
+          id, sent(1, TimerWidgetProvider.stopAction(context), id)?.getStringExtra(TimerWidgetProvider.EXTRA_ENTRY))
+    }
+    // The room for the quick starts comes back once all have theirs.
+    assertTrue(view.shows(R.id.timer_quick))
+  }
+
+  @Test
+  fun `where they do not all fit, it says how many more there are`() {
+    val s = state(snapshot(running = call, others = before, quick = listOf(quick("Walk"))))
+    val low = textsOf(draw(s, 60))
+    assertEquals("Call · 2 more", low.first())
+    val view = draw(s, 118)
+    assertEquals(2, view.findViewById<ViewGroup>(R.id.timer_rows).childCount)
+    assertTrue(textsOf(view).toString(), "No name yet · 1 more" in textsOf(view))
+    assertTrue(!view.shows(R.id.timer_quick))
+  }
+
+  @Test
+  fun `a narrow widget lists them as well, with one button for a new one`() {
+    val s = state(snapshot(running = call, others = before, quick = listOf(quick("Walk"), quick("Letters"))))
+    val view = draw(s, 202, widthDp = 150)
+    assertEquals(3, view.findViewById<ViewGroup>(R.id.timer_rows).childCount)
+    assertTrue(view.shows(R.id.timer_quick_1) && !view.shows(R.id.timer_quick_2))
+    assertEquals("+ New", view.findViewById<TextView>(R.id.timer_quick_text_1).text.toString())
+    // The end of a line may be cut short there: the count comes first.
+    assertEquals("+2 · Call", textsOf(draw(s, 60, widthDp = 150)).first())
+  }
+
+  @Test
+  @Config(sdk = [34])
+  fun `on Android 12 and later, several build with a layout for every height`() {
+    val many = (1..9).map { running("m$it", "Thing $it", now - it * HOUR) }
+    assertEquals(
+        R.layout.spent_timer,
+        TimerRenderer.build(context, null, state(snapshot(running = call, others = many))).layoutId)
   }
 
   // The quick starts
@@ -191,12 +269,14 @@ class TimerRendererTest {
   }
 
   @Test
-  fun `the thing that runs is not offered again, and the others close up`() {
+  fun `beside one that runs, a new one is offered first, and the thing that runs not again`() {
     val startAt = System.currentTimeMillis() - MINUTE
     val view = draw(state(snapshot(running = running("e1", "Walk", startAt), quick = three)), 220)
-    assertEquals("Letters", view.findViewById<TextView>(R.id.timer_quick_text_1).text.toString())
-    assertEquals("Piano", view.findViewById<TextView>(R.id.timer_quick_text_2).text.toString())
-    assertTrue(!view.shows(R.id.timer_quick_3))
+    assertEquals("+ New", view.findViewById<TextView>(R.id.timer_quick_text_1).text.toString())
+    assertEquals("Start another timer", view.said(R.id.timer_quick_1))
+    assertEquals("Letters", view.findViewById<TextView>(R.id.timer_quick_text_2).text.toString())
+    assertEquals("Piano", view.findViewById<TextView>(R.id.timer_quick_text_3).text.toString())
+    assertEquals("", sent(13, TimerWidgetProvider.startAction(context))?.getStringExtra(TimerWidgetProvider.EXTRA_TITLE))
   }
 
   @Test

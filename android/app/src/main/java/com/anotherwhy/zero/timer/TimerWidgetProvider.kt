@@ -35,20 +35,39 @@ class TimerWidgetProvider : AppWidgetProvider() {
     when (intent.action) {
       startAction(context) -> {
         val title = intent.getStringExtra(EXTRA_TITLE).orEmpty()
-        // Two quick taps: the second finds it running. The widget never offers to start what already runs.
-        if (TimerStore.state(context)?.running?.title != title) {
-          TimerStore.queueStart(
-              context,
-              title,
-              intent.getStringExtra(EXTRA_TASK).orEmpty(),
-              intent.getStringExtra(EXTRA_CATEGORY).orEmpty(),
-          )
+        val state = TimerStore.state(context)
+        val slip = state?.slip(System.currentTimeMillis())
+        when {
+          isSecondTap(state, title) -> Unit
+          // Stopped a moment ago, and wanted again: it was a slip, and no second entry is made of it.
+          title.isNotEmpty() && slip?.title == title -> TimerStore.queueResume(context, slip.id)
+          else ->
+              TimerStore.queueStart(
+                  context,
+                  title,
+                  intent.getStringExtra(EXTRA_TASK).orEmpty(),
+                  intent.getStringExtra(EXTRA_CATEGORY).orEmpty(),
+              )
         }
         updateAll(context)
       }
       stopAction(context) -> {
-        // Two quick taps: the second finds nothing running.
-        if (TimerStore.state(context)?.running != null) TimerStore.queueStop(context)
+        val state = TimerStore.state(context)
+        val id = intent.getStringExtra(EXTRA_ENTRY)
+        val timer = if (id == null) state?.running else state?.timers?.find { it.id == id }
+        val now = System.currentTimeMillis()
+        // Two quick taps: the second finds it stopped, or the next one's button come under the finger.
+        if (state != null && timer != null && now - (state.stopped?.at ?: 0L) !in 0 until ONE_PRESS_MS) {
+          TimerStore.queueStop(context, timer.id)
+          if (intent.getBooleanExtra(EXTRA_FROM_NOTICE, false)) TimerNotice.stopped(context, state, timer, now)
+        }
+        updateAll(context)
+      }
+      resumeAction(context) -> {
+        val state = TimerStore.state(context)
+        val id = intent.getStringExtra(EXTRA_ENTRY).orEmpty()
+        if (state?.slip(System.currentTimeMillis())?.id == id) TimerStore.queueResume(context, id)
+        TimerNotice.clearStopped(context)
         updateAll(context)
       }
       midnightAction(context),
@@ -62,15 +81,30 @@ class TimerWidgetProvider : AppWidgetProvider() {
     const val EXTRA_TITLE = "title"
     const val EXTRA_TASK = "taskId"
     const val EXTRA_CATEGORY = "categoryId"
+    const val EXTRA_ENTRY = "entryId"
+    const val EXTRA_FROM_NOTICE = "fromNotice"
+
+    /** Closer together than this, two presses are one double tap. */
+    private const val ONE_PRESS_MS = 700L
+
+    /** Whether to start [title] would start what runs already; one with no name counts only as the double tap it is. */
+    internal fun isSecondTap(state: TimerState?, title: String): Boolean {
+      val now = System.currentTimeMillis()
+      return state?.timers.orEmpty().any {
+        it.title == title && (title.isNotEmpty() || now - it.startAt in 0 until ONE_PRESS_MS)
+      }
+    }
 
     /** Ours by the installed package's name, so a test build beside the real one never shares them. */
     fun startAction(context: Context) = "${context.packageName}.timer.START"
 
     fun stopAction(context: Context) = "${context.packageName}.timer.STOP"
 
+    fun resumeAction(context: Context) = "${context.packageName}.timer.RESUME"
+
     private fun midnightAction(context: Context) = "${context.packageName}.timer.MIDNIGHT"
 
-    /** Redraws every placed timer, the card with everything on it, the running one's notification and the button in the pull-down panel. */
+    /** Redraws every placed timer, the card with everything on it, the running ones' notifications and the button in the pull-down panel. */
     fun updateAll(context: Context) {
       TimerNotice.sync(context)
       TimerTile.refresh(context)

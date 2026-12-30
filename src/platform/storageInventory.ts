@@ -55,6 +55,7 @@ export const KEPT_KEYS: ReadonlySet<string> = new Set([
   'timerAskHours',
   'timerNoticeAsked',
   'gettingStartedHidden',
+  'turnedPage',
   'weekInviteHidden',
   // Spent: "Not now" to the card about backup; after the third it is never said again, also after a wipe
   'backupReminderNotNowTimes',

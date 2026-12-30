@@ -9,9 +9,11 @@ import {appendErrorLog} from '../../../platform/errorLog';
 import {weekStartOffset, weekStartPreference} from '../../../platform/weekStart';
 import {usePreference} from '../../../ui/hooks/usePreference';
 import {useFreshWhileFocused, useToday} from '../../../ui/hooks/useFreshWhileFocused';
+import {useNotDeleted} from '../../../ui/hooks/useNotDeleted';
 import {useMonthStartDay} from '../../../ui/hooks/useMonthStartDay';
 
 const TABLES: readonly WatchedTable[] = ['time_entries', 'expenses'];
+const NONE: TimeReportRows['entries'] = [];
 
 /** One activity or category over the last weeks or months, and one of those looked at closely. */
 export const useTimeDetail = (
@@ -50,6 +52,7 @@ export const useTimeDetail = (
       .catch((error: unknown) => appendErrorLog(error, false));
   }, [userId, periods]);
   useFreshWhileFocused(load, TABLES);
+  const kept = useNotDeleted(read?.rows.entries ?? NONE);
 
   const shown = useMemo(() => {
     const picked = periods.find(({period}) => period.start === pickedStart) ?? periods[periods.length - 1];
@@ -57,7 +60,7 @@ export const useTimeDetail = (
     if (!read || read.of !== periods || !picked) {
       return null;
     }
-    const entries = entriesOfSubject(read.rows.entries, {of, key});
+    const entries = entriesOfSubject(kept, {of, key});
     const detail = timeDetail({entries, paid: read.rows.paid}, picked, read.now);
     return {
       period: picked.period,
@@ -70,7 +73,7 @@ export const useTimeDetail = (
       running: entries.find(entry => entry.endAt === null) ?? null,
       now: read.now,
     };
-  }, [read, periods, pickedStart, of, key, back]);
+  }, [read, kept, periods, pickedStart, of, key, back]);
 
   const chooseLength = useCallback((next: ReportLength) => {
     setLength(next);

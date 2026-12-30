@@ -13,12 +13,12 @@ internal data class TimerState(
     val ready: Boolean,
     /** The day [dayMs] is for, YYYY-MM-DD. */
     val day: String,
-    /** The time of that day before the running timer (the one below, when there are two) started. */
+    /** The finished time of that day, up to where the first of the running timers started. */
     val dayMs: Long,
-    /** The timer started last. */
-    val running: Running?,
-    /** The one it runs on top of ("meanwhile"), which goes on when it stops. */
-    val below: Running?,
+    /** The timers that run, the one started last first. */
+    val timers: List<Running>,
+    /** The one stopped last, while going on with it can still be a stop taken back. */
+    val stopped: Stopped?,
     val quick: List<Quick>,
     val light: Face,
     val dark: Face,
@@ -27,6 +27,8 @@ internal data class TimerState(
     val notice: Boolean = false,
     /** After how long to ask whether it still goes on; 0 for never. */
     val askAfterMs: Long = 0L,
+    /** What ran until a press the app has not saved yet. */
+    private val ended: List<LongRange> = emptyList(),
 ) {
   data class Running(
       val id: String,
@@ -35,7 +37,11 @@ internal data class TimerState(
       /** When the time planned for its task is used up; 0 when none was planned. */
       val dueAt: Long = 0L,
       val plannedMs: Long = 0L,
+      /** From where it is not in the day's finished time yet: later than its start when it was stopped and goes on. */
+      val countedFrom: Long = startAt,
   )
+
+  data class Stopped(val timer: Running, val at: Long)
 
   data class Quick(val title: String, val taskId: String, val categoryId: String)
 
@@ -44,50 +50,74 @@ internal data class TimerState(
 
   fun word(key: String): String = words[key].orEmpty()
 
+  /** The timer started last. */
+  val running: Running?
+    get() = timers.firstOrNull()
+
+  /** The timer's own words, or that it has none. */
+  fun nameOf(timer: Running): String = timer.title.ifEmpty { word("noName") }
+
+  /** The timer stopped so short a time before [now] that starting it again is taking the stop back; null for none. */
+  fun slip(now: Long): Running? = stopped?.takeIf { now - it.at in 0..SLIP_MS }?.timer
+
   /** This state with the presses the app has not saved yet, in order. */
   fun after(actions: JSONArray): TimerState {
     var state = this
     for (i in 0 until actions.length()) {
       val action = actions.optJSONObject(i) ?: continue
-      // Already in the snapshot: saved, and about to leave the queue.
-      if (action.optString("id") == state.running?.id) continue
       val at = action.optLong("at")
+      val entry = action.optString("entryId")
       state =
-          if (action.optString("type") == "start") {
-            // Something else was started: both that ran end here.
-            state
-                .copy(running = state.below ?: state.running, below = null)
-                .stoppedAt(at)
-                .copy(running = Running(action.optString("id"), action.optString("title"), at))
-          } else {
-            state.stoppedAt(at)
+          when (action.optString("type")) {
+            "start" -> state.started(Running(action.optString("id"), action.optString("title"), at))
+            "stop" -> state.stoppedAt(at, if (entry.isEmpty()) state.running else state.timers.find { it.id == entry })
+            "resume" -> state.resumed(entry)
+            else -> state
           }
     }
     return state
   }
 
-  private fun stoppedAt(at: Long): TimerState {
-    val current = running ?: return this
-    // Its time was the one below's as well, which runs on.
-    if (below != null) return copy(running = below, below = null)
-    val today = asOf(at)
-    return today.copy(running = null, dayMs = today.dayMs + max(0L, at - max(current.startAt, startOfDay(at))))
+  private fun started(timer: Running): TimerState {
+    // Already in the snapshot: saved, and about to leave the queue. Or the same thing, which runs once.
+    val runs = timers.any { it.id == timer.id || (timer.title.isNotEmpty() && it.title == timer.title) }
+    return if (runs) this else copy(timers = listOf(timer) + timers)
   }
 
-  /** As it stands on the day of [now]: a new day starts from nothing. */
-  fun asOf(now: Long): TimerState = dayOf(now).let { if (it == day) this else copy(day = it, dayMs = 0L) }
+  private fun stoppedAt(at: Long, timer: Running?): TimerState {
+    if (timer == null) return this
+    return copy(
+        timers = timers - timer,
+        stopped = Stopped(timer, at),
+        ended = if (at > timer.countedFrom) ended + listOf(timer.countedFrom..at) else ended,
+    )
+  }
 
-  /** The day's total at [now], the running timer's share included. */
+  private fun resumed(id: String): TimerState {
+    val back = stopped?.takeIf { it.timer.id == id } ?: return this
+    val timer = back.timer.copy(countedFrom = max(back.timer.countedFrom, back.at))
+    return copy(timers = (timers + timer).sortedByDescending { it.startAt }, stopped = null)
+  }
+
+  /** The day's total at [now], the running timers' share included: every minute once, however many ran in it. */
   fun totalAt(now: Long): Long {
-    val today = asOf(now)
-    val going = (below ?: running)?.let { max(0L, now - max(it.startAt, startOfDay(now))) } ?: 0L
-    return today.dayMs + going
+    var total = if (dayOf(now) == day) dayMs else 0L
+    // A new day starts from nothing.
+    var upTo = startOfDay(now)
+    for (span in (ended + timers.map { it.countedFrom..now }).sortedBy { it.first }) {
+      total += max(0L, span.last - max(span.first, upTo))
+      upTo = max(upTo, span.last)
+    }
+    return total
   }
 
   /** "3 h 20 min", in the app's language. */
   fun length(ms: Long): String = length(ms, ::word)
 
   companion object {
+    /** As the app's own (src/domain/time.ts SLIP_MS): a stop taken back this soon was a slip. */
+    const val SLIP_MS = 2 * 60_000L
+
     /** A length in the words the app gave a widget: "hours", "minutes" and both together. */
     fun length(ms: Long, word: (String) -> String): String {
       val minutes = Math.round(ms / 60_000.0)
@@ -111,8 +141,8 @@ internal data class TimerState(
             ready = o.optBoolean("ready"),
             day = o.getString("day"),
             dayMs = o.getLong("dayMs"),
-            running = o.optJSONObject("running")?.let(::running),
-            below = o.optJSONObject("below")?.let(::running),
+            timers = timers(o),
+            stopped = o.optJSONObject("stopped")?.let { Stopped(running(it), it.getLong("endAt")) },
             quick =
                 o.getJSONArray("quick").let { list ->
                   (0 until list.length()).map {
@@ -133,6 +163,13 @@ internal data class TimerState(
       } catch (e: IndexOutOfBoundsException) {
         null // an empty colour: parseColor looks at its first character
       }
+    }
+
+    private fun timers(o: JSONObject): List<Running> {
+      // Written by a version with one timer, and another beneath it at most, until the app next runs.
+      if (!o.has("timers")) return listOf("running", "below").mapNotNull { o.optJSONObject(it) }.map(::running)
+      val list = o.getJSONArray("timers")
+      return (0 until list.length()).map { running(list.getJSONObject(it)) }
     }
 
     private fun running(o: JSONObject) =

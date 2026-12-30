@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useRef} from 'react';
 import {StyleSheet, View} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import {HeroCard} from '../../../ui/molecules/HeroCard';
@@ -6,91 +6,131 @@ import {PrimaryText} from '../../../ui/atoms/PrimaryText';
 import {useThemeColors} from '../../../ui/hooks/useThemeColors';
 import {useFormatDuration} from '../../../ui/hooks/useFormatDuration';
 import {useNow} from '../../../ui/hooks/useNow';
-import {clockOf, coveredPerDay, durationOf, type TimeEntryData} from '../../../domain/time';
+import {clockOf, coveredPerDay, durationOf, justStopped, type TimeEntryData} from '../../../domain/time';
 import {formatDisplayDate} from '../../../platform/dateFormat';
 import type {IsoDay} from '../../../domain/types';
 import {SPACE} from '../../../ui/globalStyles';
 import {HeroButton} from '../../../ui/molecules/HeroButton';
+import {RunningTimer} from './RunningTimer';
 
 interface TimerHeroProps {
   day: IsoDay;
   /** "Time today", "Time yesterday". */
   label: string;
-  /** The day's entries, the running one included. */
+  /** The day's entries, the running ones included. */
   entries: readonly TimeEntryData[];
   /** The timers running now, the one started last first; shown only on today's page. */
   running: readonly TimeEntryData[];
-  /** Left out on a day gone by: nothing can be started on it. */
+  /** Starts one with no name yet, beside those that run. Left out on a day gone by: nothing can be started on it. */
   onStart?: () => void;
-  /** Starts another on top of the one running, which goes on. */
-  onMeanwhile: () => void;
   onStop: (entry: TimeEntryData) => void;
   onChange: (entry: TimeEntryData) => void;
+  /** Goes on with one that was stopped. */
+  onGoOn: (entry: TimeEntryData) => void;
 }
 
 const SECOND = 1000;
 const HALF_MINUTE = 30 * SECOND;
-/** Stop takes Start's place under the finger: the second tap of a double tap is not a stop. */
-const JUST_STARTED = 700;
+/** The buttons move as timers come and go: the second tap of a double tap is not for what came under the finger. */
+const ONE_PRESS = 700;
 
 /**
- * The Today screen's deep card. With a timer running it is that timer, counting; otherwise the time
- * the day holds so far. It reads the clock itself, so a tick redraws this card and nothing else.
+ * The Today screen's deep card: every timer that runs, each counting, with its own Stop; with none, the
+ * time the day holds so far. What was stopped a moment ago can be gone on with. It reads the clock
+ * itself, so a tick redraws this card and nothing else.
  */
 export const TimerHero: React.FC<TimerHeroProps> = ({
   day,
   label,
   entries,
-  running: [running, below],
+  running,
   onStart,
-  onMeanwhile,
   onStop,
   onChange,
+  onGoOn,
 }) => {
   const {t} = useTranslation();
   const colors = useThemeColors();
   const formatDuration = useFormatDuration();
-  const now = useNow(running ? SECOND : onStart ? HALF_MINUTE : null);
+  const now = useNow(running.length > 0 ? SECOND : onStart ? HALF_MINUTE : null);
   const total = formatDuration(coveredPerDay(entries, [day], now)[0] ?? 0);
+  const clock = (ms: number): string => formatDisplayDate(new Date(ms), 'time');
 
-  if (running) {
-    const title = running.title || t('time.noName');
-    const since = t('time.runningSince', {time: formatDisplayDate(new Date(running.startAt), 'time')});
+  const lastPress = useRef(0);
+  const press = (act: () => void) => {
+    if (Date.now() - lastPress.current >= ONE_PRESS) {
+      lastPress.current = Date.now();
+      act();
+    }
+  };
+  const stop = (entry: TimeEntryData) =>
+    press(() => {
+      if (Date.now() - entry.startAt >= ONE_PRESS) {
+        onStop(entry);
+      }
+    });
+
+  const stopped = onStart ? justStopped(entries, now) : null;
+  const stoppedTitle = stopped?.title || t('time.noName');
+  const goOn = stopped ? (
+    <View style={styles.stopped}>
+      <PrimaryText token="body" color={colors.onHero} style={styles.stoppedWords}>
+        {t('time.stoppedAt', {title: stoppedTitle, time: clock(stopped.endAt ?? now)})}
+      </PrimaryText>
+      <HeroButton
+        tone="quiet"
+        icon="play"
+        label={t('time.goOn')}
+        accessibilityLabel={t('time.goOnOf', {title: stoppedTitle})}
+        onPress={() => press(() => onGoOn(stopped))}
+      />
+    </View>
+  ) : null;
+  const another = onStart ? (
+    <HeroButton tone="quiet" wide icon="plus" label={t('time.another')} onPress={() => press(onStart)} />
+  ) : null;
+  const dayTotal = (
+    <PrimaryText token="meta" weight="medium" color={colors.onHeroQuiet}>
+      {t('time.dayTotal', {length: total})}
+    </PrimaryText>
+  );
+
+  const [only] = running;
+  if (running.length > 1) {
+    return (
+      <HeroCard
+        key="several"
+        testID="timer-hero"
+        label={t('time.timersRunning', {total: running.length})}
+        trailing={dayTotal}>
+        {running.map((entry, index) => (
+          <RunningTimer key={entry.id} entry={entry} now={now} first={index === 0} onStop={stop} onChange={onChange} />
+        ))}
+        {another}
+        {goOn}
+      </HeroCard>
+    );
+  }
+  if (only) {
+    const title = only.title || t('time.noName');
+    const since = t('time.runningSince', {time: clock(only.startAt)});
+    const lasted = durationOf(only, now);
     return (
       <HeroCard
         testID="timer-hero"
         label={since}
-        trailing={
-          <PrimaryText token="meta" weight="medium" color={colors.onHeroQuiet}>
-            {t('time.dayTotal', {length: total})}
-          </PrimaryText>
-        }
-        figure={clockOf(durationOf(running, now))}
+        trailing={dayTotal}
+        figure={clockOf(lasted)}
         runs
         note={title}
         // Said once, in minutes: a screen reader must not hear a clock count.
-        accessibilityLabel={[title, since, formatDuration(durationOf(running, now))].join(', ')}>
+        accessibilityLabel={[title, since, formatDuration(lasted)].join(', ')}>
         <View style={styles.buttons}>
-          <HeroButton
-            tone="main"
-            icon="square"
-            label={t('time.stop')}
-            onPress={() => Date.now() - running.startAt > JUST_STARTED && onStop(running)}
-          />
-          <HeroButton tone="quiet" icon="pencil" label={t('common.change')} onPress={() => onChange(running)} />
-          {below ? null : <HeroButton tone="quiet" icon="layers" label={t('time.meanwhile')} onPress={onMeanwhile} />}
+          <HeroButton tone="main" icon="square" label={t('time.stop')} onPress={() => stop(only)} />
+          <HeroButton tone="quiet" icon="pencil" label={t('common.change')} onPress={() => onChange(only)} />
         </View>
-        {below ? (
-          <View style={styles.below}>
-            <PrimaryText token="body" color={colors.onHero} style={styles.belowWords}>
-              {t('time.alsoGoing', {
-                title: below.title || t('time.noName'),
-                time: formatDisplayDate(new Date(below.startAt), 'time'),
-              })}
-            </PrimaryText>
-            <HeroButton tone="quiet" icon="square" label={t('time.stop')} onPress={() => onStop(below)} />
-          </View>
-        ) : null}
+        <View style={styles.another}>{another}</View>
+        {goOn}
       </HeroCard>
     );
   }
@@ -101,9 +141,12 @@ export const TimerHero: React.FC<TimerHeroProps> = ({
       figure={total}
       note={entries.length === 0 ? (onStart ? t('time.nothingYet') : t('time.nothingThatDay')) : undefined}>
       {onStart ? (
-        <View style={styles.buttons}>
-          <HeroButton tone="main" icon="play" label={t('time.start')} onPress={onStart} />
-        </View>
+        <>
+          <View style={styles.buttons}>
+            <HeroButton tone="main" icon="play" label={t('time.start')} onPress={() => press(onStart)} />
+          </View>
+          {goOn}
+        </>
       ) : null}
     </HeroCard>
   );
@@ -111,6 +154,7 @@ export const TimerHero: React.FC<TimerHeroProps> = ({
 
 const styles = StyleSheet.create({
   buttons: {flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm},
-  below: {flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, marginTop: SPACE.md},
-  belowWords: {flex: 1},
+  another: {marginTop: SPACE.sm},
+  stopped: {flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, marginTop: SPACE.md},
+  stoppedWords: {flex: 1},
 });

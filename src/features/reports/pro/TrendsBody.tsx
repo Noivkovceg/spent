@@ -1,9 +1,11 @@
 import React, {useCallback, useMemo, useState, type ReactNode} from 'react';
-import {ScrollView, StyleSheet, TouchableOpacity, View} from 'react-native';
+import {ScrollView, StyleSheet, TouchableOpacity, View, type ScrollViewInstance} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import {PrimaryText} from '../../../ui/atoms/PrimaryText';
 import {IconButton} from '../../../ui/atoms/IconButton';
+import {BackToNow} from '../../../ui/molecules/BackToNow';
 import {PeriodTitle} from '../../../ui/molecules/PeriodTitle';
+import {TurnPages} from '../../../ui/molecules/TurnPages';
 import {HintDisclosure} from '../../../ui/molecules/HintDisclosure';
 import {SegmentedControl} from '../../../ui/molecules/SegmentedControl';
 import {tileIcon} from '../trendTileIcon';
@@ -43,6 +45,8 @@ import {usePeriodArticulation} from '../../../ui/hooks/usePeriodArticulation';
 import {lastDayOf} from '../../../domain/period';
 import {SectionHeader} from '../../../ui/molecules/SectionHeader';
 import {useMonthNavigation} from '../../../ui/hooks/useMonthNavigation';
+import {useTabAgain} from '../../../ui/hooks/useTabAgain';
+import {useThisMonth} from '../../../ui/hooks/useThisMonth';
 
 /** The categories listed under the chart: the ones that matter in the months shown. */
 const MAX_CATEGORIES = 6;
@@ -92,7 +96,7 @@ export const TrendsBody: React.FC<TrendsBodyProps> = ({renderHeader}) => {
   const trends = useTrends(length);
   // F63 (A-023, I-045): the window ends at the month chosen in Month, and the chevrons step it.
   const nav = useMonthNavigation();
-  const {shiftMonth} = nav;
+  const {shiftMonth, handleMonthYearSelect: selectMonth} = nav;
   const shift = useCallback(
     (delta: -1 | 1) => {
       // A tapped column belongs to the window being left.
@@ -101,6 +105,15 @@ export const TrendsBody: React.FC<TrendsBodyProps> = ({renderHeader}) => {
     },
     [shiftMonth],
   );
+  const goToMonth = useCallback(
+    (monthIndex: number, year: number) => {
+      setPickedKey(null);
+      selectMonth(monthIndex, year);
+    },
+    [selectMonth],
+  );
+  const goToThisMonth = useThisMonth(goToMonth);
+  const again = useTabAgain<ScrollViewInstance>(goToThisMonth);
   const categories = useAppSelector(selectCategoryData);
   const {words, format} = useReportWords();
   const pdf = useSharePdf();
@@ -313,196 +326,201 @@ export const TrendsBody: React.FC<TrendsBodyProps> = ({renderHeader}) => {
 
   return (
     <>
-      {renderHeader(share)}
-      <ScrollView
-        testID="trends-body"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.scroll, {paddingBottom: barSpace + SPACE.xl}]}>
-        {!trends.ready ? (
-          trends.failed ? (
-            <PrimaryText token="meta" color={colors.error} accessibilityLiveRegion="polite">
-              {t('trends.loadFailed')}
+      <TurnPages at={nav.yearMonth} onTurn={shift} canGoForward={nav.canGoForward} head={renderHeader(share)}>
+        <ScrollView
+          ref={again.scroller}
+          onScroll={again.onScroll}
+          scrollEventThrottle={16}
+          testID="trends-body"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[styles.scroll, {paddingBottom: barSpace + SPACE.xl}]}>
+          {!trends.ready ? (
+            trends.failed ? (
+              <PrimaryText token="meta" color={colors.error} accessibilityLiveRegion="polite">
+                {t('trends.loadFailed')}
+              </PrimaryText>
+            ) : null
+          ) : trends.empty || !selected || !newest ? (
+            <PrimaryText token="meta" color={colors.secondaryText}>
+              {t('trends.empty')}
             </PrimaryText>
-          ) : null
-        ) : trends.empty || !selected || !newest ? (
-          <PrimaryText token="meta" color={colors.secondaryText}>
-            {t('trends.empty')}
-          </PrimaryText>
-        ) : (
-          <>
-            <View style={card}>
-              <View style={[gs.rowBetweenCenter, gs.wrap, gs.gap8]}>
-                {/* P4-H7: the period as Reports and Home name it, at 17; "so far" while it runs. */}
-                <PeriodTitle
-                  period={periodWords(selected, thisYear)}
-                  size="bar"
-                  suffix={isRunning(selected) ? t('trends.soFar') : undefined}
-                  onShift={shift}
-                  canGoForward={nav.canGoForward}
-                  testID="trends-period"
-                />
-                <SegmentedControl
-                  width="content"
-                  options={TREND_CHOICES.map(key => ({
-                    key,
-                    label: t(`trends.range${key}`),
-                    spoken: t('trends.months', {count: key}),
-                  }))}
-                  value={length}
-                  onChange={setLength}
-                />
-              </View>
+          ) : (
+            <>
+              <View style={card}>
+                <View style={[gs.rowBetweenCenter, gs.wrap, gs.gap8]}>
+                  {/* P4-H7: the period as Reports and Home name it, at 17; "so far" while it runs. */}
+                  <PeriodTitle
+                    period={periodWords(selected, thisYear)}
+                    size="bar"
+                    suffix={isRunning(selected) ? t('trends.soFar') : undefined}
+                    onShift={shift}
+                    canGoForward={nav.canGoForward}
+                    testID="trends-period"
+                  />
+                  <SegmentedControl
+                    width="content"
+                    options={TREND_CHOICES.map(key => ({
+                      key,
+                      label: t(`trends.range${key}`),
+                      spoken: t('trends.months', {count: key}),
+                    }))}
+                    value={length}
+                    onChange={setLength}
+                  />
+                </View>
 
-              {/* The figures of the tapped month. They wrap onto more lines when the text is large. */}
-              <View style={[gs.row, gs.wrap, gs.itemsStart, gs.gap12, styles.figures]}>
-                {category === null ? (
-                  <>
-                    {figure(
-                      'received',
-                      t('trends.moneyIn'),
-                      fieldValue(t('trends.received'), formatAmount(selected.received)),
-                      formatAmount(selected.received),
-                    )}
-                    {figure(
-                      'spent',
-                      t('trends.spent'),
-                      fieldValue(t('trends.spent'), formatAmount(selected.spent)),
-                      formatAmount(selected.spent),
-                    )}
-                    {figure(
-                      'kept',
-                      t('trends.kept'),
-                      fieldValue(t('trends.kept'), formatBalance(formatAmount, selected.kept)),
-                      formatBalance(formatAmount, selected.kept),
-                      {
-                        // Below zero the figure says so itself (its sign), as well as its colour.
-                        color: selected.kept >= 0 ? colors.positive : colors.owed,
-                        // T2 (REP-3 kept): a month still running is no result yet, so its share is not said.
-                        note:
-                          selected.received > 0 && !isRunning(selected)
-                            ? t('trends.keptShare', {percent: Math.round((selected.kept / selected.received) * 100)})
-                            : undefined,
-                      },
-                    )}
-                  </>
-                ) : (
-                  <>
-                    {figure(
-                      'category',
-                      t('trends.spentOn', {name: categoryName(category)}),
-                      fieldValue(
+                {/* The figures of the tapped month. They wrap onto more lines when the text is large. */}
+                <View style={[gs.row, gs.wrap, gs.itemsStart, gs.gap12, styles.figures]}>
+                  {category === null ? (
+                    <>
+                      {figure(
+                        'received',
+                        t('trends.moneyIn'),
+                        fieldValue(t('trends.received'), formatAmount(selected.received)),
+                        formatAmount(selected.received),
+                      )}
+                      {figure(
+                        'spent',
+                        t('trends.spent'),
+                        fieldValue(t('trends.spent'), formatAmount(selected.spent)),
+                        formatAmount(selected.spent),
+                      )}
+                      {figure(
+                        'kept',
+                        t('trends.kept'),
+                        fieldValue(t('trends.kept'), formatBalance(formatAmount, selected.kept)),
+                        formatBalance(formatAmount, selected.kept),
+                        {
+                          // Below zero the figure says so itself (its sign), as well as its colour.
+                          color: selected.kept >= 0 ? colors.positive : colors.owed,
+                          // T2 (REP-3 kept): a month still running is no result yet, so its share is not said.
+                          note:
+                            selected.received > 0 && !isRunning(selected)
+                              ? t('trends.keptShare', {percent: Math.round((selected.kept / selected.received) * 100)})
+                              : undefined,
+                        },
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      {figure(
+                        'category',
                         t('trends.spentOn', {name: categoryName(category)}),
+                        fieldValue(
+                          t('trends.spentOn', {name: categoryName(category)}),
+                          formatAmount(selected.byCategory[category] ?? 0),
+                        ),
                         formatAmount(selected.byCategory[category] ?? 0),
-                      ),
-                      formatAmount(selected.byCategory[category] ?? 0),
-                      {swatch: colors.secondaryText},
-                    )}
-                    <TouchableOpacity
-                      onPress={() => setCategoryId(null)}
-                      accessibilityRole="button"
-                      style={[gs.px12, gs.roundedFull, gs.minTouch, {backgroundColor: colors.secondaryAccent}]}>
-                      <PrimaryText token="meta" weight="semibold" color={colors.secondaryText}>
-                        {t('trends.allCategories')}
-                      </PrimaryText>
-                    </TouchableOpacity>
-                  </>
-                )}
+                        {swatch: colors.secondaryText},
+                      )}
+                      <TouchableOpacity
+                        onPress={() => setCategoryId(null)}
+                        accessibilityRole="button"
+                        style={[gs.px12, gs.roundedFull, gs.minTouch, {backgroundColor: colors.secondaryAccent}]}>
+                        <PrimaryText token="meta" weight="semibold" color={colors.secondaryText}>
+                          {t('trends.allCategories')}
+                        </PrimaryText>
+                      </TouchableOpacity>
+                    </>
+                  )}
+                </View>
+
+                {category === null && whole && !gapsAreNil(whole) ? (
+                  <PrimaryText token="meta" weight="regular" color={colors.secondaryText} style={styles.gaps}>
+                    {t('trends.gapsLine', {
+                      value: signedAmount(formatAmount, whole.revaluations),
+                      unexplained: signedAmount(formatAmount, whole.adjustments),
+                      gross: formatAmount(whole.grossAdjustments),
+                    })}
+                  </PrimaryText>
+                ) : null}
+                <View style={styles.chart}>
+                  <TrendColumns
+                    columns={shown.map((point, index) => ({
+                      key: point.key,
+                      label: shortLabel(point),
+                      spoken:
+                        category === null
+                          ? t('trends.columnLabel', {
+                              month: soFar(point, formatMonthLabel(point.period)),
+                              received: formatAmount(point.received),
+                              spent: formatAmount(point.spent),
+                              kept: formatBalance(formatAmount, point.kept),
+                            })
+                          : t('trends.barLabel', {
+                              month: soFar(point, formatMonthLabel(point.period)),
+                              value: formatAmount(point.byCategory[category] ?? 0),
+                            }),
+                      spent: chart.columns[index]?.spent ?? 0,
+                      kept: chart.columns[index]?.kept ?? 0,
+                      over: chart.columns[index]?.over ?? 0,
+                    }))}
+                    selectedKey={selected.key}
+                    runningKey={runningKey}
+                    usual={usualShare}
+                    // F62 (A-022, I-043): tapping the picked column again, or the newest (shown untapped), lets
+                    // the pick go, so the rows are the months' totals again.
+                    onSelect={key => setPickedKey(current => (current === key || key === newest.key ? null : key))}
+                  />
+                </View>
+
+                <View style={[gs.rowCenter, gs.wrap, gs.gap6, gs.mt10]}>
+                  {usualShare === null ? null : (
+                    <View style={[gs.row, gs.gap2]}>
+                      {LEGEND_DASHES.map(dash => (
+                        <View key={dash} style={[styles.dash, {backgroundColor: colors.primaryText}]} />
+                      ))}
+                    </View>
+                  )}
+                  <PrimaryText token="meta" weight="regular" color={colors.secondaryText} style={gs.flexShrink}>
+                    {usualShare === null
+                      ? runningWords
+                      : runningWords === ''
+                        ? t('trends.usualLegend')
+                        : t('trends.usualAndRunning', {usual: t('trends.usualLegend'), running: runningWords})}
+                  </PrimaryText>
+                </View>
+                {trends.finishedMonths < 2 ? (
+                  <PrimaryText token="meta" color={colors.secondaryText} style={gs.mt8}>
+                    {t('trends.needTwoMonths')}
+                  </PrimaryText>
+                ) : null}
               </View>
 
-              {category === null && whole && !gapsAreNil(whole) ? (
-                <PrimaryText token="meta" weight="regular" color={colors.secondaryText} style={styles.gaps}>
-                  {t('trends.gapsLine', {
-                    value: signedAmount(formatAmount, whole.revaluations),
-                    unexplained: signedAmount(formatAmount, whole.adjustments),
-                    gross: formatAmount(whole.grossAdjustments),
-                  })}
-                </PrimaryText>
+              {finished && (tiles.length > 0 || trends.finishedMonths >= 2) ? (
+                <View style={gs.mb15}>
+                  <SectionHeader title={t('trends.stoodOutIn', {month: shortLabel(finished)})} />
+                  {tiles.length === 0 ? (
+                    <PrimaryText token="meta">{t('trends.nothingStoodOut', {month: fullLabel(finished)})}</PrimaryText>
+                  ) : (
+                    <TrendTiles tiles={tiles} />
+                  )}
+                </View>
               ) : null}
-              <View style={styles.chart}>
-                <TrendColumns
-                  columns={shown.map((point, index) => ({
-                    key: point.key,
-                    label: shortLabel(point),
-                    spoken:
-                      category === null
-                        ? t('trends.columnLabel', {
-                            month: soFar(point, formatMonthLabel(point.period)),
-                            received: formatAmount(point.received),
-                            spent: formatAmount(point.spent),
-                            kept: formatBalance(formatAmount, point.kept),
-                          })
-                        : t('trends.barLabel', {
-                            month: soFar(point, formatMonthLabel(point.period)),
-                            value: formatAmount(point.byCategory[category] ?? 0),
-                          }),
-                    spent: chart.columns[index]?.spent ?? 0,
-                    kept: chart.columns[index]?.kept ?? 0,
-                    over: chart.columns[index]?.over ?? 0,
-                  }))}
-                  selectedKey={selected.key}
-                  runningKey={runningKey}
-                  usual={usualShare}
-                  // F62 (A-022, I-043): tapping the picked column again, or the newest (shown untapped), lets
-                  // the pick go, so the rows are the months' totals again.
-                  onSelect={key => setPickedKey(current => (current === key || key === newest.key ? null : key))}
+
+              <TrendCategoryRows
+                title={t('trends.categories')}
+                trailing={rowsLabel}
+                rows={categoryRows}
+                selectedId={category}
+                hint={t('trends.showInChart')}
+                onPress={id => setCategoryId(current => (current === id ? null : id))}
+              />
+              {/* Not a figure of the record (thesis S3): said once, under everything it covers; it stays
+                  as a chip once learnt (B5 §6, required). */}
+              <View style={styles.notFigures}>
+                <HintDisclosure
+                  id="trends.notFigures"
+                  mode="required"
+                  text={t('trends.notFigures')}
+                  short={t('trends.notFiguresShort')}
                 />
               </View>
-
-              <View style={[gs.rowCenter, gs.wrap, gs.gap6, gs.mt10]}>
-                {usualShare === null ? null : (
-                  <View style={[gs.row, gs.gap2]}>
-                    {LEGEND_DASHES.map(dash => (
-                      <View key={dash} style={[styles.dash, {backgroundColor: colors.primaryText}]} />
-                    ))}
-                  </View>
-                )}
-                <PrimaryText token="meta" weight="regular" color={colors.secondaryText} style={gs.flexShrink}>
-                  {usualShare === null
-                    ? runningWords
-                    : runningWords === ''
-                      ? t('trends.usualLegend')
-                      : t('trends.usualAndRunning', {usual: t('trends.usualLegend'), running: runningWords})}
-                </PrimaryText>
-              </View>
-              {trends.finishedMonths < 2 ? (
-                <PrimaryText token="meta" color={colors.secondaryText} style={gs.mt8}>
-                  {t('trends.needTwoMonths')}
-                </PrimaryText>
-              ) : null}
-            </View>
-
-            {finished && (tiles.length > 0 || trends.finishedMonths >= 2) ? (
-              <View style={gs.mb15}>
-                <SectionHeader title={t('trends.stoodOutIn', {month: shortLabel(finished)})} />
-                {tiles.length === 0 ? (
-                  <PrimaryText token="meta">{t('trends.nothingStoodOut', {month: fullLabel(finished)})}</PrimaryText>
-                ) : (
-                  <TrendTiles tiles={tiles} />
-                )}
-              </View>
-            ) : null}
-
-            <TrendCategoryRows
-              title={t('trends.categories')}
-              trailing={rowsLabel}
-              rows={categoryRows}
-              selectedId={category}
-              hint={t('trends.showInChart')}
-              onPress={id => setCategoryId(current => (current === id ? null : id))}
-            />
-            {/* Not a figure of the record (thesis S3): said once, under everything it covers; it stays
-                as a chip once learnt (B5 §6, required). */}
-            <View style={styles.notFigures}>
-              <HintDisclosure
-                id="trends.notFigures"
-                mode="required"
-                text={t('trends.notFigures')}
-                short={t('trends.notFiguresShort')}
-              />
-            </View>
-          </>
-        )}
-      </ScrollView>
+            </>
+          )}
+        </ScrollView>
+      </TurnPages>
+      <BackToNow away={!nav.isCurrentMonth} label={t('common.thisMonth')} onPress={goToThisMonth} />
     </>
   );
 };

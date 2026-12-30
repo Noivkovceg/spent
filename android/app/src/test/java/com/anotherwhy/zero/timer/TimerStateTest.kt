@@ -52,7 +52,7 @@ class TimerStateTest {
       checkNotNull(
           TimerState.parse(snapshot(day = "2026-12-28", dayMs = dayMs, running = running, quick = quick).toString()))
 
-  private fun press(type: String, id: String, at: Long, title: String = ""): JSONObject =
+  private fun press(type: String, id: String, at: Long, title: String = "", entry: String = ""): JSONObject =
       JSONObject()
           .put("id", id)
           .put("type", type)
@@ -60,6 +60,7 @@ class TimerStateTest {
           .put("title", title)
           .put("taskId", "")
           .put("categoryId", "")
+          .put("entryId", entry)
 
   private fun presses(vararg list: JSONObject) = JSONArray().also { all -> list.forEach { all.put(it) } }
 
@@ -107,7 +108,7 @@ class TimerStateTest {
     for (key in listOf("day", "dayMs", "quick", "light", "dark", "words")) {
       assertNull("without $key", TimerState.parse(snapshot().apply { remove(key) }.toString()))
     }
-    for (key in listOf("dayMs", "quick", "light", "dark", "words")) {
+    for (key in listOf("dayMs", "quick", "light", "dark", "words", "timers")) {
       assertNull("$key is a word", TimerState.parse(snapshot().put(key, "a word").toString()))
     }
     assertNull("a timer with no start", TimerState.parse(snapshot(running = JSONObject().put("id", "e1")).toString()))
@@ -138,18 +139,56 @@ class TimerStateTest {
   fun `a stop adds the timer's time to the day`() {
     val s = state(HOUR, running("e1", "Reading", at(28, 9))).after(presses(press("stop", "b1", at(28, 9, 40))))
     assertNull(s.running)
-    assertEquals(HOUR + 40 * MINUTE, s.dayMs)
+    assertEquals(HOUR + 40 * MINUTE, s.totalAt(at(28, 9, 40)))
     // It has stopped: the total no longer grows.
     assertEquals(HOUR + 40 * MINUTE, s.totalAt(at(28, 15)))
   }
 
   @Test
-  fun `starting another thing stops the first at that moment, and counts both`() {
+  fun `starting another thing leaves the first running, and no minute counts twice`() {
     val s =
         state(0, running("e1", "Reading", at(28, 9)))
-            .after(presses(press("start", "a1", at(28, 9, 30), "Walk"), press("stop", "b1", at(28, 9, 50))))
-    assertNull(s.running)
-    assertEquals(50 * MINUTE, s.dayMs)
+            .after(presses(press("start", "a1", at(28, 9, 30), "Walk"), press("stop", "b1", at(28, 9, 50), entry = "a1")))
+    assertEquals(listOf("e1"), s.timers.map { it.id })
+    assertEquals(HOUR, s.totalAt(at(28, 10)))
+  }
+
+  @Test
+  fun `what runs is not started a second time, but two with no name are two`() {
+    val s =
+        state(0, running("e1", "Reading", at(28, 9)))
+            .after(presses(press("start", "a1", at(28, 9, 5), "Reading"), press("start", "a2", at(28, 9, 6)), press("start", "a3", at(28, 9, 7))))
+    assertEquals(listOf("a3", "a2", "e1"), s.timers.map { it.id })
+  }
+
+  @Test
+  fun `a stop made before several could run stops the last one started`() {
+    assertEquals(listOf("work"), two().after(presses(press("stop", "p1", at(28, 11)))).timers.map { it.id })
+  }
+
+  // A stop taken back
+
+  @Test
+  fun `one stopped by mistake goes on from its own start, the time between counted too`() {
+    val stop = press("stop", "p1", at(28, 9, 40), entry = "e1")
+    val s = state(HOUR, running("e1", "Reading", at(28, 9))).after(presses(stop))
+    assertEquals("e1", s.slip(at(28, 9, 41))?.id)
+    assertNull(s.slip(at(28, 9, 43)))
+    val back = s.after(presses(press("resume", "p2", at(28, 9, 41), entry = "e1")))
+    assertEquals(at(28, 9), back.running?.startAt)
+    assertNull(back.stopped)
+    assertEquals(2 * HOUR, back.totalAt(at(28, 10)))
+  }
+
+  @Test
+  fun `one the app itself has saved as stopped goes on too, and its saved time is not counted twice`() {
+    val stopped = running("e1", "Reading", at(28, 9)).put("endAt", at(28, 9, 30))
+    val s = checkNotNull(TimerState.parse(snapshot(day = "2026-12-28", dayMs = 30 * MINUTE, stopped = stopped).toString()))
+    val back = s.after(presses(press("resume", "p1", at(28, 9, 31), entry = "e1")))
+    assertEquals("Reading", back.running?.title)
+    assertEquals(HOUR, back.totalAt(at(28, 10)))
+    // Another one is not known here: nothing to go on with.
+    assertEquals(s, s.after(presses(press("resume", "p1", at(28, 9, 31), entry = "e0"))))
   }
 
   @Test
@@ -162,7 +201,7 @@ class TimerStateTest {
                     press("stop", "b1", at(28, 8, 20)),
                     press("start", "a2", at(28, 9), "Letters")))
     assertEquals("Letters", s.running?.title)
-    assertEquals(20 * MINUTE, s.dayMs)
+    assertEquals(20 * MINUTE, s.totalAt(at(28, 9)))
     assertEquals(30 * MINUTE, s.totalAt(at(28, 9, 10)))
   }
 
@@ -171,14 +210,13 @@ class TimerStateTest {
   fun `a start the snapshot already holds is not applied again`() {
     val saved = running("a1", "Walk, renamed in the app", at(28, 10))
     val s = state(HOUR, saved).after(presses(press("start", "a1", at(28, 10), "Walk")))
-    assertEquals("Walk, renamed in the app", s.running?.title)
-    assertEquals(HOUR, s.dayMs)
+    assertEquals(listOf("Walk, renamed in the app"), s.timers.map { it.title })
 
     val stopped =
         state(HOUR, saved)
             .after(presses(press("start", "a1", at(28, 10), "Walk"), press("stop", "b1", at(28, 10, 30))))
     assertNull(stopped.running)
-    assertEquals(HOUR + 30 * MINUTE, stopped.dayMs)
+    assertEquals(HOUR + 30 * MINUTE, stopped.totalAt(at(28, 12)))
   }
 
   @Test
@@ -197,7 +235,7 @@ class TimerStateTest {
   fun `the phone's time set back never takes time off the day`() {
     val s = state(HOUR, running("e1", "Reading", at(28, 11)))
     assertEquals(HOUR, s.totalAt(at(28, 10)))
-    assertEquals(HOUR, s.after(presses(press("stop", "b1", at(28, 10)))).dayMs)
+    assertEquals(HOUR, s.after(presses(press("stop", "b1", at(28, 10)))).totalAt(at(28, 10)))
   }
 
   // The day's total
@@ -212,7 +250,6 @@ class TimerStateTest {
     val s = state(5 * HOUR)
     assertEquals(5 * HOUR, s.totalAt(at(28, 23, 59)))
     assertEquals(0L, s.totalAt(at(29, 0)))
-    assertEquals("2026-12-29", s.asOf(at(29, 0)).day)
   }
 
   @Test
@@ -221,8 +258,7 @@ class TimerStateTest {
     assertEquals(6 * HOUR - MINUTE, s.totalAt(at(28, 23, 59)))
     assertEquals(20 * MINUTE, s.totalAt(at(29, 0, 20)))
     val stopped = s.after(presses(press("stop", "b1", at(29, 0, 30))))
-    assertEquals("2026-12-29", stopped.day)
-    assertEquals(30 * MINUTE, stopped.dayMs)
+    assertEquals(30 * MINUTE, stopped.totalAt(at(29, 8)))
   }
 
   @Test
@@ -246,7 +282,7 @@ class TimerStateTest {
                       day = "2026-12-28",
                       dayMs = HOUR,
                       running = running("call", "Call", at(28, 10)),
-                      below = running("work", "Work", at(28, 9)),
+                      others = listOf(running("work", "Work", at(28, 9))),
                   )
                   .toString()))
 
@@ -256,18 +292,38 @@ class TimerStateTest {
   }
 
   @Test
-  fun `the one below goes on when the one on top stops`() {
-    val s = two().after(presses(press("stop", "p1", at(28, 10, 15))))
-    assertEquals(TimerState.Running("work", "Work", at(28, 9)), s.running)
-    assertNull(s.below)
-    assertEquals(HOUR + 2 * HOUR, s.totalAt(at(28, 11)))
+  fun `each is stopped by itself, and the other goes on`() {
+    val onTop = two().after(presses(press("stop", "p1", at(28, 10, 15), entry = "call")))
+    assertEquals(listOf(TimerState.Running("work", "Work", at(28, 9))), onTop.timers)
+    assertEquals(HOUR + 2 * HOUR, onTop.totalAt(at(28, 11)))
+    val first = two().after(presses(press("stop", "p1", at(28, 10, 15), entry = "work")))
+    assertEquals("call", first.timers.single().id)
+    assertEquals(HOUR + 2 * HOUR, first.totalAt(at(28, 11)))
   }
 
   @Test
-  fun `starting something else ends both`() {
-    val s = two().after(presses(press("start", "p1", at(28, 11), "Walk")))
-    assertEquals("Walk", s.running?.title)
-    assertNull(s.below)
-    assertEquals(HOUR + 2 * HOUR + 10 * MINUTE, s.totalAt(at(28, 11, 10)))
+  fun `the time between two that ran apart is not counted`() {
+    val s =
+        two().after(
+            presses(
+                press("stop", "p1", at(28, 10, 30), entry = "work"),
+                press("stop", "p2", at(28, 10, 30), entry = "call"),
+                press("start", "p3", at(28, 11), "Walk")))
+    assertEquals(HOUR + 90 * MINUTE + 10 * MINUTE, s.totalAt(at(28, 11, 10)))
+  }
+
+  /** An update of the app finds the snapshot of the version before, and may find a timer running in it. */
+  @Test
+  fun `a snapshot of a version with one timer, and one beneath it, is read too`() {
+    val old =
+        snapshot(day = "2026-12-28").apply {
+          remove("timers")
+          remove("stopped")
+          put("running", running("call", "Call", at(28, 10)))
+          put("below", running("work", "Work", at(28, 9)))
+        }
+    assertEquals(listOf("call", "work"), checkNotNull(TimerState.parse(old.toString())).timers.map { it.id })
+    old.put("running", JSONObject.NULL).put("below", JSONObject.NULL)
+    assertEquals(emptyList<TimerState.Running>(), checkNotNull(TimerState.parse(old.toString())).timers)
   }
 }

@@ -14,7 +14,8 @@ import java.util.Date
 
 /**
  * Start and stop from the panel pulled down over any app, or over the lock screen. The same two
- * presses the widget has: queued with their time (TimerStore), and saved when the app next runs.
+ * presses the widget has: queued with their time (TimerStore), and saved when the app next runs. With
+ * several running it is the button of the last one started; stopped, it turns into the next one's.
  */
 class TimerTile : TileService() {
 
@@ -30,7 +31,7 @@ class TimerTile : TileService() {
       // One with no name stops and asks what it was, as it does from the widget.
       running.title.isEmpty() ->
           open(TimerRenderer.finish(this, running, REQUEST_FINISH), TimerRenderer.finishIntent(this, running))
-      else -> TimerStore.queueStop(this)
+      else -> TimerStore.queueStop(this, running.id)
     }
     TimerWidgetProvider.updateAll(this)
     draw()

@@ -18,7 +18,6 @@ import com.anotherwhy.zero.timer.TimerRenderer
 import com.anotherwhy.zero.timer.TimerState
 import com.anotherwhy.zero.widget.WidgetSnapshot
 import java.util.Calendar
-import kotlin.math.max
 
 /**
  * Draws the card with everything: the month's money, the timer, and as many of today's habits as its
@@ -153,9 +152,9 @@ internal object AllRenderer {
     views.setViewVisibility(R.id.all_total, if (running == null) View.VISIBLE else View.GONE)
     views.setTextColor(R.id.all_timer_label, if (running == null) face.quiet else Color.WHITE)
     if (running != null) {
-      val title = running.title.ifEmpty { timer.word("noName") }
-      views.setTextViewText(R.id.all_timer_label, title)
-      views.setChronometer(R.id.all_clock, SystemClock.elapsedRealtime() - max(0L, now - running.startAt), null, true)
+      val title = timer.nameOf(running)
+      views.setTextViewText(R.id.all_timer_label, TimerRenderer.withMore(timer, title, timer.timers.size - 1))
+      views.setChronometer(R.id.all_clock, TimerRenderer.baseOf(running, now), null, true)
       views.setImageViewResource(R.id.all_timer_icon, R.drawable.ic_timer_stop)
       views.setContentDescription(R.id.all_timer_action, "${timer.word("stop")}, $title")
       views.setOnClickPendingIntent(R.id.all_timer_action, TimerRenderer.stop(context, running))

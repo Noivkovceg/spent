@@ -74,10 +74,24 @@ it('shows nothing while another day is read, not the day before it', async () =>
     return {data, setDay};
   });
   await waitFor(() => expect(result.current.data?.day).toBe(TODAY));
-  await act(async () => result.current.setDay(YESTERDAY));
-  await waitFor(() => expect(result.current.data?.day).toBe(YESTERDAY));
-  expect(shown).toContainEqual([YESTERDAY, undefined]);
+  const LONG_AGO = '2026-10-20';
+  await act(async () => result.current.setDay(LONG_AGO));
+  await waitFor(() => expect(result.current.data?.day).toBe(LONG_AGO));
+  expect(shown).toContainEqual([LONG_AGO, undefined]);
   expect(shown.filter(([asked, got]) => got !== undefined && got !== asked)).toEqual([]);
+});
+
+it('has the day beside it ready, so that a swipe to it shows it at once', async () => {
+  await createTimeEntry(seed.userId, {title: 'Tea', startAt: at(YESTERDAY, '09:00'), endAt: at(YESTERDAY, '09:10')});
+  const {result} = await renderHookInApp(() => {
+    const [day, setDay] = useState<IsoDay>(TODAY);
+    return {data: useDay(day), setDay};
+  });
+  await waitFor(() => expect(result.current.data?.day).toBe(TODAY));
+  await act(() => jest.advanceTimersByTimeAsync(200));
+  const {setDay} = result.current;
+  await act(() => setDay(YESTERDAY));
+  expect(result.current.data?.entries.map(({title}) => title)).toEqual(['Tea']);
 });
 
 it("holds the day's time blocks, the night before it included", async () => {

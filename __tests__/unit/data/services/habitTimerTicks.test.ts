@@ -59,7 +59,7 @@ it('never touches what was said by hand, and looks back a month only', async () 
 
 it('of two timers running at once, whichever is stopped counts', async () => {
   const below = await startTimer(user, {title: 'Read'}, {startAt: at('19:00'), now: NOW});
-  const above = await startTimer(user, {title: 'Tea'}, {startAt: at('19:30'), now: NOW, meanwhile: true});
+  const above = await startTimer(user, {title: 'Tea'}, {startAt: at('19:30'), now: NOW});
   await stopTimer(user, at('19:40'), above);
   await tickFromTimers(user, TODAY);
   expect(await said()).toEqual([[TODAY, 'done', 'timer']]);

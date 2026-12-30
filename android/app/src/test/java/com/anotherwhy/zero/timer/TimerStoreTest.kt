@@ -34,9 +34,9 @@ class TimerStoreTest {
   /** What the app takes as a press; it drops anything else (parseTimerActions in timerActions.ts). */
   private fun isPress(o: JSONObject): Boolean =
       (o.get("id") as? String).orEmpty().isNotEmpty() &&
-          o.get("type") in listOf("start", "stop") &&
+          o.get("type") in listOf("start", "stop", "resume") &&
           o.get("at") is Number &&
-          listOf("title", "taskId", "categoryId").all { o.get(it) is String }
+          listOf("title", "taskId", "categoryId", "entryId").all { o.get(it) is String }
 
   // The snapshot
 
@@ -70,12 +70,13 @@ class TimerStoreTest {
   fun `presses are kept in order, each with its moment, an id of its own and the fields the app reads`() {
     val before = System.currentTimeMillis()
     TimerStore.queueStart(context, "Walk", "task_1", "cat_1")
-    TimerStore.queueStop(context)
-    TimerStore.queueStart(context, "", "", "")
+    TimerStore.queueStop(context, "e1")
+    TimerStore.queueResume(context, "e1")
     val after = System.currentTimeMillis()
 
     val list = queued()
-    assertEquals(listOf("start", "stop", "start"), list.map { it.getString("type") })
+    assertEquals(listOf("start", "stop", "resume"), list.map { it.getString("type") })
+    assertEquals(listOf("", "e1", "e1"), list.map { it.getString("entryId") })
     assertEquals(listOf("Walk", "", ""), list.map { it.getString("title") })
     assertEquals(listOf("task_1", "", ""), list.map { it.getString("taskId") })
     assertEquals(listOf("cat_1", "", ""), list.map { it.getString("categoryId") })
@@ -114,7 +115,7 @@ class TimerStoreTest {
   fun `a press made while the app saves the ones before it is kept`() {
     TimerStore.queueStart(context, "Walk", "", "")
     val saving = queued().map { it.getString("id") }.toSet()
-    TimerStore.queueStop(context)
+    TimerStore.queueStop(context, "e1")
     TimerStore.remove(context, saving)
     assertEquals(listOf("stop"), queued().map { it.getString("type") })
   }
@@ -124,7 +125,7 @@ class TimerStoreTest {
     for (broken in listOf("", "[{", "{}", "null")) {
       storeQueue(broken)
       assertEquals("read: $broken", 0, TimerStore.actions(context).length())
-      TimerStore.queueStop(context)
+      TimerStore.queueStop(context, "e1")
       assertEquals("after: $broken", 1, queued().size)
     }
   }
@@ -134,7 +135,7 @@ class TimerStoreTest {
     val full = JSONArray()
     repeat(500) { full.put(JSONObject().put("id", "p$it").put("type", "stop").put("at", 1L)) }
     storeQueue(full.toString())
-    TimerStore.queueStop(context)
+    TimerStore.queueStop(context, "e1")
     val list = queued()
     assertEquals(500, list.size)
     assertEquals("p0", list.first().getString("id"))
@@ -167,7 +168,7 @@ class TimerStoreTest {
   fun `a stop shows at once`() {
     TimerStore.write(context, snapshot(running = running("e1", "Reading", System.currentTimeMillis() - HOUR)).toString())
     assertEquals("e1", TimerStore.state(context)?.running?.id)
-    TimerStore.queueStop(context)
+    TimerStore.queueStop(context, "e1")
     assertNull(TimerStore.state(context)?.running)
   }
 }

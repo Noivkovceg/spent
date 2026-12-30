@@ -9,6 +9,7 @@
 import React from 'react';
 import {StyleSheet} from 'react-native';
 import {act, fireEvent, screen, waitFor, within} from '@testing-library/react-native';
+import {fireGestureHandler, getByGestureTestId} from 'react-native-gesture-handler/jest-utils';
 import {HomeScreen} from '../../../../../src/features/spending/screens/HomeScreen';
 import {acceptCheckpoint} from '../../../../../src/data/services/checkpointService';
 import {createIncome} from '../../../../../src/data/services/incomeService';
@@ -248,4 +249,24 @@ it('opens the day screen when a day header is tapped', async () => {
   }
   await fireEvent.press(day);
   expect(navigate).toHaveBeenLastCalledWith('EverydayTransactionScreen', {isDate: todayIsoDay()});
+});
+
+it('a swipe goes to the month before, never past this one, and one button back', async () => {
+  await show();
+  const month = (back: number) => {
+    const now = monthKeyNow();
+    const index = Number(now.slice(0, 4)) * 12 + Number(now.slice(5, 7)) - 1 - back;
+    return formatMonthLabel(periodFor(`${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`, 1));
+  };
+  const swipe = async (translationX: number) => {
+    await act(async () => fireGestureHandler(getByGestureTestId('turn-pages'), [{translationX: 0}, {translationX}]));
+    await settle();
+  };
+  await swipe(-300);
+  expect(screen.getByRole('button', {name: month(0)})).toBeTruthy();
+  await swipe(300);
+  expect(screen.getByRole('button', {name: month(1)})).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('go-now'));
+  await settle();
+  expect(screen.getByRole('button', {name: month(0)})).toBeTruthy();
 });

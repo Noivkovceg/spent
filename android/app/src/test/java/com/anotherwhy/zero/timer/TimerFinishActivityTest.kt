@@ -66,7 +66,7 @@ class TimerFinishActivityTest {
     TimerStore.queueStart(context, "Walk", "", "")
     press("e1")
     assertEquals(listOf("stop", "start"), types())
-    assertEquals("Walk", TimerStore.state(context)?.running?.title)
+    assertEquals("Walk", TimerStore.state(context)?.timers?.single()?.title)
   }
 
   @Test

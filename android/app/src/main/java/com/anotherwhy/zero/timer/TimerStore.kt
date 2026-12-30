@@ -19,8 +19,7 @@ internal object TimerStore {
   private const val FILE = "spent_timer"
   private const val KEY_SNAPSHOT = "snapshot"
   private const val KEY_ACTIONS = "actions"
-  private const val KEY_ASKED_ID = "askedId"
-  private const val KEY_ASKED_AT = "askedAt"
+  private const val KEY_ASKED = "asked"
   private const val KEY_TOLD = "told"
 
   /** Far more presses than anyone makes between two starts of the app; the oldest are kept. */
@@ -41,15 +40,14 @@ internal object TimerStore {
   fun state(context: Context): TimerState? =
       TimerState.parse(prefs(context).getString(KEY_SNAPSHOT, null))?.after(actions(context))
 
-  /** The entry "Still doing this?" was last asked or answered about. */
-  fun askedAbout(context: Context): String? = prefs(context).getString(KEY_ASKED_ID, null)
+  /** When "Still doing this?" was last asked or answered, by the entry it was about. */
+  fun asked(context: Context): Map<String, Long> =
+      prefs(context).getStringSet(KEY_ASKED, null).orEmpty().associate {
+        it.substringBeforeLast('@') to (it.substringAfterLast('@').toLongOrNull() ?: 0L)
+      }
 
-  /** When it was, for the entry [id]; 0 when never. */
-  fun askedAt(context: Context, id: String): Long =
-      if (askedAbout(context) == id) prefs(context).getLong(KEY_ASKED_AT, 0L) else 0L
-
-  fun setAsked(context: Context, id: String, at: Long) {
-    prefs(context).edit().putString(KEY_ASKED_ID, id).putLong(KEY_ASKED_AT, at).commit()
+  fun setAsked(context: Context, asked: Map<String, Long>) {
+    prefs(context).edit().putStringSet(KEY_ASKED, asked.map { (id, at) -> "$id@$at" }.toSet()).commit()
   }
 
   /** The plans already said to be used up, of the timers going on (TimerNotice.planOf). */
@@ -70,12 +68,23 @@ internal object TimerStore {
 
   /** Queues a start; its id becomes the entry's. */
   fun queueStart(context: Context, title: String, taskId: String, categoryId: String) =
-      queue(context, "start", title, taskId, categoryId)
+      queue(context, "start", title = title, taskId = taskId, categoryId = categoryId)
 
-  fun queueStop(context: Context) = queue(context, "stop", "", "", "")
+  /** Queues the stop of the timer [entryId]; the others go on. */
+  fun queueStop(context: Context, entryId: String) = queue(context, "stop", entryId = entryId)
+
+  /** Queues going on with [entryId], as if it had never been stopped. */
+  fun queueResume(context: Context, entryId: String) = queue(context, "resume", entryId = entryId)
 
   @Synchronized
-  private fun queue(context: Context, type: String, title: String, taskId: String, categoryId: String) {
+  private fun queue(
+      context: Context,
+      type: String,
+      title: String = "",
+      taskId: String = "",
+      categoryId: String = "",
+      entryId: String = "",
+  ) {
     val list = actions(context)
     if (list.length() >= MOST_ACTIONS) return
     list.put(
@@ -85,7 +94,8 @@ internal object TimerStore {
             .put("at", System.currentTimeMillis())
             .put("title", title)
             .put("taskId", taskId)
-            .put("categoryId", categoryId))
+            .put("categoryId", categoryId)
+            .put("entryId", entryId))
     // commit, not apply: the process may be gone as soon as the receiver returns.
     prefs(context).edit().putString(KEY_ACTIONS, list.toString()).commit()
   }

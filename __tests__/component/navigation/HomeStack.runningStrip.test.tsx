@@ -5,7 +5,8 @@
 import React from 'react';
 import {NavigationContainer} from '@react-navigation/native';
 import {fireEvent, screen, waitFor} from '@testing-library/react-native';
-import {getRunningEntry, startTimer} from '../../../src/data/services/timeService';
+import {startTimer} from '../../../src/data/services/timeService';
+import {getRunningEntry} from '../../harness/runningEntry';
 import {HomeStack} from '../../../src/navigation/HomeStack';
 import {seedAccounts} from '../../harness/accountsSeed';
 import {renderInApp} from '../../harness/render';

@@ -5,6 +5,7 @@
 import React from 'react';
 import {AppState} from 'react-native';
 import {act, fireEvent, screen, within} from '@testing-library/react-native';
+import {fireGestureHandler, getByGestureTestId} from 'react-native-gesture-handler/jest-utils';
 import '../../../../../src/i18n';
 import * as phone from '../../../../../src/data/screenTime';
 import {saveScreenDays} from '../../../../../src/data/services/screenTimeService';
@@ -121,4 +122,33 @@ it('keeps what it knows when it may no longer read, and says so', async () => {
   await show();
   expect(screen.getByText('Spent can no longer read your screen time')).toBeOnTheScreen();
   expect(screen.getByTestId('screen-report-total')).toBeOnTheScreen();
+});
+
+it('names the first few things the phone was in hand during, and the rest on a tap', async () => {
+  await twoDays();
+  const names = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
+  for (const [i, title] of names.entries()) {
+    const startAt = at('2026-11-03', '09:00') + i * 5 * MINUTE_MS;
+    await createTimeEntry(userId, {title, startAt, endAt: startAt + 5 * MINUTE_MS});
+  }
+  await show();
+  const named = () => names.filter(name => screen.queryByLabelText(new RegExp(`^${name}, 5 min, of`)) !== null).length;
+  const few = named();
+  expect(few).toBeLessThan(names.length);
+  await fireEvent.press(screen.getAllByRole('button', {name: 'Show all 8'}).at(-1)!);
+  expect(named()).toBe(names.length);
+  await fireEvent.press(screen.getAllByRole('button', {name: 'Show fewer'}).at(-1)!);
+  expect(named()).toBe(few);
+});
+
+it('a swipe goes to the week before, and one button back to this one', async () => {
+  await twoDays();
+  await show();
+  expect(screen.queryByTestId('go-now')).toBeNull();
+  await act(async () => fireGestureHandler(getByGestureTestId('turn-pages'), [{translationX: 0}, {translationX: 600}]));
+  await settle();
+  expect(screen.queryByLabelText(/^Chat, /)).toBeNull();
+  await fireEvent.press(screen.getByTestId('go-now'));
+  await settle();
+  expect(screen.getByLabelText('Chat, 1 h 50 min, Opened 24 times, 55 min a day')).toBeOnTheScreen();
 });

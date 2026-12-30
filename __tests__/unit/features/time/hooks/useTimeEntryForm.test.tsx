@@ -4,15 +4,17 @@
  */
 import {act, waitFor} from '@testing-library/react-native';
 import {useTimeEntryForm} from '../../../../../src/features/time/hooks/useTimeEntryForm';
+import {database} from '../../../../../src/data/database/database';
 import {createTask, deleteTask} from '../../../../../src/data/services/taskService';
 import {
   createTimeEntry,
   getEntriesIn,
   getTimeEntryById,
   startTimer,
+  stopTimer,
 } from '../../../../../src/data/services/timeService';
 import {goBack} from '../../../../../src/platform/navigationUtils';
-import {DAY_MS} from '../../../../../src/domain/time';
+import {DAY_MS, MINUTE_MS} from '../../../../../src/domain/time';
 import type {IsoDay} from '../../../../../src/domain/types';
 import {answerNextDialog, dialogsSaid, resetDialogs} from '../../../../harness/mocks/dialogs';
 import {seedAccounts, type AccountsSeed} from '../../../../harness/accountsSeed';
@@ -176,16 +178,61 @@ describe('Save and Delete', () => {
     expect(await stored()).toHaveLength(1);
   });
 
-  it('Delete asks first, and only a yes deletes', async () => {
+  it('Delete leaves the page at once, and the time goes when it is no longer to be undone', async () => {
     const startAt = at(TODAY, '08:00');
     const id = await createTimeEntry(seed.userId, {title: 'Walk', startAt, endAt: startAt + 1000});
     const form = await edit(id);
-    answerNextDialog(false);
     await act(() => form.current.remove());
-    expect(dialogsSaid()).toEqual(['warning: time.deleteConfirm']);
-    expect(await stored()).toHaveLength(1);
-    await act(() => form.current.remove());
-    expect(await stored()).toEqual([]);
     expect(goBack).toHaveBeenCalledTimes(1);
+    expect(await stored()).toHaveLength(1);
+    await act(() => jest.advanceTimersByTimeAsync(20_000));
+    expect(await stored()).toEqual([]);
+    expect(dialogsSaid()).toEqual([]);
+  });
+});
+
+describe('going on with one that was stopped', () => {
+  const stopped = async (minutesAgo: number) => {
+    const id = await startTimer(seed.userId, {title: 'Walk'}, {startAt: at(TODAY, '11:00')});
+    await stopTimer(seed.userId, Date.now() - minutesAgo * MINUTE_MS);
+    return id;
+  };
+
+  it('just now, nothing is asked: it never stopped, and what was typed is kept', async () => {
+    const id = await stopped(1);
+    const form = await edit(id);
+    await act(async () => form.current.setTitle('Long walk'));
+    await act(async () => form.current.setStartAt(at(TODAY, '10:45')));
+    await act(() => form.current.goOn());
+    expect(dialogsSaid()).toEqual([]);
+    expect(await stored()).toMatchObject([{id, title: 'Long walk', startAt: at(TODAY, '10:45'), endAt: null}]);
+    expect(goBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('a while ago, it asks whether that time counts', async () => {
+    const id = await stopped(30);
+    const form = await edit(id);
+    answerNextDialog('dismissed');
+    await act(() => form.current.goOn());
+    expect(dialogsSaid()).toEqual(['info: time.goOnAsk']);
+    expect(await stored()).toMatchObject([{id, endAt: at(TODAY, '11:30')}]);
+    expect(goBack).not.toHaveBeenCalled();
+
+    answerNextDialog(false); // from now
+    await act(() => form.current.goOn());
+    const [first, second] = await stored();
+    expect(first).toMatchObject({id, startAt: at(TODAY, '11:00')});
+    expect(Math.abs((first?.endAt ?? 0) - at(TODAY, '11:30'))).toBeLessThan(10_000);
+    expect(second).toMatchObject({title: 'Walk', endAt: null});
+    expect(goBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('that cannot be saved is told, and the page stays', async () => {
+    const form = await edit(await stopped(1));
+    jest.spyOn(database, 'write').mockRejectedValueOnce(new Error('disk full'));
+    await act(() => form.current.goOn());
+    expect(dialogsSaid()).toEqual(['error: time.saveFailed']);
+    expect(goBack).not.toHaveBeenCalled();
+    jest.restoreAllMocks();
   });
 });

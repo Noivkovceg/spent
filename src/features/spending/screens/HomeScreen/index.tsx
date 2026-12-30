@@ -4,8 +4,12 @@ import {AddFab} from '../../../../ui/atoms/AddFab';
 import {StyleSheet, TouchableOpacity, View} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import {navigate} from '../../../../platform/navigationUtils';
-import {TransactionList} from '../../components/TransactionList';
+import {TransactionList, type ListScroller} from '../../components/TransactionList';
 import {AppBar} from '../../../../ui/molecules/AppBar';
+import {BackToNow} from '../../../../ui/molecules/BackToNow';
+import {TurnPages} from '../../../../ui/molecules/TurnPages';
+import {useTabAgain} from '../../../../ui/hooks/useTabAgain';
+import {useThisMonth} from '../../../../ui/hooks/useThisMonth';
 import {PeriodTitle} from '../../../../ui/molecules/PeriodTitle';
 import {HeroCard} from '../../../../ui/molecules/HeroCard';
 import {ShortcutTiles, type Shortcut} from '../../../../ui/molecules/ShortcutTiles';
@@ -89,6 +93,8 @@ export const HomeScreen = () => {
     itemCount: list.transactions.length,
   });
 
+  const goToThisMonth = useThisMonth(month.select);
+  const again = useTabAgain<ListScroller>(goToThisMonth, fabScroll.onScroll);
   const openMonthPicker = useCallback(() => {
     void SheetManager.show('month-year-picker-sheet', {
       payload: {
@@ -272,44 +278,53 @@ export const HomeScreen = () => {
   return (
     <>
       <PrimaryView colors={colors} useBottomPadding={false} useSidePadding={false}>
-        {/* D-E: the month is the title, "‹ December ▾ ›" at 24; no avatar. The greeting is the list's first line. */}
-        <View style={gs.px16}>
-          <AppBar
-            variant="tab"
-            title={
-              <PeriodTitle
-                period={month.title}
-                size="screen"
-                onShift={month.shift}
-                canGoForward={month.canGoForward}
-                onOpenPicker={openMonthPicker}
-                testID="home-period"
+        <TurnPages
+          at={month.yearMonth}
+          onTurn={month.shift}
+          canGoForward={month.canGoForward}
+          head={
+            // D-E: the month is the title, "‹ December ▾ ›" at 24; no avatar. The greeting is the list's first line.
+            <View style={gs.px16}>
+              <AppBar
+                variant="tab"
+                title={
+                  <PeriodTitle
+                    period={month.title}
+                    size="screen"
+                    onShift={month.shift}
+                    canGoForward={month.canGoForward}
+                    onOpenPicker={openMonthPicker}
+                    testID="home-period"
+                  />
+                }
               />
-            }
+            </View>
+          }>
+          {shouldShowTutorial && <SwipeTutorialTooltip onDismiss={dismissTutorial} />}
+          <TransactionList
+            allExpenses={list.transactions}
+            refunds={list.refunds}
+            refundedByExpense={list.refundedByExpense}
+            accountNames={list.accountNames}
+            incomes={list.incomes}
+            edgeToEdge
+            targetMonth={month.yearMonth}
+            ListHeaderComponent={listHeader}
+            ListEmptyComponent={listEmpty}
+            refreshing={refresh.refreshing}
+            onRefresh={refresh.onRefresh}
+            ListFooterComponent={fabClearance}
+            tutorialSwipeRef={tutorialRef}
+            listRef={again.scroller}
+            onScroll={again.onScroll}
+            onRowsCommitted={markTimeToInteractive}
+            sortable
+            onSearch={openSearch}
+            onDayPress={openDay}
           />
-        </View>
-        {shouldShowTutorial && <SwipeTutorialTooltip onDismiss={dismissTutorial} />}
-        <TransactionList
-          allExpenses={list.transactions}
-          refunds={list.refunds}
-          refundedByExpense={list.refundedByExpense}
-          accountNames={list.accountNames}
-          incomes={list.incomes}
-          edgeToEdge
-          targetMonth={month.yearMonth}
-          ListHeaderComponent={listHeader}
-          ListEmptyComponent={listEmpty}
-          refreshing={refresh.refreshing}
-          onRefresh={refresh.onRefresh}
-          ListFooterComponent={fabClearance}
-          tutorialSwipeRef={tutorialRef}
-          onScroll={fabScroll.onScroll}
-          onRowsCommitted={markTimeToInteractive}
-          sortable
-          onSearch={openSearch}
-          onDayPress={openDay}
-        />
+        </TurnPages>
       </PrimaryView>
+      <BackToNow away={!month.isCurrent} label={t('common.thisMonth')} onPress={goToThisMonth} />
       <AddFab
         kind="expense"
         onPress={() => navigate('AddTransactionsScreen')}

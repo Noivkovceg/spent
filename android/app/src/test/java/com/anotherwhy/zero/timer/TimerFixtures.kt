@@ -22,7 +22,13 @@ internal object TimerFixtures {
           "minutes" to "{m} min",
           "startOf" to "Start {t}",
           "openToStart" to "Open Spent to begin",
-          "also" to "Also going: {t}",
+          "more" to "{n} more",
+          "another" to "+ New",
+          "anotherSpoken" to "Start another timer",
+          "stopped" to "Stopped: {t}",
+          "goOn" to "Continue",
+          "due" to "Planned time is up: {t}",
+          "dueAfter" to "You planned {t} for it.",
           "ask" to "Still going: {t}?",
           "ranFor" to "The timer has been running for {t}.",
           "keep" to "Yes",
@@ -52,15 +58,17 @@ internal object TimerFixtures {
       dayMs: Long = 0,
       running: JSONObject? = null,
       quick: List<JSONObject> = emptyList(),
-      below: JSONObject? = null,
+      /** The others that run, started before [running], the last of them first. */
+      others: List<JSONObject> = emptyList(),
+      stopped: JSONObject? = null,
       askAfterMs: Long = 0,
   ): JSONObject =
       JSONObject()
           .put("ready", ready)
           .put("day", day)
           .put("dayMs", dayMs)
-          .put("running", running ?: JSONObject.NULL)
-          .put("below", below ?: JSONObject.NULL)
+          .put("timers", JSONArray().also { list -> (listOfNotNull(running) + others).forEach { list.put(it) } })
+          .put("stopped", stopped ?: JSONObject.NULL)
           .put("notice", true)
           .put("askAfterMs", askAfterMs)
           .put("quick", JSONArray().also { list -> quick.forEach { list.put(it) } })

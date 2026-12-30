@@ -6,9 +6,10 @@ import {getTasks} from '../../../data/services/taskService';
 import {
   brokenTimeRule,
   createTimeEntry,
-  deleteTimeEntry,
   getExpensesOfEntries,
   getRecentTitles,
+  resumeTimer,
+  startSameAgain,
   updateTimeEntry,
   type PaidDuring,
   type RecentTitle,
@@ -19,11 +20,12 @@ import {titleKey} from '../../../domain/titleKey';
 import {todayIsoDay} from '../../../domain/dates';
 import type {IsoDay} from '../../../domain/types';
 import {appendErrorLog} from '../../../platform/errorLog';
-import {useDialog} from '../../../ui/context/DialogContext';
 import {leaveSaved} from '../../../ui/hooks/useDiscardGuard';
 import {useFreshWhileFocused} from '../../../ui/hooks/useFreshWhileFocused';
 import {useReportSaveFailure} from '../../../ui/hooks/useReportFailure';
 import {useCategoryChoice} from '../../../ui/hooks/useCategoryChoice';
+import {useAskGoOn} from './useAskGoOn';
+import {useRemoval} from './useRemoval';
 
 /** How many suggestions fit without pushing the times off the screen. */
 const SUGGESTIONS = 6;
@@ -89,7 +91,7 @@ const likelyTitles = (tasks: readonly TaskData[], recent: readonly RecentTitle[]
 /** State and save for a stretch of time: `entry` null to type in a new one, on `day` or over `gap`. */
 export const useTimeEntryForm = (entry: TimeEntryData | null, day: IsoDay, gap: Span | null = null) => {
   const {t} = useTranslation();
-  const {showDialog} = useDialog();
+  const {removeEntry} = useRemoval(true);
   const userId = useAppSelector(selectUserId);
   const [title, setTitleText] = useState(entry?.title ?? '');
   const [taskId, setTaskId] = useState<string | null>(entry?.taskId ?? null);
@@ -189,27 +191,39 @@ export const useTimeEntryForm = (entry: TimeEntryData | null, day: IsoDay, gap: 
     leaveSaved();
   }, [timeError, taskId, title, categoryId, entryId, times, userId, reportSaveFailure]);
 
-  const remove = useCallback(async () => {
-    if (entryId === undefined) {
+  const askGoOn = useAskGoOn();
+  /** It was not over yet: what is typed is kept, and the timer goes on. */
+  const goOn = useCallback(async () => {
+    if (!entry || entry.endAt === null || timeError !== undefined || saving.current) {
       return;
     }
-    const confirmed = await showDialog({
-      type: 'warning',
-      tone: 'danger',
-      message: t('time.deleteConfirm'),
-      okLabel: t('common.delete'),
-    });
-    if (!confirmed) {
+    const how = await askGoOn(entry.endAt);
+    if (how === null || saving.current) {
       return;
     }
+    saving.current = true;
+    const subject = {taskId, title, categoryId};
     try {
-      await deleteTimeEntry(entryId);
+      if (how === 'count') {
+        await resumeTimer(entry.id);
+        await updateTimeEntry(entry.id, {...subject, startAt: times.startAt});
+      } else {
+        await updateTimeEntry(entry.id, {...subject, startAt: times.startAt, endAt: times.endAt ?? undefined});
+        await startSameAgain(userId, {...entry, ...subject});
+      }
     } catch (error) {
+      saving.current = false;
       await reportSaveFailure(error);
       return;
     }
     leaveSaved();
-  }, [entryId, showDialog, t, reportSaveFailure]);
+  }, [askGoOn, entry, timeError, taskId, title, categoryId, times, userId, reportSaveFailure]);
+
+  const remove = useCallback(async () => {
+    if (entry && (await removeEntry(entry))) {
+      leaveSaved();
+    }
+  }, [entry, removeEntry]);
 
   return {
     title,
@@ -225,6 +239,7 @@ export const useTimeEntryForm = (entry: TimeEntryData | null, day: IsoDay, gap: 
     timeError,
     paid,
     save,
+    goOn,
     remove,
   };
 };

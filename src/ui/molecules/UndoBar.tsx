@@ -13,7 +13,7 @@ import {RISE, SINK} from '../motion';
  * strip, over the bottom of whichever screen the user is on, so a delete made
  * on an edit screen is undone from the list it returned to (R5).
  */
-export const UndoBar: React.FC<UndoBarProps> = memo(({message, undoLabel, onUndo, bottom, onHeight}) => {
+export const UndoBar: React.FC<UndoBarProps> = memo(({message, undoLabel, undoText, onUndo, bottom, onHeight}) => {
   const {t} = useTranslation();
   const colors = useThemeColors();
   return (
@@ -45,7 +45,7 @@ export const UndoBar: React.FC<UndoBarProps> = memo(({message, undoLabel, onUndo
         hitSlop={UNDO_HIT_SLOP}
         style={[gs.px14, gs.roundedFull, styles.undo, {backgroundColor: colors.accent}]}>
         <PrimaryText token="meta" weight="semibold" color={colors.onAccent}>
-          {t('common.undo')}
+          {undoText ?? t('common.undo')}
         </PrimaryText>
       </TouchableOpacity>
     </Animated.View>

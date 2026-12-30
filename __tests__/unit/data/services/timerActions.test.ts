@@ -5,7 +5,8 @@
 import {database} from '../../../../src/data/database/database';
 import {createUser} from '../../../../src/data/services/userService';
 import {createTask} from '../../../../src/data/services/taskService';
-import {getEntriesIn, getRunningEntry, startTimer} from '../../../../src/data/services/timeService';
+import {deleteTimeEntry, getEntriesIn, getRunningEntries, startTimer} from '../../../../src/data/services/timeService';
+import {getRunningEntry} from '../../../harness/runningEntry';
 import {applyTimerActions, parseTimerActions} from '../../../../src/data/services/timerActions';
 import {readTimerActions, removeTimerActions} from '../../../../src/data/timerWidget';
 import {clearErrorLog, getErrorLog} from '../../../../src/platform/errorLog';
@@ -15,7 +16,7 @@ jest.mock('../../../../src/data/timerWidget', () => ({readTimerActions: jest.fn(
 
 /** The widget's own queue, as the phone keeps it. */
 let queue: Array<Record<string, unknown>> = [];
-const press = (id: string, type: 'start' | 'stop', at: number, over: Record<string, unknown> = {}) => ({
+const press = (id: string, type: 'start' | 'stop' | 'resume', at: number, over: Record<string, unknown> = {}) => ({
   id,
   type,
   at,
@@ -64,6 +65,34 @@ it('a stop pressed before the timer that runs now was started leaves it running'
   expect((await getRunningEntry(user))?.id).toBe(id);
 });
 
+it('of several, Stop is for the one it stood beside; without a name, for the one started last', async () => {
+  const work = await startTimer(user, {title: 'Work'}, {startAt: NOW - 3 * HOUR_MS});
+  const call = await startTimer(user, {title: 'Call'}, {startAt: NOW - 2 * HOUR_MS});
+  const tea = await startTimer(user, {title: 'Tea'}, {startAt: NOW - HOUR_MS});
+  queue = [press('a', 'stop', NOW - 5 * MINUTE_MS, {entryId: call}), press('b', 'stop', NOW - MINUTE_MS)];
+  await applyTimerActions();
+  expect((await getRunningEntries(user)).map(({id}) => id)).toEqual([work]);
+  expect((await all()).find(({id}) => id === call)?.endAt).toBe(NOW - 5 * MINUTE_MS);
+  expect((await all()).find(({id}) => id === tea)?.endAt).toBe(NOW - MINUTE_MS);
+  // Stopped in the app before the press was heard: the others are let be.
+  queue = [press('c', 'stop', NOW, {entryId: call})];
+  await applyTimerActions();
+  expect((await getRunningEntries(user)).map(({id}) => id)).toEqual([work]);
+});
+
+it('Continue takes a stop back; for one that runs or is gone it does nothing', async () => {
+  const walk = await startTimer(user, {title: 'Walk'}, {startAt: NOW - HOUR_MS});
+  queue = [press('a', 'stop', NOW - MINUTE_MS, {entryId: walk}), press('b', 'resume', NOW, {entryId: walk})];
+  await applyTimerActions();
+  expect(await getRunningEntry(user)).toMatchObject({id: walk, startAt: NOW - HOUR_MS, endAt: null});
+  await deleteTimeEntry(walk);
+  queue = [press('c', 'resume', NOW, {entryId: walk}), press('d', 'resume', NOW)];
+  await applyTimerActions();
+  expect(await all()).toEqual([]);
+  expect(queue).toEqual([]);
+  expect(getErrorLog()).toEqual([]);
+});
+
 it('starts a task from the widget, and keeps the time under its words when the task is gone', async () => {
   const task = await createTask(user, {title: 'Report'});
   queue = [press('a', 'start', NOW - HOUR_MS, {title: 'Report', taskId: task})];
@@ -91,8 +120,9 @@ it('keeps the presses until there is someone to save them for', async () => {
 
 it('leaves out a press that is not well formed, says so in the log, and keeps the good ones', () => {
   const good = press('a', 'start', NOW);
-  const read = parseTimerActions(JSON.stringify([good, {...good, at: 'noon'}, {...good, id: ''}, null, 7]));
-  expect(read).toEqual([good]);
+  const named = press('b', 'resume', NOW, {entryId: 'e1'});
+  const bad = [{...good, at: 'noon'}, {...good, id: ''}, {...good, type: 'pause'}, {...named, entryId: 5}, null, 7];
+  expect(parseTimerActions(JSON.stringify([good, ...bad, named]))).toEqual([good, named]);
   expect(getErrorLog().length).toBeGreaterThan(0);
   expect(parseTimerActions('{"not": "a list"}')).toEqual([]);
   expect(parseTimerActions('not json')).toEqual([]);

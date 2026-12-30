@@ -14,22 +14,33 @@ interface HeroButtonProps {
   onPress: () => void;
   /** `main` is the one thing to do on the deep card: white, its words in the card's own colour. */
   tone: 'main' | 'quiet';
+  /** As wide as its line, as the main one is. */
+  wide?: boolean;
+  /** Said for it, where the words alone do not tell which of several it is for ("Stop Reading"). */
+  accessibilityLabel?: string;
 }
 
 /** A button on the deep card. */
-export const HeroButton: React.FC<HeroButtonProps> = ({label, icon, onPress, tone}) => {
+export const HeroButton: React.FC<HeroButtonProps> = ({
+  label,
+  icon,
+  onPress,
+  tone,
+  wide = false,
+  accessibilityLabel = label,
+}) => {
   const colors = useThemeColors();
   const main = tone === 'main';
   const ink = main ? colors.hero : colors.onHero;
   const {pressed: gives, onPressIn, onPressOut} = usePressIn();
   return (
-    <Animated.View style={[main && styles.main, gives]}>
+    <Animated.View style={[(main || wide) && styles.main, gives]}>
       <Pressable
         onPress={onPress}
         onPressIn={onPressIn}
         onPressOut={onPressOut}
         accessibilityRole="button"
-        accessibilityLabel={label}
+        accessibilityLabel={accessibilityLabel}
         style={({pressed}) => [
           styles.button,
           {backgroundColor: main ? colors.onHero : colors.heroRaise},

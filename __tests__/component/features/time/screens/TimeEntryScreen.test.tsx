@@ -13,6 +13,7 @@ import {
   getEntriesIn,
   getTimeEntryById,
   startTimer,
+  stopTimer,
 } from '../../../../../src/data/services/timeService';
 import {goBack, navigate} from '../../../../../src/platform/navigationUtils';
 import {dialogsSaid, resetDialogs} from '../../../../harness/mocks/dialogs';
@@ -170,9 +171,30 @@ it('lists what was spent during it, and deleting it keeps that spending', async 
   expect(navigate).toHaveBeenCalledWith('UpdateTransactionScreen', {expenseId: soup});
   await fireEvent.press(screen.getByRole('button', {name: 'Delete this time'}));
   await waitFor(() => expect(goBack).toHaveBeenCalled());
-  expect(dialogsSaid()).toEqual(['warning: Delete this time? What you spent during it stays.']);
+  expect(dialogsSaid()).toEqual([]);
+  expect(await screen.findByText('Deleted: Lunch, 30 min')).toBeTruthy();
+  await act(() => jest.advanceTimersByTimeAsync(20_000));
   expect(await all()).toEqual([]);
   expect(await services.getExpenseById(soup)).toMatchObject({title: 'Soup'});
+});
+
+it('one stopped too early is gone on with from here', async () => {
+  const id = await startTimer(seed.userId, {title: 'Walk'}, {startAt: at(TODAY, '11:00')});
+  await stopTimer(seed.userId, at(TODAY, '11:59'));
+  await show({entryId: id}, 'Change time');
+  await fireEvent.press(screen.getByRole('button', {name: 'Continue'}));
+  await waitFor(() => expect(goBack).toHaveBeenCalled());
+  expect(await getTimeEntryById(id)).toMatchObject({startAt: at(TODAY, '11:00'), endAt: null});
+});
+
+it('one of last week is not offered to go on with', async () => {
+  const id = await createTimeEntry(seed.userId, {
+    title: 'Walk',
+    startAt: at('2026-11-02', '10:00'),
+    endAt: at('2026-11-02', '11:00'),
+  });
+  await show({entryId: id}, 'Change time');
+  expect(screen.queryByRole('button', {name: 'Continue'})).toBeNull();
 });
 
 it('one deleted elsewhere is said to be gone', async () => {

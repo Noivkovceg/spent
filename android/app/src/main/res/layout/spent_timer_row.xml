@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One of several timers that run at once: its name over its own clock, and its Stop. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="46dp"
+    android:baselineAligned="false"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/timer_row_name"
+            style="@style/ZeroWidget.Caption"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:includeFontPadding="false"
+            android:textColor="#CCFFFFFF" />
+
+        <Chronometer
+            android:id="@+id/timer_row_clock"
+            style="@style/SpentTimer.Clock"
+            android:layout_height="24dp"
+            android:autoSizeMaxTextSize="20sp"
+            android:textSize="20sp" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/timer_row_stop"
+        android:layout_width="48dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="4dp"
+        android:clickable="true"
+        android:focusable="true">
+
+        <ImageView
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:src="@drawable/timer_round" />
+
+        <ImageView
+            android:id="@+id/timer_row_icon"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_timer_stop" />
+    </FrameLayout>
+</LinearLayout>

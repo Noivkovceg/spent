@@ -5,7 +5,8 @@
 import '../../../../../src/i18n';
 import React from 'react';
 import {Text} from 'react-native';
-import {fireEvent, screen, waitFor} from '@testing-library/react-native';
+import {act, fireEvent, screen, waitFor} from '@testing-library/react-native';
+import {fireGestureHandler, getByGestureTestId} from 'react-native-gesture-handler/jest-utils';
 import {SheetManager} from 'react-native-actions-sheet';
 import {HabitsScreen} from '../../../../../src/features/habits/screens/HabitsScreen';
 import {habitsViewPreference} from '../../../../../src/features/habits/habitsView';
@@ -17,6 +18,7 @@ import {
   setHabitEntry,
 } from '../../../../../src/data/services/habitService';
 import {shiftIsoDay} from '../../../../../src/domain/dates';
+import type {IsoDay} from '../../../../../src/domain/types';
 import {navigate} from '../../../../../src/platform/navigationUtils';
 import {seedAccounts, type AccountsSeed} from '../../../../harness/accountsSeed';
 import {renderInApp} from '../../../../harness/render';
@@ -170,6 +172,53 @@ it('keeps the archived ones apart, to look at and to bring back', async () => {
   await fireEvent.press(screen.getByRole('button', {name: 'Bring back'}));
   expect(await screen.findByText('Old one is back in the list')).toBeTruthy();
   await waitFor(() => expect(order()).toEqual(['Read', 'Old one']));
+});
+
+it('the days before are a screenful at a time, by swipe or arrow, to tick what was forgotten', async () => {
+  const read = await make('Read');
+  await show('Read');
+  const days = () =>
+    screen.getAllByTestId(new RegExp(`^habit-day-${read}-`)).map(cell => String(cell.props['testID']).slice(-10));
+  const now = days();
+  expect(now.at(-1)).toBe(TODAY);
+  await fireEvent.press(screen.getByRole('button', {name: 'Later days, not yet'}));
+  expect(days()).toEqual(now);
+
+  fireGestureHandler(getByGestureTestId('turn-pages'), [{translationX: 0}, {translationX: 600}]);
+  await waitFor(() => expect(days().at(-1)).toBe(shiftIsoDay(now[0] as IsoDay, -1)));
+  expect(days()).toHaveLength(now.length);
+  const forgotten = days()[0]!;
+  await fireEvent.press(dayOf(read, forgotten));
+  await waitFor(() => expect(dayOf(read, forgotten)).toBeChecked());
+  expect(await getEntriesOfHabit(read)).toMatchObject([{day: forgotten, state: 'done'}]);
+
+  await fireEvent.press(screen.getByRole('button', {name: 'Later days'}));
+  expect(days()).toEqual(now);
+  await fireEvent.press(screen.getByRole('button', {name: 'Earlier days'}));
+  await fireEvent.press(screen.getByRole('button', {name: 'Earlier days'}));
+  await fireEvent.press(screen.getByTestId('go-now'));
+  expect(days()).toEqual(now);
+});
+
+it('a habit held down can be opened, changed and put away, which can be undone', async () => {
+  const sheet = jest.spyOn(SheetManager, 'show').mockResolvedValue(undefined);
+  const read = await make('Read');
+  await make('Walk');
+  await show('Read');
+  await fireEvent(screen.getByRole('button', {name: /^Read, strength/}), 'longPress');
+  const menu = sheet.mock.calls.at(-1)![1]!.payload as {
+    onEdit: () => void;
+    extraActions: Array<{name: string; onPress: () => void}>;
+  };
+  menu.onEdit();
+  expect(navigate).toHaveBeenLastCalledWith('HabitFormScreen', {habitId: read});
+  const [open, archive] = menu.extraActions;
+  open!.onPress();
+  expect(navigate).toHaveBeenLastCalledWith('HabitScreen', {habitId: read});
+  await act(async () => archive!.onPress());
+  await waitFor(() => expect(order()).toEqual(['Walk']));
+  await fireEvent.press(screen.getByRole('button', {name: 'Undo'}));
+  await waitFor(() => expect(order()).toEqual(['Read', 'Walk']));
 });
 
 it('shows the suggestions handed to it', async () => {

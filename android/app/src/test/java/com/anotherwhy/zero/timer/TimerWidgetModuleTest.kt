@@ -37,7 +37,7 @@ class TimerWidgetModuleTest {
   fun `the app reads the presses in order, and removes one at a time as it saves them`() {
     TimerStore.queueStart(context, "Walk", "task_1", "cat_1")
     TimerStore.queueStart(context, "Letters", "", "")
-    TimerStore.queueStop(context)
+    TimerStore.queueStop(context, "e1")
     val read = JSONArray(module.readActions()).all()
     assertEquals(listOf("Walk", "Letters", ""), read.map { it.getString("title") })
 

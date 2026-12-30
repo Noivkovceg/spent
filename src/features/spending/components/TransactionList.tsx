@@ -52,6 +52,8 @@ interface TransactionListProps {
   onSearch?: () => void;
   /** Pro: account names by id (useAccountNames), so each row says "Category · Account". Empty without Pro. */
   accountNames?: ReadonlyMap<string, string>;
+  /** Set to the list, for a screen that scrolls it (its tab pressed again). */
+  listRef?: React.RefObject<ListScroller | null>;
   /** The screen's scroll direction for its add button (useFabScroll, X17). */
   onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
   /** A day's header opens that day (owner ruling C25): called with its `YYYY-MM-DD`. */
@@ -59,6 +61,8 @@ interface TransactionListProps {
 }
 
 type ListItem = DayListItem<ListRow>;
+/** What a screen can do with the list from outside: scroll it. */
+export type ListScroller = Pick<FlashListRef<ListItem>, 'scrollToOffset'>;
 
 const EMPTY_REFUNDS: readonly RefundListRow[] = [];
 const EMPTY_REFUNDED: Readonly<Record<string, number>> = {};
@@ -101,6 +105,7 @@ const TransactionListComponent: React.FC<TransactionListProps> = ({
   sortable = false,
   onSearch,
   accountNames = NO_NAMES,
+  listRef: outerRef,
   onScroll,
   onDayPress,
 }) => {
@@ -117,15 +122,26 @@ const TransactionListComponent: React.FC<TransactionListProps> = ({
   // a re-sort landed wherever the row in view now sat, often the month's end).
   // The list no longer anchors on a row (NO_ANCHOR below): on the Moto
   // FlashList's anchoring correction came after this scroll and undid it.
-  const shownSort = useRef(sort);
+  // So does another month: it is another page.
+  const top = `${sort} ${targetMonth ?? ''}`;
+  const shownTop = useRef(top);
   useEffect(() => {
-    if (shownSort.current === sort) {
+    if (shownTop.current === top) {
       return undefined;
     }
-    shownSort.current = sort;
+    shownTop.current = top;
     const frame = requestAnimationFrame(() => listRef.current?.scrollToOffset({offset: 0, animated: false}));
     return () => cancelAnimationFrame(frame);
-  }, [sort]);
+  }, [top]);
+  const setList = useCallback(
+    (list: FlashListRef<ListItem> | null) => {
+      listRef.current = list;
+      if (outerRef) {
+        outerRef.current = list;
+      }
+    },
+    [outerRef],
+  );
 
   // Expenses and the period's refunds as one signed list (refunds negative): day headers net.
   // Money in rides along at amount 0, so a day's spent figure never counts it.
@@ -295,7 +311,7 @@ const TransactionListComponent: React.FC<TransactionListProps> = ({
 
   return (
     <FlashList
-      ref={listRef}
+      ref={setList}
       data={listData}
       renderItem={renderItem}
       keyExtractor={keyExtractor}

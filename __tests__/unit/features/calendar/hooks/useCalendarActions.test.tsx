@@ -68,7 +68,11 @@ it('a habit is timed under the name its timer has; a task under its own', async 
     throw new Error('no task');
   }
   await act(async () => actions.startIdea({kind: 'task', task, ms: MINUTE_MS}));
-  expect(await getRunningEntries(userId)).toEqual([expect.objectContaining({taskId: task.id})]);
+  // Started beside the habit, which runs on.
+  expect(await getRunningEntries(userId)).toEqual([
+    expect.objectContaining({taskId: task.id}),
+    expect.objectContaining({title: 'Reading'}),
+  ]);
 });
 
 it('says when nothing was saved, and the next tap works again', async () => {

@@ -31,6 +31,8 @@ export interface UndoOffer {
   message: string;
   /** The Undo button's name for a screen reader: "Undo deleting 'Zepto' ₹223". */
   undoLabel: string;
+  /** What the button says when it is not a plain "Undo" ("Stop it"). */
+  undoText?: string;
   /** What is said aloud when the strip appears. */
   announce: string;
   /** The row id lists hide while the delete waits, and until it is written and read away. */
@@ -77,6 +79,7 @@ const FAB_GAP = 12;
 export interface UndoBarProps {
   message: string;
   undoLabel: string;
+  undoText?: string;
   onUndo: () => void;
   /** From the screen's bottom edge: clear of the tab bar where one is shown. */
   bottom: number;
@@ -308,6 +311,7 @@ export const UndoProvider = ({
           <Bar
             message={open.message}
             undoLabel={open.undoLabel}
+            undoText={open.undoText}
             onUndo={undo}
             bottom={barBottom(insets.bottom, tabBarShown)}
             onHeight={setStripHeight}

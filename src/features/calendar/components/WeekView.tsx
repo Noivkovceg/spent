@@ -1,5 +1,13 @@
 import React from 'react';
-import {Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type ScrollViewProps} from 'react-native';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+  type ScrollViewProps,
+  type ScrollViewInstance,
+} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import {PrimaryText} from '../../../ui/atoms/PrimaryText';
 import {useListEndSpace} from '../../../ui/context/BottomBarContext';
@@ -25,6 +33,7 @@ interface WeekViewProps {
   today: IsoDay;
   rows: CalendarRows | null;
   onOpenDay: (day: IsoDay) => void;
+  scroller: React.RefObject<ScrollViewInstance | null>;
   onScroll: ScrollViewProps['onScroll'];
   scrollEventThrottle: number;
 }
@@ -39,7 +48,15 @@ const GAP = 3;
 const EVERY = 3;
 
 /** Seven days side by side, a whole day tall each: where the time of the week went, by colour. A tap opens a day. */
-export const WeekView: React.FC<WeekViewProps> = ({period, today, rows, onOpenDay, onScroll, scrollEventThrottle}) => {
+export const WeekView: React.FC<WeekViewProps> = ({
+  period,
+  today,
+  rows,
+  onOpenDay,
+  scroller,
+  onScroll,
+  scrollEventThrottle,
+}) => {
   const {t} = useTranslation();
   const colors = useThemeColors();
   const listEnd = useListEndSpace();
@@ -53,6 +70,7 @@ export const WeekView: React.FC<WeekViewProps> = ({period, today, rows, onOpenDa
   const width = (window.width - SPACE.sm - HOURS - SPACE.sm) / 7 - GAP;
   return (
     <ScrollView
+      ref={scroller}
       testID="week-view"
       showsVerticalScrollIndicator={false}
       onScroll={onScroll}

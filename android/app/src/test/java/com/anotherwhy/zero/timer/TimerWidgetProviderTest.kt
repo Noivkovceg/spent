@@ -52,7 +52,11 @@ class TimerWidgetProviderTest {
               .putExtra(TimerWidgetProvider.EXTRA_TASK, taskId)
               .putExtra(TimerWidgetProvider.EXTRA_CATEGORY, categoryId))
 
-  private fun pressStop() = send(Intent(TimerWidgetProvider.stopAction(context)))
+  private fun pressStop(entry: String? = null) =
+      send(Intent(TimerWidgetProvider.stopAction(context)).putExtra(TimerWidgetProvider.EXTRA_ENTRY, entry))
+
+  /** Later than a double tap; the phone's own clock is the one the presses are timed by. */
+  private fun aMomentLater() = Thread.sleep(720)
 
   private fun queued(): List<JSONObject> = TimerStore.actions(context).all()
 
@@ -120,7 +124,7 @@ class TimerWidgetProviderTest {
     assertTrue(press.getLong("at") in before..System.currentTimeMillis())
     assertEquals(press.getString("id"), TimerStore.state(context)?.running?.id)
 
-    assertEquals("Running", text(widget, R.id.timer_label))
+    assertEquals("Walk", text(widget, R.id.timer_label))
     assertEquals("Walk", text(widget, R.id.timer_title))
     assertTrue(shown(widget, R.id.timer_clock))
     assertTrue(!shown(widget, R.id.timer_total))
@@ -145,10 +149,10 @@ class TimerWidgetProviderTest {
     val stoppedAt = queued().single().getLong("at")
     val state = checkNotNull(TimerStore.state(context))
     assertNull(state.running)
-    assertEquals(HOUR + (stoppedAt - startAt), state.dayMs)
+    assertEquals(HOUR + (stoppedAt - startAt), state.totalAt(stoppedAt))
 
     assertEquals("Time today", text(widget, R.id.timer_label))
-    assertEquals(state.length(state.dayMs), text(widget, R.id.timer_total))
+    assertEquals(state.length(state.totalAt(stoppedAt)), text(widget, R.id.timer_total))
     assertTrue(!shown(widget, R.id.timer_clock))
   }
 
@@ -160,7 +164,21 @@ class TimerWidgetProviderTest {
     assertEquals(listOf("stop"), types())
   }
 
-  /** The second would close the first a moment after it began, and leave an entry nobody made. */
+  /** The next one's button is under the finger by then. */
+  @Test
+  fun `two quick taps on one of several stop that one only`() {
+    val now = System.currentTimeMillis()
+    publish(snapshot(running = running("e2", "Call", now - MINUTE), others = listOf(running("e1", "Reading", now - HOUR))))
+    pressStop("e2")
+    pressStop("e1")
+    assertEquals(listOf("e2"), queued().map { it.getString("entryId") })
+    aMomentLater()
+    pressStop("e1")
+    assertEquals(listOf("e2", "e1"), queued().map { it.getString("entryId") })
+    assertEquals(emptyList<TimerState.Running>(), TimerStore.state(context)?.timers)
+  }
+
+  /** The second would leave an entry nobody made. */
   @Test
   fun `two quick taps on Start queue one start, with a name or without`() {
     publish(snapshot())
@@ -173,15 +191,17 @@ class TimerWidgetProviderTest {
   }
 
   @Test
-  fun `start, change to another thing, stop and start again are queued as pressed`() {
+  fun `several run at once, and one stopped by mistake goes on when it is started again at once`() {
     publish(snapshot())
     pressStart("Walk")
     pressStart("Letters")
-    pressStop()
-    pressStart("Walk")
-    assertEquals(listOf("start", "start", "stop", "start"), types())
-    assertEquals(listOf("Walk", "Letters", "", "Walk"), queued().map { it.getString("title") })
-    assertEquals("Walk", TimerStore.state(context)?.running?.title)
+    assertEquals(listOf("Letters", "Walk"), TimerStore.state(context)?.timers?.map { it.title })
+    val letters = queued().last().getString("id")
+    pressStop(letters)
+    pressStart("Letters")
+    assertEquals(listOf("start", "start", "stop", "resume"), types())
+    assertEquals(letters, queued().last().getString("entryId"))
+    assertEquals(listOf("Letters", "Walk"), TimerStore.state(context)?.timers?.map { it.title })
   }
 
   @Test

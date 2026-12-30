@@ -31,6 +31,7 @@ import {
 import {logRejection} from '../../../../platform/errorLog';
 import {goBack, navigate} from '../../../../platform/navigationUtils';
 import type {HomeStackParamList} from '../../../../navigation/types';
+import {useEntryMenu} from '../../hooks/useEntryMenu';
 import {useTimeDetail} from '../../hooks/useTimeDetail';
 import {useTimerActions} from '../../hooks/useTimerActions';
 
@@ -47,7 +48,9 @@ export const TimeDetailScreen: React.FC = () => {
   const formatDuration = useFormatDuration();
   const formatAmount = useFormatAmount();
   const categoryOf = useTimeCategories();
-  const {start, stop} = useTimerActions();
+  const actions = useTimerActions();
+  const {start, stop} = actions;
+  const openMenu = useEntryMenu(actions);
   const {params} = useRoute<RouteProp<HomeStackParamList, 'TimeDetailScreen'>>();
   const {length, chooseLength, back, shown, pick} = useTimeDetail(params.of, params.key, params);
   const [allShown, setAllShown] = useState(false);
@@ -248,6 +251,9 @@ export const TimeDetailScreen: React.FC = () => {
                   ].join(' · ')}
                   amount={formatDuration(durationOf(entry, shown.now))}
                   onPress={() => navigate('TimeEntryScreen', {entryId: entry.id})}
+                  onLongPress={() => openMenu(entry)}
+                  accessibilityActions={[{name: 'menu', label: t('common.moreActions')}]}
+                  onAccessibilityAction={() => openMenu(entry)}
                 />
               ))}
             </ListSection>

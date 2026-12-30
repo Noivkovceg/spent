@@ -26,6 +26,8 @@ import {QuickAdd} from '../../components/QuickAdd';
 import {TaskRow} from '../../components/TaskRow';
 import {useRunningTasks} from '../../hooks/useRunningTasks';
 import {useTaskList} from '../../hooks/useTaskList';
+import {useMoveTasks} from '../../hooks/useMoveTasks';
+import {useTaskMenu} from '../../hooks/useTaskMenu';
 import {useTaskProgress} from '../../hooks/useTaskProgress';
 import {useTimerActions} from '../../hooks/useTimerActions';
 
@@ -51,7 +53,8 @@ export const TasksScreen = () => {
   const colors = useThemeColors();
   const today = useToday();
   const weekOffset = weekStartOffset(usePreference(weekStartPreference));
-  const {tasks, add, moveToToday, reorder} = useTaskList();
+  const {tasks, add, reorder} = useTaskList();
+  const {moveToToday} = useMoveTasks();
   const {start, stop, tick} = useTimerActions();
   const running = useRunningTasks();
   const now = useNow(running.size === 0 ? null : HALF_MINUTE);
@@ -69,6 +72,7 @@ export const TasksScreen = () => {
   const startTask = useCallback((task: TaskData) => logRejection(start({taskId: task.id})), [start]);
   const stopTask = useCallback((entryId: string) => logRejection(stop(entryId)), [stop]);
   const tickTask = useCallback((task: TaskData) => logRejection(tick(task)), [tick]);
+  const openMenu = useTaskMenu({onTick: tickTask, onStart: startTask, onStop: stopTask});
   const oneToToday = useCallback((task: TaskData) => logRejection(moveToToday([task])), [moveToToday]);
 
   const row = (task: TaskData, dayKnown = false) => (
@@ -84,6 +88,7 @@ export const TasksScreen = () => {
       onTick={tickTask}
       onStart={startTask}
       onStop={stopTask}
+      onMenu={openMenu}
       onToday={oneToToday}
     />
   );

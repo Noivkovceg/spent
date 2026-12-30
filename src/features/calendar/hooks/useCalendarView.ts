@@ -1,8 +1,7 @@
 import {useCallback, useEffect, useMemo, useState} from 'react';
 import {useRoute, type RouteProp} from '@react-navigation/native';
-import {DateTimePickerAndroid} from '@react-native-community/datetimepicker';
 import {useTranslation} from 'react-i18next';
-import {formatDate, parseDate, shiftIsoDay} from '../../../domain/dates';
+import {shiftIsoDay} from '../../../domain/dates';
 import {lastDayOf, periodFor, periodHas, periodKeyOf, shiftPeriodKey, type Period} from '../../../domain/period';
 import {weekOf} from '../../../domain/timeReport';
 import type {IsoDay} from '../../../domain/types';
@@ -13,14 +12,13 @@ import {useToday} from '../../../ui/hooks/useFreshWhileFocused';
 import {monthTitleOf} from '../../../ui/hooks/useMonthView';
 import {useMonthStartDay} from '../../../ui/hooks/useMonthStartDay';
 import {usePreference} from '../../../ui/hooks/usePreference';
-import {useThemeColors} from '../../../ui/hooks/useThemeColors';
+import {usePickDay} from '../../../ui/hooks/usePickDay';
 
 export type CalendarSpan = 'day' | 'week' | 'month';
 
 /** Which days the calendar shows, and the ways to other ones: a step, a date picked, back to today. */
 export const useCalendarView = () => {
   const {t} = useTranslation();
-  const colors = useThemeColors();
   const today = useToday();
   const params = useRoute<RouteProp<TabParamList, 'CalendarScreen'>>().params;
   const [span, setSpan] = useState<CalendarSpan>('day');
@@ -67,20 +65,8 @@ export const useCalendarView = () => {
   );
   const goToday = useCallback(() => setPicked(null), []);
 
-  const pickDate = useCallback(() => {
-    DateTimePickerAndroid.open({
-      value: parseDate(day).toDate(),
-      mode: 'date',
-      positiveButton: {label: t('common.ok'), textColor: colors.accent},
-      negativeButton: {label: t('common.cancel'), textColor: colors.primaryText},
-      onChange: (event, date) => {
-        if (event.type === 'set' && date) {
-          const next = formatDate(date) as IsoDay; // formatDate's default shape is YYYY-MM-DD
-          setPicked(next === today ? null : next);
-        }
-      },
-    });
-  }, [day, today, t, colors]);
+  const openPicker = usePickDay(useCallback(next => setPicked(next === today ? null : next), [today]));
+  const pickDate = useCallback(() => openPicker(day), [openPicker, day]);
 
   const holdsToday = periodHas(period, today);
   const range = {

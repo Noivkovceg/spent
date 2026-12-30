@@ -8,7 +8,8 @@ import {AppState, type AppStateStatus} from 'react-native';
 import {i18n} from '../../../../src/i18n';
 import {startTimerWidget} from '../../../../src/features/widgets/timerPublish';
 import {createTask} from '../../../../src/data/services/taskService';
-import {createTimeEntry, getRunningEntry, startTimer, stopTimer} from '../../../../src/data/services/timeService';
+import {createTimeEntry, resumeTimer, startTimer, stopTimer} from '../../../../src/data/services/timeService';
+import {getRunningEntry} from '../../../harness/runningEntry';
 import {accentPreference} from '../../../../src/ui/accentPreference';
 import {ACCENTS, ACCENT_NAMES} from '../../../../src/ui/accents';
 import {HOUR_MS, MINUTE_MS} from '../../../../src/domain/time';
@@ -39,12 +40,19 @@ jest.mock('../../../../src/native/specs/NativeTimerWidget', () => ({
   },
 }));
 
+interface Timer {
+  id: string;
+  title: string;
+  startAt: number;
+  plannedMs: number;
+  dueAt: number;
+}
 interface Snapshot {
   ready: boolean;
   day: string;
   dayMs: number;
-  running: {id: string; title: string; startAt: number; plannedMs: number; dueAt: number} | null;
-  below: {id: string} | null;
+  timers: Timer[];
+  stopped: (Timer & {endAt: number}) | null;
   notice: boolean;
   askAfterMs: number;
   quick: Array<{title: string; taskId: string; categoryId: string}>;
@@ -99,7 +107,7 @@ const begin = async () => {
 const did = (title: string, from: string, to: string, categoryId: string | null = null) =>
   createTimeEntry(seed.userId, {title, categoryId, startAt: at(from), endAt: at(to)});
 
-it('tells the timer going on, the finished time of the day, and three things to start again', async () => {
+it('tells the timer going on, the finished time of the day, and what to start again', async () => {
   const report = await createTask(seed.userId, {title: 'Report'});
   await did('Swim', '06:00', '06:30');
   await did('Walk', '07:00', '07:30');
@@ -111,11 +119,14 @@ it('tells the timer going on, the finished time of the day, and three things to 
     ready: true,
     day: TODAY,
     dayMs: 85 * MINUTE_MS, // the running hour is not in it: the widget adds it as it grows
-    running: {id, title: 'Cooking', startAt: at('11:00')},
+    timers: [{id, title: 'Cooking', startAt: at('11:00')}],
+    // Three fit on the widget; it leaves out those that run.
     quick: [
+      {title: 'Cooking', taskId: '', categoryId: ''},
       {title: 'Report', taskId: report, categoryId: ''},
       {title: 'Lunch', taskId: '', categoryId: seed.snacks},
       {title: 'Walk', taskId: '', categoryId: ''},
+      {title: 'Swim', taskId: '', categoryId: ''},
     ],
     // The widget fills these in by itself while the app is closed.
     words: {stop: 'Stop', hoursMinutes: '{h} h {m} min', minutes: '{m} min', openToStart: 'Open Spent to begin'},
@@ -127,25 +138,25 @@ it('names nothing of the past while Spent is locked, and still tells the timer g
   await did('Walk', '07:00', '07:30');
   await startTimer(seed.userId, {title: 'Cooking'}, {startAt: at('11:00')});
   await begin();
-  expect(last().quick).toHaveLength(1);
+  expect(last().quick).toHaveLength(2);
   appLockPreference.set(true);
   await settle();
-  expect(last()).toMatchObject({quick: [], running: {title: 'Cooking'}, dayMs: 30 * MINUTE_MS});
+  expect(last()).toMatchObject({quick: [], timers: [{title: 'Cooking'}], dayMs: 30 * MINUTE_MS});
   appLockPreference.set(false);
   await settle();
-  expect(last().quick).toHaveLength(1);
+  expect(last().quick).toHaveLength(2);
 });
 
 it('sends a new one after a start and a stop, and one for a burst of changes', async () => {
   await begin();
-  expect(last().running).toBeNull();
+  expect(last().timers).toEqual([]);
   mockWritten.length = 0;
   await startTimer(seed.userId, {title: 'Walk'});
   await settle();
-  expect(last().running).toMatchObject({title: 'Walk'});
+  expect(last().timers).toMatchObject([{title: 'Walk'}]);
   await stopTimer(seed.userId);
   await settle();
-  expect(last().running).toBeNull();
+  expect(last().timers).toEqual([]);
   expect(mockWritten).toHaveLength(2);
   mockWritten.length = 0;
   await did('Swim', '06:00', '06:30');
@@ -172,7 +183,7 @@ it('sends a new one when the accent or the language changes', async () => {
 it('asks to open the app until there is a user, and is told as soon as there is one', async () => {
   await services.deleteAllData();
   await begin();
-  expect(last()).toMatchObject({ready: false, running: null, quick: []});
+  expect(last()).toMatchObject({ready: false, timers: [], stopped: null, quick: []});
   await services.createUser('Ravi', '');
   await settle();
   expect(last().ready).toBe(true);
@@ -185,11 +196,11 @@ it('a change made just before leaving the app is sent at once: no timer runs beh
   appIs('background');
   await jest.advanceTimersByTimeAsync(5); // well inside the wait for a burst
   expect(mockWritten).toHaveLength(1);
-  expect(last().running).toMatchObject({title: 'Walk'});
+  expect(last().timers).toMatchObject([{title: 'Walk'}]);
   // One made while away (the undo strip closing) does not wait either.
   await stopTimer(seed.userId);
   await jest.advanceTimersByTimeAsync(5);
-  expect(last().running).toBeNull();
+  expect(last().timers).toEqual([]);
 });
 
 it('saves what was pressed on the widget, at the start and on every return to the app', async () => {
@@ -203,38 +214,55 @@ it('saves what was pressed on the widget, at the start and on every return to th
   });
   mockQueue = [press('a', 'start', '11:30')];
   await begin();
-  expect(last().running).toMatchObject({id: 'a', title: 'Walk', startAt: at('11:30')});
+  expect(last().timers).toMatchObject([{id: 'a', title: 'Walk', startAt: at('11:30')}]);
   appIs('background');
   mockQueue = [press('b', 'stop', '11:50')];
   appIs('active');
   await settle();
-  expect(last()).toMatchObject({running: null, dayMs: 20 * MINUTE_MS});
+  expect(last()).toMatchObject({timers: [], dayMs: 20 * MINUTE_MS});
   expect(mockQueue).toEqual([]);
   expect(await getRunningEntry(seed.userId)).toBeNull();
 });
 
-it('two at once: the one beneath is told too, and no minute is counted twice', async () => {
+it('tells every timer that runs, the one started last first, and counts no minute twice', async () => {
   await did('Swim', '06:00', '06:30');
   const work = await startTimer(seed.userId, {title: 'Work'}, {startAt: at('09:00')});
   await did('Lunch', '10:00', '10:30');
-  const call = await startTimer(seed.userId, {title: 'Call'}, {startAt: at('11:00'), meanwhile: true});
+  await did('Tea', '08:45', '09:15');
+  const call = await startTimer(seed.userId, {title: 'Call'}, {startAt: at('11:00')});
+  const unnamed = await startTimer(seed.userId, {}, {startAt: at('11:30')});
   await begin();
-  expect(last()).toMatchObject({running: {id: call}, below: {id: work}, dayMs: 30 * MINUTE_MS});
+  // From 09:00 on the widget counts by itself, so of the tea only its first quarter is told.
+  expect(last()).toMatchObject({timers: [{id: unnamed, title: ''}, {id: call}, {id: work}], dayMs: 45 * MINUTE_MS});
+  expect(last().words['more']).toContain('{n}');
+});
+
+it('names the one just stopped, for as long as a press takes that back', async () => {
+  const walk = await startTimer(seed.userId, {title: 'Walk'}, {startAt: at('11:00')});
+  await stopTimer(seed.userId, at('11:59'));
+  await begin();
+  expect(last()).toMatchObject({timers: [], stopped: {id: walk, title: 'Walk', endAt: at('11:59')}});
+  await resumeTimer(walk);
+  await settle();
+  expect(last()).toMatchObject({timers: [{id: walk}], stopped: null});
+  await stopTimer(seed.userId, at('11:50'));
+  await settle();
+  expect(last().stopped).toBeNull();
 });
 
 it('tells whether to show it and when to ask, and hears a Stop pressed among the notifications', async () => {
   const id = await startTimer(seed.userId, {title: 'Walk'}, {startAt: at('11:00')});
   await begin();
-  expect(last()).toMatchObject({notice: true, askAfterMs: 3 * HOUR_MS, below: null});
+  expect(last()).toMatchObject({notice: true, askAfterMs: 3 * HOUR_MS});
   timerNoticePreference.set(false);
   timerAskHoursPreference.set(0);
   await settle();
-  expect(last()).toMatchObject({notice: false, askAfterMs: 0, running: {id}});
+  expect(last()).toMatchObject({notice: false, askAfterMs: 0, timers: [{id}]});
   const pressed = {id: 's', type: 'stop', at: at('11:30'), title: '', taskId: '', categoryId: ''};
   mockQueue = [pressed];
   shadeClosed();
   await settle();
-  expect(last().running).toBeNull();
+  expect(last().timers).toEqual([]);
 });
 
 it('sends nothing once stopped, nor on a phone without the widget', async () => {
@@ -254,23 +282,23 @@ it('says when the time planned for the task is used up, counting what was spent 
   await createTimeEntry(seed.userId, {taskId: report, startAt: at('09:00'), endAt: at('09:20')});
   await startTimer(seed.userId, {taskId: report}, {startAt: at('11:50')});
   await begin();
-  expect(last().running).toMatchObject({plannedMs: 60 * MINUTE_MS, dueAt: at('12:30')});
+  expect(last().timers[0]).toMatchObject({plannedMs: 60 * MINUTE_MS, dueAt: at('12:30')});
   expect(last().words['due']).toContain('{t}');
   // Switched off, there is nothing to tell.
   timerDuePreference.set(false);
   await settle();
-  expect(last().running).toMatchObject({plannedMs: 0, dueAt: 0});
+  expect(last().timers[0]).toMatchObject({plannedMs: 0, dueAt: 0});
 });
 
 it('has nothing to say of a task with no plan, or with its plan used up before', async () => {
   const report = await createTask(seed.userId, {title: 'Report'});
   await startTimer(seed.userId, {taskId: report}, {startAt: at('11:50')});
   await begin();
-  expect(last().running).toMatchObject({plannedMs: 0, dueAt: 0});
+  expect(last().timers[0]).toMatchObject({plannedMs: 0, dueAt: 0});
   await stopTimer(seed.userId);
   const call = await createTask(seed.userId, {title: 'Call', minutes: 10});
   await createTimeEntry(seed.userId, {taskId: call, startAt: at('09:00'), endAt: at('09:20')});
   await startTimer(seed.userId, {taskId: call});
   await settle();
-  expect(last().running).toMatchObject({title: 'Call', dueAt: 0});
+  expect(last().timers[0]).toMatchObject({title: 'Call', dueAt: 0});
 });

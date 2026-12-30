@@ -6,6 +6,7 @@
 import {
   gapsIn,
   arrangeTasks,
+  canGoOn,
   clockOf,
   coveredMs,
   coveredPerDay,
@@ -14,12 +15,15 @@ import {
   durationOf,
   entryAt,
   hoursAndMinutes,
+  isSameThing,
+  justStopped,
   HOUR_MS,
   MINUTE_MS,
   overlapMs,
   PLAIN_TASK_PLAN,
   totalsBy,
   type TaskData,
+  type TimeEntryData,
 } from '../../../src/domain/time';
 
 const at = (clock: string, day = 5): number => {
@@ -42,6 +46,42 @@ describe('one entry', () => {
 
   it('is never less than nothing, when the clock was set back', () => {
     expect(durationOf(entry('a', '9:00', null), at('8:00'))).toBe(0);
+  });
+});
+
+describe('going on with what was stopped', () => {
+  const did = (id: string, from: string, to: string | null, over: Partial<TimeEntryData> = {}): TimeEntryData => ({
+    ...entry(id, from, to),
+    userId: 'u1',
+    taskId: null,
+    title: id,
+    categoryId: null,
+    ...over,
+  });
+
+  it('is for this day and the night before, and for what is over', () => {
+    expect(canGoOn(entry('a', '9:00', '10:00'), at('20:00'))).toBe(true);
+    expect(canGoOn(entry('a', '9:00', '10:00'), at('9:01', 6))).toBe(false);
+    expect(canGoOn(entry('a', '9:00', null), at('10:00'))).toBe(false);
+  });
+
+  it('two are one thing by their task, or by their words; two with no name never are', () => {
+    const thing = (title: string, taskId: string | null = null) => ({title, taskId});
+    expect(isSameThing(thing('Walk'), thing(' walk'))).toBe(true);
+    expect(isSameThing(thing('Walk', 't1'), thing('Walk'))).toBe(true);
+    expect(isSameThing(thing('Walk', 't1'), thing('Walk', 't2'))).toBe(false);
+    expect(isSameThing(thing('Walk', 't1'), thing('Stroll', 't1'))).toBe(true);
+    expect(isSameThing(thing(''), thing(''))).toBe(false);
+  });
+
+  it('offers the last one stopped while it is fresh, unless it goes on already', () => {
+    const tea = did('Tea', '9:00', '9:10');
+    const walk = did('Walk', '9:00', '9:20');
+    expect(justStopped([walk, tea], at('9:21'))).toEqual(walk);
+    expect(justStopped([walk, tea], at('9:20') + 15 * MINUTE_MS)).toBeNull();
+    expect(justStopped([walk, tea, did('walk', '9:21', null)], at('9:22'))).toBeNull();
+    expect(justStopped([walk, did('Call', '9:21', null)], at('9:22'))).toEqual(walk);
+    expect(justStopped([], at('9:22'))).toBeNull();
   });
 });
 

@@ -13,11 +13,11 @@ import {renderWithTheme} from '../../../../harness/render';
 
 jest.mock('react-i18next', () => require('../../../../harness/mocks/reactI18next'));
 
-const english = (namespace: 'time' | 'tasks') =>
+const english = (namespace: 'time' | 'tasks' | 'common') =>
   Object.fromEntries(Object.entries(en[namespace]).map(([key, text]) => [`${namespace}.${key}`, text]));
 beforeEach(() => {
   setMockUses24HourClock(true);
-  setMockTranslations({...english('time'), ...english('tasks')});
+  setMockTranslations({...english('time'), ...english('tasks'), ...english('common')});
 });
 afterEach(() => {
   resetLocalizeMock();
@@ -35,7 +35,7 @@ const TASK: TaskData = {
   sortOrder: 1,
   ...PLAIN_TASK_PLAN,
 };
-const on = {onOpen: jest.fn(), onTick: jest.fn(), onStart: jest.fn(), onStop: jest.fn()};
+const on = {onOpen: jest.fn(), onTick: jest.fn(), onStart: jest.fn(), onStop: jest.fn(), onMenu: jest.fn()};
 beforeEach(() => jest.clearAllMocks());
 const show = (over: Partial<TaskData> = {}, props: Partial<React.ComponentProps<typeof TaskRow>> = {}) =>
   renderWithTheme(<TaskRow task={{...TASK, ...over}} category={undefined} today="2026-11-06" {...on} {...props} />);
@@ -46,7 +46,7 @@ const offered = () => (row().props['accessibilityActions'] as Array<{label: stri
 it('offers ticking off and the timer to a screen reader, in the words of the moment', async () => {
   await show();
   expect(row().props['accessibilityLabel']).toBe('Laundry, Was for Nov 4');
-  expect(offered()).toEqual(['Mark Laundry as done', 'Start timer']);
+  expect(offered()).toEqual(['Mark Laundry as done', 'Start timer', 'More actions']);
   await act('tick');
   expect(on.onTick).toHaveBeenCalledTimes(1);
   await act('timer');
@@ -57,16 +57,27 @@ it('offers ticking off and the timer to a screen reader, in the words of the mom
 
 it('while its timer runs the same action stops it', async () => {
   await show({}, {runningEntryId: 'e7'});
-  expect(offered()).toEqual(['Mark Laundry as done', 'Stop']);
+  expect(offered()).toEqual(['Mark Laundry as done', 'Stop', 'More actions']);
   await act('timer');
-  // Two may run at once: it is this task's that stops.
+  // Several may run at once: it is this task's that stops.
   expect(on.onStop).toHaveBeenCalledWith('e7');
   expect(on.onStart).not.toHaveBeenCalled();
 });
 
+it('held down, or by a screen reader, everything that can be done with it is asked for', async () => {
+  await show({}, {runningEntryId: 'e7'});
+  await fireEvent(row(), 'longPress');
+  await act('menu');
+  expect(on.onMenu.mock.calls).toEqual([
+    [{...TASK}, 'e7'],
+    [{...TASK}, 'e7'],
+  ]);
+  expect(on.onOpen).not.toHaveBeenCalled();
+});
+
 it('done, it can only be opened again: it is not late, and no timer starts on it', async () => {
   await show({doneAt: 1});
-  expect(offered()).toEqual(['Mark Laundry as not done']);
+  expect(offered()).toEqual(['Mark Laundry as not done', 'More actions']);
   expect(screen.queryByText(/Was for/)).toBeNull();
   expect(screen.queryByRole('button', {name: 'Start'})).toBeNull();
 });
@@ -100,7 +111,7 @@ it('with a time and a length says from when to when, and under its own day not t
 it('a late one can be moved to today in one tap, where that is offered', async () => {
   const onToday = jest.fn();
   await show({}, {onToday});
-  expect(offered()).toEqual(['Mark Laundry as done', 'To today', 'Start timer']);
+  expect(offered()).toEqual(['Mark Laundry as done', 'To today', 'Start timer', 'More actions']);
   await fireEvent.press(screen.getByText('To today'));
   await act('today');
   expect(onToday).toHaveBeenCalledTimes(2);

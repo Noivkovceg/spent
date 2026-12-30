@@ -1,15 +1,15 @@
 import React, {useCallback, useState} from 'react';
-import {StyleSheet, View} from 'react-native';
+import {StyleSheet, View, type ScrollViewInstance} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import {AddFab} from '../../../../ui/atoms/AddFab';
 import {IconButton} from '../../../../ui/atoms/IconButton';
-import {Pill} from '../../../../ui/atoms/Pill';
 import {PrimaryView} from '../../../../ui/atoms/PrimaryView';
 import {AppBar} from '../../../../ui/molecules/AppBar';
+import {BackToNow} from '../../../../ui/molecules/BackToNow';
 import {SegmentedControl} from '../../../../ui/molecules/SegmentedControl';
-import {useBottomBarSpace} from '../../../../ui/context/BottomBarContext';
-import {useUndo} from '../../../../ui/context/UndoContext';
+import {TurnPages} from '../../../../ui/molecules/TurnPages';
 import {useFabScroll} from '../../../../ui/hooks/useFabScroll';
+import {useTabAgain} from '../../../../ui/hooks/useTabAgain';
 import {useThemeColors} from '../../../../ui/hooks/useThemeColors';
 import {SPACE, gs} from '../../../../ui/globalStyles';
 import {lastDayOf} from '../../../../domain/period';
@@ -39,73 +39,86 @@ export const CalendarScreen = () => {
   const {span, day, today, period} = view;
   const rows = useCalendarRows(period.start, lastDayOf(period), span === 'day' ? AHEAD : 0);
   const fabScroll = useFabScroll();
-  const barSpace = useBottomBarSpace();
-  const {fabLift} = useUndo();
   const [compare, setCompare] = useState(false);
   const openAddMenu = useAddMenu(day);
   const add = useCallback(() => logRejection(openAddMenu(null)), [openAddMenu]);
+
+  // Pressed again: today, and on it the hour it is.
+  const [toNow, setToNow] = useState(0);
+  const {holdsToday, goToday} = view;
+  const again = useTabAgain<ScrollViewInstance>(
+    useCallback(() => (holdsToday ? setToNow(count => count + 1) : goToday()), [holdsToday, goToday]),
+    fabScroll.onScroll,
+    `${span} ${period.start}`,
+  );
 
   const page = {
     period,
     today,
     rows,
     onOpenDay: view.openDay,
-    onScroll: fabScroll.onScroll,
+    scroller: again.scroller,
+    onScroll: again.onScroll,
     scrollEventThrottle: fabScroll.scrollEventThrottle,
   };
 
   return (
     <>
       <PrimaryView colors={colors} useBottomPadding={false} useSidePadding={false}>
-        <View style={gs.px16}>
-          <AppBar
-            variant="tab"
-            title={<CalendarTitle title={view.title} span={span} onStep={view.step} onPickDate={view.pickDate} />}
-            actions={[<IconButton icon="search" accessibilityLabel={t('search.title')} onPress={openSearch} />]}
-          />
-          <View style={styles.spans}>
-            <View style={gs.flex1}>
-              <SegmentedControl<CalendarSpan>
-                semantics="tabs"
-                options={[
-                  {key: 'day', label: t('schedule.day')},
-                  {key: 'week', label: t('timeReport.week')},
-                  {key: 'month', label: t('timeReport.month')},
-                ]}
-                value={span}
-                onChange={view.setSpan}
-                stackAtLargeText={false}
+        <TurnPages
+          at={period.start}
+          of={span}
+          onTurn={view.step}
+          canGoForward
+          head={
+            <View style={gs.px16}>
+              <AppBar
+                variant="tab"
+                title={<CalendarTitle title={view.title} span={span} onStep={view.step} onPickDate={view.pickDate} />}
+                actions={[<IconButton icon="search" accessibilityLabel={t('search.title')} onPress={openSearch} />]}
               />
+              <View style={styles.spans}>
+                <View style={gs.flex1}>
+                  <SegmentedControl<CalendarSpan>
+                    semantics="tabs"
+                    options={[
+                      {key: 'day', label: t('schedule.day')},
+                      {key: 'week', label: t('timeReport.week')},
+                      {key: 'month', label: t('timeReport.month')},
+                    ]}
+                    value={span}
+                    onChange={view.setSpan}
+                    stackAtLargeText={false}
+                  />
+                </View>
+                <IconButton
+                  icon="layers"
+                  accessibilityLabel={t('schedule.weekPlan')}
+                  onPress={() => navigate('WeekPlanScreen')}
+                  testID="week-plan"
+                />
+              </View>
             </View>
-            <IconButton
-              icon="layers"
-              accessibilityLabel={t('schedule.weekPlan')}
-              onPress={() => navigate('WeekPlanScreen')}
-              testID="week-plan"
+          }>
+          {span === 'day' ? (
+            <DayView
+              day={day}
+              today={today}
+              rows={rows}
+              compare={compare}
+              onCompare={setCompare}
+              toNow={toNow}
+              onScroll={fabScroll.onScroll}
+              scrollEventThrottle={fabScroll.scrollEventThrottle}
             />
-          </View>
-        </View>
-        {span === 'day' ? (
-          <DayView
-            day={day}
-            today={today}
-            rows={rows}
-            compare={compare}
-            onCompare={setCompare}
-            onScroll={fabScroll.onScroll}
-            scrollEventThrottle={fabScroll.scrollEventThrottle}
-          />
-        ) : span === 'week' ? (
-          <WeekView key={period.start} {...page} />
-        ) : (
-          <MonthView key={period.start} {...page} />
-        )}
+          ) : span === 'week' ? (
+            <WeekView key={period.start} {...page} />
+          ) : (
+            <MonthView key={period.start} {...page} />
+          )}
+        </TurnPages>
       </PrimaryView>
-      {view.holdsToday ? null : (
-        <View pointerEvents="box-none" style={[styles.today, {bottom: barSpace + 22 + fabLift}]}>
-          <Pill tone="primary" label={t('time.today')} onPress={view.goToday} testID="go-today" />
-        </View>
-      )}
+      <BackToNow away={!holdsToday} label={t('time.today')} onPress={goToday} />
       <AddFab
         kind="rule"
         onPress={add}
@@ -119,5 +132,4 @@ export const CalendarScreen = () => {
 
 const styles = StyleSheet.create({
   spans: {flexDirection: 'row', alignItems: 'center', gap: SPACE.xs, marginRight: -SPACE.md},
-  today: {position: 'absolute', left: 0, right: 0, alignItems: 'center'},
 });

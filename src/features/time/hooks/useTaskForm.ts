@@ -1,8 +1,7 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
-import {useTranslation} from 'react-i18next';
 import {useAppSelector} from '../../../store/hooks';
 import {selectUserId} from '../../../store/slices/userIdSlice';
-import {createTask, deleteTask, updateTask} from '../../../data/services/taskService';
+import {createTask, updateTask} from '../../../data/services/taskService';
 import {getEntriesOfTask} from '../../../data/services/timeService';
 import {durationOf, type TaskData} from '../../../domain/time';
 import {firstRepeatDay, meantDay, type TaskRepeat} from '../../../domain/taskRepeat';
@@ -11,11 +10,11 @@ import type {IsoDay} from '../../../domain/types';
 import {repeatOf} from '../../../i18n/planWords';
 import {appendErrorLog} from '../../../platform/errorLog';
 import {rerunProducers} from '../../../pro/producers';
-import {useDialog} from '../../../ui/context/DialogContext';
 import {useAskForReminders} from '../../../ui/hooks/useAskForReminders';
 import {leaveSaved} from '../../../ui/hooks/useDiscardGuard';
 import {useReportSaveFailure} from '../../../ui/hooks/useReportFailure';
 import {useCategoryChoice} from '../../../ui/hooks/useCategoryChoice';
+import {useRemoval} from './useRemoval';
 import {useTaskSteps} from './useTaskSteps';
 
 /** What a new task may open with: a place on the calendar, words from somewhere else. */
@@ -53,8 +52,7 @@ const planOf = (task: TaskData | null, opening: TaskOpening): TaskPlan =>
 
 /** State and save for a task: `task` null to make a new one. */
 export const useTaskForm = (task: TaskData | null, opening: TaskOpening = {}) => {
-  const {t} = useTranslation();
-  const {showDialog} = useDialog();
+  const {removeTask} = useRemoval(true);
   const userId = useAppSelector(selectUserId);
   const [title, setTitle] = useState(task?.title ?? opening.title ?? '');
   const [note, setNote] = useState(task?.note ?? '');
@@ -163,28 +161,12 @@ export const useTaskForm = (task: TaskData | null, opening: TaskOpening = {}) =>
     leaveSaved();
   };
 
-  const remove = useCallback(async () => {
-    if (taskId === undefined) {
-      return;
+  const remove = useCallback(() => {
+    if (task) {
+      removeTask(task);
+      leaveSaved();
     }
-    const confirmed = await showDialog({
-      type: 'warning',
-      tone: 'danger',
-      message: t('tasks.deleteConfirm'),
-      okLabel: t('common.delete'),
-    });
-    if (!confirmed) {
-      return;
-    }
-    try {
-      await deleteTask(taskId);
-    } catch (error) {
-      await reportSaveFailure(error);
-      return;
-    }
-    await rerunProducers();
-    leaveSaved();
-  }, [taskId, showDialog, t, reportSaveFailure]);
+  }, [removeTask, task]);
 
   return {
     title,

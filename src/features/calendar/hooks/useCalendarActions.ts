@@ -11,6 +11,7 @@ import type {IsoDay} from '../../../domain/types';
 import {formatDisplayDate} from '../../../platform/dateFormat';
 import {rerunProducers} from '../../../pro/producers';
 import {useUndo} from '../../../ui/context/UndoContext';
+import {useOthersGoOn} from '../../../ui/hooks/useOthersGoOn';
 import {useReportFailure} from '../../../ui/hooks/useReportFailure';
 
 /** What an idea for free time is called, whichever kind it is. */
@@ -22,6 +23,7 @@ export const useCalendarActions = () => {
   const userId = useAppSelector(selectUserId);
   const {offer} = useUndo();
   const reportFailure = useReportFailure('schedule.saveFailed');
+  const sayOthersGoOn = useOthersGoOn(reportFailure);
   // Two taps in one frame must not plan or start a thing twice.
   const busy = useRef(false);
 
@@ -104,15 +106,16 @@ export const useCalendarActions = () => {
   const startIdea = useCallback(
     (idea: FreeTimeIdea) =>
       doOnce(async () => {
-        await startTimer(
+        const id = await startTimer(
           userId,
           idea.kind === 'task'
             ? {taskId: idea.task.id}
             : {title: idea.habit.timerTitle || idea.habit.title, categoryId: idea.habit.categoryId},
         );
+        await sayOthersGoOn(id);
         return null;
       }),
-    [doOnce, userId],
+    [doOnce, sayOthersGoOn, userId],
   );
 
   return {tick, planIdea, startIdea};

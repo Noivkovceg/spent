@@ -8,6 +8,7 @@ import {PrimaryText} from '../../../ui/atoms/PrimaryText';
 import {hexToRgba} from '../../../ui/colorUtils';
 import {DayBars} from '../../../ui/molecules/DayBars';
 import {ListSection} from '../../../ui/molecules/ListSection';
+import {ShowAll} from '../../../ui/molecules/ShowAll';
 import {useFormatAmount} from '../../../ui/hooks/useFormatAmount';
 import {useFormatDuration} from '../../../ui/hooks/useFormatDuration';
 import {useThemeColors} from '../../../ui/hooks/useThemeColors';
@@ -33,6 +34,7 @@ const BlockDetail: React.FC<{total: BlockTotal; average: string}> = ({total: {da
   const formatDuration = useFormatDuration();
   const formatAmount = useFormatAmount();
   const [pickedDay, setPickedDay] = useState<string | null>(null);
+  const [allTitles, setAllTitles] = useState(false);
   const picked = days.find(one => one.day === pickedDay);
   const week = days.length <= 7;
   return (
@@ -76,7 +78,7 @@ const BlockDetail: React.FC<{total: BlockTotal; average: string}> = ({total: {da
           {t('schedule.paidFor')}
         </PrimaryText>
       ) : null}
-      {titles.slice(0, TITLES).map(paid => (
+      {(allTitles ? titles : titles.slice(0, TITLES)).map(paid => (
         <View key={paid.title} accessible style={styles.line}>
           <PrimaryText token="meta" color={colors.secondaryText} style={styles.title}>
             {t('schedule.oftenPaid', {title: paid.title, count: paid.count})}
@@ -86,6 +88,7 @@ const BlockDetail: React.FC<{total: BlockTotal; average: string}> = ({total: {da
           </PrimaryText>
         </View>
       ))}
+      <ShowAll total={titles.length} few={TITLES} all={allTitles} onToggle={() => setAllTitles(all => !all)} />
     </View>
   );
 };

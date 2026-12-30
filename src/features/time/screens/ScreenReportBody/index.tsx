@@ -1,5 +1,5 @@
-import React, {useMemo, useState, type ReactNode} from 'react';
-import {ScrollView, StyleSheet, View} from 'react-native';
+import React, {useCallback, useMemo, useState, type ReactNode} from 'react';
+import {ScrollView, StyleSheet, View, type ScrollViewInstance} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import {Pill} from '../../../../ui/atoms/Pill';
 import {PrimaryText} from '../../../../ui/atoms/PrimaryText';
@@ -13,6 +13,10 @@ import {DayBars} from '../../../../ui/molecules/DayBars';
 import {HeroCard} from '../../../../ui/molecules/HeroCard';
 import {HourBars} from '../../../../ui/molecules/HourBars';
 import {ListSection} from '../../../../ui/molecules/ListSection';
+import {BackToNow} from '../../../../ui/molecules/BackToNow';
+import {ShowAll} from '../../../../ui/molecules/ShowAll';
+import {TurnPages} from '../../../../ui/molecules/TurnPages';
+import {useTabAgain} from '../../../../ui/hooks/useTabAgain';
 import {SectionHeader} from '../../../../ui/molecules/SectionHeader';
 import {ShareRow} from '../../../../ui/molecules/ShareRow';
 import {shiftIsoDay} from '../../../../domain/dates';
@@ -48,6 +52,7 @@ export const ScreenReportBody: React.FC<{renderHeader: (share: ReactNode) => Rea
   const {length, chooseLength, back, shift, period, today, allowed, ask, read} = useScreenReport();
   const [pickedDay, setPickedDay] = useState<string | null>(null);
   const [allShown, setAllShown] = useState(false);
+  const [allDuring, setAllDuring] = useState(false);
   const week = length === 'week';
   const report = read?.report ?? null;
   const picked = read?.days.find(({day}) => day === pickedDay);
@@ -99,136 +104,160 @@ export const ScreenReportBody: React.FC<{renderHeader: (share: ReactNode) => Rea
       kind: 'screen',
       baseline: Math.round((report?.perDayMs ?? 0) / MINUTE_MS),
     });
-  const choosePeriod = (choose: () => void) => {
+  const turn = useCallback(
+    (delta: -1 | 1) => {
+      setPickedDay(null);
+      shift(delta);
+    },
+    [shift],
+  );
+  const goNow = useCallback(() => {
     setPickedDay(null);
-    choose();
-  };
+    chooseLength(length);
+  }, [chooseLength, length]);
+  const again = useTabAgain<ScrollViewInstance>(goNow);
 
   return (
     <>
-      {renderHeader(null)}
-      <ScrollView
-        testID="screen-report-scroll"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.scroll, {paddingBottom: barSpace + SPACE.xl}]}>
-        {allowed === false && read ? <ScreenAccessCard lost={read.ever} onOpen={ask} /> : null}
-        {allowed || read?.ever ? (
-          <ReportPeriodHead
-            length={length}
-            chooseLength={next => choosePeriod(() => chooseLength(next))}
-            back={back}
-            shift={delta => choosePeriod(() => shift(delta))}
-            period={period}
-          />
-        ) : null}
+      <TurnPages at={period.period.start} of={length} onTurn={turn} canGoForward={back > 0} head={renderHeader(null)}>
+        <ScrollView
+          ref={again.scroller}
+          onScroll={again.onScroll}
+          scrollEventThrottle={16}
+          testID="screen-report-scroll"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[styles.scroll, {paddingBottom: barSpace + SPACE.xl}]}>
+          {allowed === false && read ? <ScreenAccessCard lost={read.ever} onOpen={ask} /> : null}
+          {allowed || read?.ever ? (
+            <ReportPeriodHead
+              length={length}
+              chooseLength={next => {
+                setPickedDay(null);
+                chooseLength(next);
+              }}
+              back={back}
+              shift={turn}
+              period={period}
+            />
+          ) : null}
 
-        {report && read && read.days.length > 0 ? (
-          <>
-            <HeroCard
-              testID="screen-report-total"
-              label={onlyToday ? t('screenTime.soFar') : t('screenTime.perDay')}
-              figure={formatDuration(report.perDayMs)}
-              note={
-                report.unlocksPerDay > 0
-                  ? t(onlyToday ? 'screenTime.unlocksToday' : 'screenTime.unlocks', {count: report.unlocksPerDay})
-                  : undefined
-              }>
-              {compared ? (
-                <PrimaryText token="meta" color={colors.onHeroQuiet}>
-                  {compared}
+          {report && read && read.days.length > 0 ? (
+            <>
+              <HeroCard
+                testID="screen-report-total"
+                label={onlyToday ? t('screenTime.soFar') : t('screenTime.perDay')}
+                figure={formatDuration(report.perDayMs)}
+                note={
+                  report.unlocksPerDay > 0
+                    ? t(onlyToday ? 'screenTime.unlocksToday' : 'screenTime.unlocks', {count: report.unlocksPerDay})
+                    : undefined
+                }>
+                {compared ? (
+                  <PrimaryText token="meta" color={colors.onHeroQuiet}>
+                    {compared}
+                  </PrimaryText>
+                ) : null}
+              </HeroCard>
+
+              <SectionHeader
+                title={picked ? formatDisplayDate(picked.day, 'weekdayDayMonth') : t('timeReport.byDay')}
+                trailing={picked ? formatDuration(picked.ms) : undefined}
+              />
+              <View style={[gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
+                <DayBars
+                  bars={bars}
+                  selectedKey={picked?.day ?? null}
+                  onSelect={key => setPickedDay(current => (current === key ? null : key))}
+                />
+              </View>
+              {forgotten ? (
+                <PrimaryText token="meta" color={colors.secondaryText} style={styles.under}>
+                  {t('screenTime.shortMemory')}
                 </PrimaryText>
               ) : null}
-            </HeroCard>
 
-            <SectionHeader
-              title={picked ? formatDisplayDate(picked.day, 'weekdayDayMonth') : t('timeReport.byDay')}
-              trailing={picked ? formatDuration(picked.ms) : undefined}
-            />
-            <View style={[gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
-              <DayBars
-                bars={bars}
-                selectedKey={picked?.day ?? null}
-                onSelect={key => setPickedDay(current => (current === key ? null : key))}
-              />
-            </View>
-            {forgotten ? (
-              <PrimaryText token="meta" color={colors.secondaryText} style={styles.under}>
-                {t('screenTime.shortMemory')}
-              </PrimaryText>
-            ) : null}
-
-            <ListSection title={picked ? t('screenTime.byAppThatDay') : t('screenTime.byApp')}>
-              {shown.map((app, index) => {
-                const perDayMs = picked ? null : screenPerDay(read.days, app.name, today);
-                return (
-                  <ShareRow
-                    key={app.app}
-                    index={index}
-                    tile={<AppTile icon={icons.get(app.app)} />}
-                    color={colors.accent}
-                    title={app.name}
-                    figure={formatDuration(app.ms)}
-                    note={t('screenTime.opens', {count: app.opens})}
-                    noteEnd={
-                      perDayMs === null || onlyToday
-                        ? undefined
-                        : t('timeReport.perDay', {length: formatDuration(perDayMs)})
-                    }
-                    share={app.ms / longest}
-                  />
-                );
-              })}
-            </ListSection>
-            <View style={styles.actions}>
-              {apps.length > TOP ? (
-                <Pill
-                  tone="quiet"
-                  label={allShown ? t('timeReport.showFewer') : t('timeReport.showAll', {total: apps.length})}
-                  onPress={() => setAllShown(all => !all)}
-                />
-              ) : null}
-              <Pill tone="quiet" icon="target" label={t('screenTime.setGoal')} onPress={setGoal} />
-            </View>
-
-            {report.during.length > 0 ? (
-              <ListSection title={t('screenTime.during')}>
-                {report.during.slice(0, DURING).map((during, index) => {
-                  const category = categoryOf(during.categoryId);
+              <ListSection title={picked ? t('screenTime.byAppThatDay') : t('screenTime.byApp')}>
+                {shown.map((app, index) => {
+                  const perDayMs = picked ? null : screenPerDay(read.days, app.name, today);
                   return (
                     <ShareRow
-                      key={during.title}
+                      key={app.app}
                       index={index}
-                      icon={category?.icon || undefined}
-                      color={category?.color || colors.secondaryText}
-                      title={during.title}
-                      figure={formatDuration(during.ms)}
-                      note={t('screenTime.duringOf', {length: formatDuration(during.ofMs)})}
-                      share={during.ofMs > 0 ? during.ms / during.ofMs : 0}
+                      tile={<AppTile icon={icons.get(app.app)} />}
+                      color={colors.accent}
+                      title={app.name}
+                      figure={formatDuration(app.ms)}
+                      note={t('screenTime.opens', {count: app.opens})}
+                      noteEnd={
+                        perDayMs === null || onlyToday
+                          ? undefined
+                          : t('timeReport.perDay', {length: formatDuration(perDayMs)})
+                      }
+                      share={app.ms / longest}
                     />
                   );
                 })}
               </ListSection>
-            ) : null}
+              <View style={styles.actions}>
+                {apps.length > TOP ? (
+                  <Pill
+                    tone="quiet"
+                    label={allShown ? t('timeReport.showFewer') : t('timeReport.showAll', {total: apps.length})}
+                    onPress={() => setAllShown(all => !all)}
+                  />
+                ) : null}
+                <Pill tone="quiet" icon="target" label={t('screenTime.setGoal')} onPress={setGoal} />
+              </View>
 
-            <SectionHeader title={t('timeReport.byHour')} />
+              {report.during.length > 0 ? (
+                <>
+                  <ListSection title={t('screenTime.during')}>
+                    {(allDuring ? report.during : report.during.slice(0, DURING)).map((during, index) => {
+                      const category = categoryOf(during.categoryId);
+                      return (
+                        <ShareRow
+                          key={during.title}
+                          index={index}
+                          icon={category?.icon || undefined}
+                          color={category?.color || colors.secondaryText}
+                          title={during.title}
+                          figure={formatDuration(during.ms)}
+                          note={t('screenTime.duringOf', {length: formatDuration(during.ofMs)})}
+                          share={during.ofMs > 0 ? during.ms / during.ofMs : 0}
+                        />
+                      );
+                    })}
+                  </ListSection>
+                  <ShowAll
+                    total={report.during.length}
+                    few={DURING}
+                    all={allDuring}
+                    onToggle={() => setAllDuring(all => !all)}
+                  />
+                </>
+              ) : null}
+
+              <SectionHeader title={t('timeReport.byHour')} />
+              <View style={[gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
+                <HourBars hours={report.hours} busiest={busiest} spoken={busiestWords} />
+                <PrimaryText token="meta" color={colors.secondaryText} style={gs.mt10}>
+                  {busiestWords}
+                </PrimaryText>
+              </View>
+            </>
+          ) : read && (allowed || read.ever) ? (
             <View style={[gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
-              <HourBars hours={report.hours} busiest={busiest} spoken={busiestWords} />
-              <PrimaryText token="meta" color={colors.secondaryText} style={gs.mt10}>
-                {busiestWords}
+              <PrimaryText token="body" weight="medium">
+                {t('screenTime.nothing')}
+              </PrimaryText>
+              <PrimaryText token="meta" color={colors.secondaryText} style={gs.mt5}>
+                {t('screenTime.shortMemory')}
               </PrimaryText>
             </View>
-          </>
-        ) : read && (allowed || read.ever) ? (
-          <View style={[gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
-            <PrimaryText token="body" weight="medium">
-              {t('screenTime.nothing')}
-            </PrimaryText>
-            <PrimaryText token="meta" color={colors.secondaryText} style={gs.mt5}>
-              {t('screenTime.shortMemory')}
-            </PrimaryText>
-          </View>
-        ) : null}
-      </ScrollView>
+          ) : null}
+        </ScrollView>
+      </TurnPages>
+      <BackToNow away={back > 0} label={t(week ? 'timeReport.thisWeek' : 'common.thisMonth')} onPress={goNow} />
     </>
   );
 };

@@ -15,6 +15,7 @@
  */
 import React from 'react';
 import {act, fireEvent, screen, waitFor} from '@testing-library/react-native';
+import {fireGestureHandler, getByGestureTestId} from 'react-native-gesture-handler/jest-utils';
 import {SheetManager} from 'react-native-actions-sheet';
 import {StyleSheet} from 'react-native';
 import i18next from 'i18next';
@@ -417,4 +418,14 @@ it('under Kept: the value change and the check gap of the month shown, with the 
   await services.createExpense(seed.userId, 'Chai', 20, '', seed.snacks, '2026-11-15T08:00:00');
   await show();
   expect(await screen.findByText('Value change ₹0 · Check gap −\u2060₹300 (gaps found ₹300)')).toBeTruthy();
+});
+
+it('a swipe moves the months shown to the one before, and one button back to this month', async () => {
+  await show();
+  const now = labels();
+  await act(async () => fireGestureHandler(getByGestureTestId('turn-pages'), [{translationX: 0}, {translationX: 600}]));
+  await waitFor(() => expect(labels().at(-1)).toMatch(/^October 2026: /));
+  await fireEvent.press(screen.getByTestId('go-now'));
+  await waitFor(() => expect(labels()).toEqual(now));
+  expect(screen.queryByTestId('go-now')).toBeNull();
 });

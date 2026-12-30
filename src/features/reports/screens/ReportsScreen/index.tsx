@@ -1,5 +1,5 @@
 import React, {useCallback, useEffect, useState, type ReactNode} from 'react';
-import {ScrollView, StyleSheet, TouchableOpacity, View} from 'react-native';
+import {ScrollView, StyleSheet, TouchableOpacity, View, type ScrollViewInstance} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import {AppBar} from '../../../../ui/molecules/AppBar';
 import {PeriodTitle} from '../../../../ui/molecules/PeriodTitle';
@@ -28,6 +28,10 @@ import {BudgetMeter} from '../../../../ui/molecules/BudgetMeter';
 import {gs, SPACE, TABS_GAP} from '../../../../ui/globalStyles';
 import {ProSlot} from '../../../../ui/atoms/ProSlot';
 import {SegmentedControl} from '../../../../ui/molecules/SegmentedControl';
+import {BackToNow} from '../../../../ui/molecules/BackToNow';
+import {TurnPages} from '../../../../ui/molecules/TurnPages';
+import {useTabAgain} from '../../../../ui/hooks/useTabAgain';
+import {useThisMonth} from '../../../../ui/hooks/useThisMonth';
 import {useProFeature} from '../../../../ui/hooks/useProFeature';
 import {navigate} from '../../../../platform/navigationUtils';
 import {useBottomBarSpace} from '../../../../ui/context/BottomBarContext';
@@ -141,6 +145,9 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
     [currency.symbol, currency.code, month.label, budgetScopes, saveBudget, removeBudget],
   );
 
+  const goToThisMonth = useThisMonth(selectMonth);
+  // The other bodies answer their tab themselves.
+  const again = useTabAgain<ScrollViewInstance>(showing === 'money' ? goToThisMonth : undefined);
   const openMonthPicker = useCallback(() => {
     void SheetManager.show('month-year-picker-sheet', {
       payload: {
@@ -204,100 +211,105 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
 
   return (
     <PrimaryView colors={colors} useBottomPadding={false}>
-      {bar(share)}
-      <ScrollView
-        testID="reports-scroll"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.scroll, {paddingBottom: barSpace + SPACE.xl}]}>
-        <DataErrorBanner domains={REPORTS_DOMAINS} />
-        {/* P4-H7: the month as Home and Trends name it, at 17; it scrolls with the rest (RP2). */}
-        <PeriodTitle
-          period={month.title}
-          size="bar"
-          onShift={month.shift}
-          canGoForward={month.canGoForward}
-          onOpenPicker={openMonthPicker}
-          testID="reports-period"
-        />
-        {/* RP1, D-O: "Spent in <Month>", the figure, and the rate a day as its companion (thesis S3). */}
-        {/* Owner walk 2026-12-12: the meter is the summary's slot, as on Home, so the figure, the bar and
-            its today line keep Home's rhythm. The budget's own row, which edits it, follows the meter. */}
-        <HeroCard
-          testID="reports-summary"
-          label={t('reports.spentIn', {month: month.title.shown})}
-          figure={formatSpend(spent).text}
-          note={t('reports.perDay', {
-            // Divided in money units, half up at the currency's decimals (F90): a float divide printed 386.66.
-            amount: formatSpend(amountPerDay(spent, month.daysSoFar, getCurrencyDecimals(currency.code))).text,
-          })}
-        />
-        <View testID="reports-budget" style={[gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
-          {budget.status ? (
-            <>
-              {/* The same meter as Home (approved A5; round two item 2): one budget, one look. */}
-              <BudgetMeter status={budget.status} isCurrentMonth={month.isCurrent} onBillsPress={openComingUp} />
-              <SectionHeader
-                title={t('settings.budget')}
-                trailing={formatAmount(budget.status.amount)}
-                onPress={() => openBudgetSheet()}
-                accessibilityLabel={t('reports.editBudget', {amount: formatAmount(budget.status.amount)})}
-                testID="reports-edit-budget"
-              />
-            </>
-          ) : (
-            <TouchableOpacity
-              onPress={() => openBudgetSheet()}
-              activeOpacity={0.7}
-              accessibilityRole="button"
-              accessibilityLabel={t('reports.setBudget')}
-              style={[gs.rowCenter, gs.gap8, gs.minH48]}>
-              <Icon name="target" size={18} color={colors.accent} />
-              <PrimaryText weight="medium" color={colors.accent} style={gs.flex1}>
-                {t('reports.setBudget')}
-              </PrimaryText>
-            </TouchableOpacity>
-          )}
-        </View>
-
-        {/* Pro (P11, P12): trends, a custom range and this month as a PDF. Nothing is drawn without Pro. */}
-        {/* Money in: only when the month has income or refunds. Donut and heatmap stay spending. */}
-        {received > 0 || totals.refunded > 0 || hasGaps(change) ? (
-          <MoneyInStrip
-            colors={colors}
-            // With Pro, one read gives every figure of the card, so its lines always add up.
-            received={received}
-            spent={spent}
-            refunded={totals.refunded}
-            gaps={change}
+      <TurnPages at={month.yearMonth} onTurn={month.shift} canGoForward={month.canGoForward} head={bar(share)}>
+        <ScrollView
+          ref={again.scroller}
+          onScroll={again.onScroll}
+          scrollEventThrottle={16}
+          testID="reports-scroll"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[styles.scroll, {paddingBottom: barSpace + SPACE.xl}]}>
+          <DataErrorBanner domains={REPORTS_DOMAINS} />
+          {/* P4-H7: the month as Home and Trends name it, at 17; it scrolls with the rest (RP2). */}
+          <PeriodTitle
+            period={month.title}
+            size="bar"
+            onShift={month.shift}
+            canGoForward={month.canGoForward}
+            onOpenPicker={openMonthPicker}
+            testID="reports-period"
           />
-        ) : null}
-        {Review ? <Review period={month.period} /> : null}
-        {chart.rows.length === 0 ? (
-          dataError ? null : (
-            <EmptyState colors={colors} type={'Insights'} style={gs.mt20} />
-          )
-        ) : (
-          <>
-            <SectionHeader title={t('reports.byDay')} />
-            <View style={[gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
-              <MonthCalendarHeatmap
-                transactions={chart.rows}
-                period={month.period}
-                dayNames={chart.dayNames}
-                weekStart={chart.weekStart}
-              />
-            </View>
-            <SectionHeader title={t('reports.byCategory')} />
-            <View style={[gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
-              <CategoryDonut
-                transactions={chart.rows}
-                categoryBudgets={budget.byCategory}
-                yearMonth={month.yearMonth}
-              />
-            </View>
-          </>
-        )}
-      </ScrollView>
+          {/* RP1, D-O: "Spent in <Month>", the figure, and the rate a day as its companion (thesis S3). */}
+          {/* Owner walk 2026-12-12: the meter is the summary's slot, as on Home, so the figure, the bar and
+              its today line keep Home's rhythm. The budget's own row, which edits it, follows the meter. */}
+          <HeroCard
+            testID="reports-summary"
+            label={t('reports.spentIn', {month: month.title.shown})}
+            figure={formatSpend(spent).text}
+            note={t('reports.perDay', {
+              // Divided in money units, half up at the currency's decimals (F90): a float divide printed 386.66.
+              amount: formatSpend(amountPerDay(spent, month.daysSoFar, getCurrencyDecimals(currency.code))).text,
+            })}
+          />
+          <View testID="reports-budget" style={[gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
+            {budget.status ? (
+              <>
+                {/* The same meter as Home (approved A5; round two item 2): one budget, one look. */}
+                <BudgetMeter status={budget.status} isCurrentMonth={month.isCurrent} onBillsPress={openComingUp} />
+                <SectionHeader
+                  title={t('settings.budget')}
+                  trailing={formatAmount(budget.status.amount)}
+                  onPress={() => openBudgetSheet()}
+                  accessibilityLabel={t('reports.editBudget', {amount: formatAmount(budget.status.amount)})}
+                  testID="reports-edit-budget"
+                />
+              </>
+            ) : (
+              <TouchableOpacity
+                onPress={() => openBudgetSheet()}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel={t('reports.setBudget')}
+                style={[gs.rowCenter, gs.gap8, gs.minH48]}>
+                <Icon name="target" size={18} color={colors.accent} />
+                <PrimaryText weight="medium" color={colors.accent} style={gs.flex1}>
+                  {t('reports.setBudget')}
+                </PrimaryText>
+              </TouchableOpacity>
+            )}
+          </View>
+
+          {/* Pro (P11, P12): trends, a custom range and this month as a PDF. Nothing is drawn without Pro. */}
+          {/* Money in: only when the month has income or refunds. Donut and heatmap stay spending. */}
+          {received > 0 || totals.refunded > 0 || hasGaps(change) ? (
+            <MoneyInStrip
+              colors={colors}
+              // With Pro, one read gives every figure of the card, so its lines always add up.
+              received={received}
+              spent={spent}
+              refunded={totals.refunded}
+              gaps={change}
+            />
+          ) : null}
+          {Review ? <Review period={month.period} /> : null}
+          {chart.rows.length === 0 ? (
+            dataError ? null : (
+              <EmptyState colors={colors} type={'Insights'} style={gs.mt20} />
+            )
+          ) : (
+            <>
+              <SectionHeader title={t('reports.byDay')} />
+              <View style={[gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
+                <MonthCalendarHeatmap
+                  transactions={chart.rows}
+                  period={month.period}
+                  dayNames={chart.dayNames}
+                  weekStart={chart.weekStart}
+                />
+              </View>
+              <SectionHeader title={t('reports.byCategory')} />
+              <View style={[gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
+                <CategoryDonut
+                  transactions={chart.rows}
+                  categoryBudgets={budget.byCategory}
+                  yearMonth={month.yearMonth}
+                />
+              </View>
+            </>
+          )}
+        </ScrollView>
+      </TurnPages>
+      <BackToNow away={!month.isCurrent} label={t('common.thisMonth')} onPress={goToThisMonth} />
     </PrimaryView>
   );
 };

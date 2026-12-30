@@ -30,6 +30,8 @@ interface DayViewProps {
   /** Kept by the page: the choice outlives a step to another day. */
   compare: boolean;
   onCompare: (compare: boolean) => void;
+  /** Another number each time the hour it is now is asked for. */
+  toNow: number;
   onScroll: ScrollViewProps['onScroll'];
   scrollEventThrottle: number;
 }
@@ -41,6 +43,7 @@ export const DayView: React.FC<DayViewProps> = ({
   rows,
   compare,
   onCompare,
+  toNow,
   onScroll,
   scrollEventThrottle,
 }) => {
@@ -167,6 +170,7 @@ export const DayView: React.FC<DayViewProps> = ({
           picture={picture}
           compare={comparing}
           picked={picked}
+          toNow={toNow}
           onEmpty={addAt}
           onOpenThing={openThing}
           onOpenBlock={openBlock}

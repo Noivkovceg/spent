@@ -1,6 +1,6 @@
 /**
- * The timer and the time spent (schema v7), on a real (LokiJS) database. One timer runs at a time; an
- * impossible time is refused; an expense paid while a timer runs belongs to it.
+ * The timer and the time spent (schema v7), on a real (LokiJS) database. Any number of timers run at once;
+ * an impossible time is refused; an expense paid while a timer runs belongs to it.
  */
 import {database} from '../../../../src/data/database/database';
 import {createCategory} from '../../../../src/data/services/categoryService';
@@ -17,13 +17,14 @@ import {
   getRecentCategoryIds,
   getRecentTitles,
   getRunningEntries,
-  getRunningEntry,
   getTimeEntryById,
   resumeTimer,
+  startSameAgain,
   startTimer,
   stopTimer,
   updateTimeEntry,
 } from '../../../../src/data/services/timeService';
+import {getRunningEntry} from '../../../harness/runningEntry';
 import {daySpan, HOUR_MS, MAX_ENTRY_MS, MINUTE_MS} from '../../../../src/domain/time';
 
 const NOW = new Date(2026, 9, 5, 12).getTime();
@@ -48,11 +49,28 @@ describe('the timer', () => {
     expect(await stopTimer('u1')).toBeNull();
   });
 
-  it('starting another stops the first at that moment', async () => {
-    const first = await start({title: 'Cooking'});
-    const second = await start({title: 'Eating'}, NOW + HOUR_MS);
-    expect((await getTimeEntryById(first))?.endAt).toBe(NOW + HOUR_MS);
-    expect((await getRunningEntry('u1'))?.id).toBe(second);
+  it('starting another leaves the first running, however many there are', async () => {
+    const work = await start({title: 'Work'});
+    const call = await start({title: 'Call'}, NOW + MINUTE_MS);
+    const unnamed = await start({}, NOW + 2 * MINUTE_MS);
+    const another = await start({}, NOW + 3 * MINUTE_MS); // two with no name are two things
+    const running = async () => (await getRunningEntries('u1')).map(entry => entry.id);
+    expect(await running()).toEqual([another, unnamed, call, work]);
+    // Stop is for the one started last, or for the one it names.
+    expect((await stopTimer('u1', NOW + HOUR_MS))?.id).toBe(another);
+    expect((await stopTimer('u1', NOW + HOUR_MS, call))?.id).toBe(call);
+    expect(await running()).toEqual([unnamed, work]);
+    expect(await stopTimer('u1', NOW + HOUR_MS, call)).toBeNull();
+  });
+
+  it('what runs already is not started a second time, whether by its task or its words', async () => {
+    const task = await createTask('u1', {title: 'Groceries'});
+    const first = await start({taskId: task});
+    expect(await start({taskId: task}, NOW + MINUTE_MS)).toBe(first);
+    expect(await start({title: ' groceries '}, NOW + MINUTE_MS)).toBe(first);
+    expect(await getRunningEntries('u1')).toHaveLength(1);
+    await stopTimer('u1', NOW + HOUR_MS);
+    expect(await start({taskId: task}, NOW + 2 * HOUR_MS)).not.toBe(first);
   });
 
   it("takes a task's name and category", async () => {
@@ -69,38 +87,36 @@ describe('the timer', () => {
     expect(await getEntriesIn('u1', daySpan('2026-10-05'))).toHaveLength(1);
   });
 
-  it('keeps running after a stop taken back, unless another has started since', async () => {
+  it('keeps running after a stop taken back, whatever was started since', async () => {
     const first = await start({title: 'Cooking'});
     await stopTimer('u1', NOW + MINUTE_MS);
+    const second = await start({title: 'Eating'}, NOW + 2 * MINUTE_MS);
     await resumeTimer(first);
-    expect((await getRunningEntry('u1'))?.id).toBe(first);
-    await stopTimer('u1', NOW + 2 * MINUTE_MS);
-    const second = await start({title: 'Eating'}, NOW + 3 * MINUTE_MS);
-    await resumeTimer(first);
-    expect((await getRunningEntry('u1'))?.id).toBe(second);
-    expect((await getTimeEntryById(first))?.endAt).toBe(NOW + 2 * MINUTE_MS);
+    expect((await getRunningEntries('u1')).map(entry => entry.id)).toEqual([second, first]);
+    expect(await getTimeEntryById(first)).toMatchObject({startAt: NOW, endAt: null});
   });
 
-  it('one started meanwhile leaves the first running, and takes the place of another meanwhile', async () => {
-    const work = await start({title: 'Work'});
-    const call = await startTimer('u1', {title: 'Call'}, {startAt: NOW + HOUR_MS, now: NOW + HOUR_MS, meanwhile: true});
-    expect((await getRunningEntries('u1')).map(entry => entry.id)).toEqual([call, work]);
-    const chat = await startTimer(
-      'u1',
-      {title: 'Chat'},
-      {startAt: NOW + 2 * HOUR_MS, now: NOW + 2 * HOUR_MS, meanwhile: true},
-    );
-    expect((await getTimeEntryById(call))?.endAt).toBe(NOW + 2 * HOUR_MS);
-    expect((await stopTimer('u1', NOW + 3 * HOUR_MS))?.id).toBe(chat);
-    expect((await getRunningEntry('u1'))?.id).toBe(work);
-    await resumeTimer(chat);
-    expect((await getRunningEntries('u1')).map(entry => entry.id)).toEqual([chat, work]);
-    // The one beneath can be stopped by itself; anything else started ends both.
-    expect((await stopTimer('u1', NOW + 4 * HOUR_MS, work))?.id).toBe(work);
-    expect((await getRunningEntry('u1'))?.id).toBe(chat);
-    await resumeTimer(work);
-    await start({title: 'Walk'}, NOW + 5 * HOUR_MS);
-    expect((await getRunningEntries('u1')).map(entry => entry.title)).toEqual(['Walk']);
+  it('goes on from now with something finished, also when its task or category is gone', async () => {
+    const task = await createTask('u1', {title: 'Groceries', categoryId: food});
+    const id = await start({taskId: task});
+    await stopTimer('u1', NOW + HOUR_MS, id);
+    const done = (await getTimeEntryById(id))!;
+    const before = Date.now();
+    const again = await startSameAgain('u1', done);
+    expect(again).not.toBe(id);
+    expect(await getRunningEntry('u1')).toMatchObject({id: again, taskId: task, title: 'Groceries', categoryId: food});
+    expect((await getRunningEntry('u1'))?.startAt).toBeGreaterThanOrEqual(before);
+    expect((await getTimeEntryById(id))?.endAt).toBe(NOW + HOUR_MS);
+    await stopTimer('u1');
+    await startSameAgain('u1', {...done, taskId: 'gone'});
+    expect(await getRunningEntry('u1')).toMatchObject({taskId: null, title: 'Groceries', categoryId: null});
+  });
+
+  it('going on with something fails as any write does', async () => {
+    const entry = (await getTimeEntryById(await start({title: 'Walk'})))!;
+    jest.spyOn(database, 'write').mockRejectedValueOnce(new Error('disk full'));
+    await expect(startSameAgain('u1', entry)).rejects.toThrow('disk full');
+    jest.restoreAllMocks();
   });
 
   it('is stopped no later than an entry may last, when it was forgotten', async () => {

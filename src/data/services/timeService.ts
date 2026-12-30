@@ -9,12 +9,12 @@ import {isUsersCategoryOfKind} from './categoryKind';
 import {findCategoryIdForTitle} from './expenseService';
 import {closestTitle} from '../../domain/looseTitle';
 import {titleKey} from '../../domain/titleKey';
-import {MAX_ENTRY_MS, MINUTE_MS, type Span, type TimeEntryData} from '../../domain/time';
+import {isSameThing, MAX_ENTRY_MS, MINUTE_MS, type Span, type TimeEntryData} from '../../domain/time';
 
 /**
- * The time spent (schema v7). One timer runs at a time: starting another stops the first at that
- * moment, so nothing is lost and nothing is counted twice by accident. An entry typed in by hand may
- * overlap others (a call taken during work).
+ * The time spent (schema v7). Any number of timers run at once (cooking, and a call during it): starting
+ * one stops no other, and each goes on until it is stopped itself. The day's own total counts every
+ * minute once, however many of them it was (domain/time coveredMs).
  */
 
 export type TimeRule = 'endBeforeStart' | 'inFuture' | 'tooLong' | 'notAnExpenseCategory' | 'notATask';
@@ -107,47 +107,46 @@ const prepareStop = (entry: TimeEntry, at: number): Model =>
   });
 
 /**
- * Starts a timer now (or at `startAt`, a tap on the widget the app hears of later). A timer already
- * running stops at that moment, unless this one is `meanwhile`: then the first runs on under it, and
- * only another "meanwhile" on top of it stops. With no title it is untitled: the finish screen asks.
+ * Starts a timer now (or at `startAt`, a tap on the widget the app hears of later), beside those that
+ * run. What runs already is not started a second time. With no title it is untitled: the finish screen
+ * asks. Returns the id of the timer that runs.
  */
 export const startTimer = async (
   userId: string,
   subject: EntrySubject = {},
-  options: {id?: string; startAt?: number; now?: number; meanwhile?: boolean} = {},
+  options: {id?: string; startAt?: number; now?: number} = {},
 ): Promise<string> => {
   assertUserId(userId, 'time entry');
   const now = options.now ?? Date.now();
   const startAt = options.startAt ?? now;
-  const id = options.id ?? nanoid(24);
+  let id = options.id ?? nanoid(24);
   await database.write(async () => {
     if (options.id && (await entriesOf().query(Q.where('id', options.id)).fetchCount()) > 0) {
       return; // the same tap heard twice
     }
     assertTimes(startAt, null, now);
     const about = await resolveSubject(userId, subject);
-    const running = await fetchRunning(userId);
-    // Newest first: all but the last are on top of it.
-    const ending = options.meanwhile ? running.slice(0, -1) : running;
-    await database.batch([
-      ...ending.map(entry => prepareStop(entry, startAt)),
-      entriesOf().prepareCreate(e => {
-        e._raw.id = id;
-        e.userId = userId;
-        e.taskId = about.taskId;
-        e.title = about.title;
-        e.categoryId = about.categoryId;
-        e.startAt = startAt;
-        e.endAt = null;
-      }),
-    ]);
+    const same = (await fetchRunning(userId)).find(entry => isSameThing(entry, about));
+    if (same) {
+      id = same.id;
+      return;
+    }
+    await entriesOf().create(e => {
+      e._raw.id = id;
+      e.userId = userId;
+      e.taskId = about.taskId;
+      e.title = about.title;
+      e.categoryId = about.categoryId;
+      e.startAt = startAt;
+      e.endAt = null;
+    });
   });
   return id;
 };
 
 /**
- * Stops the timer started last; one it was running on top of goes on. `entryId` names another to stop.
- * Returns the finished entry, or null when none was running.
+ * Stops the timer started last, or the one `entryId` names; the others go on. Returns the finished
+ * entry, or null when it was not running.
  */
 export const stopTimer = async (
   userId: string,
@@ -165,19 +164,30 @@ export const stopTimer = async (
   return stopped ? toEntryData(stopped) : null;
 };
 
-/** Undoes a stop: the timer runs on as if it had never stopped, unless another has started since. */
+/** Undoes a stop: the timer runs on as if it had never stopped, the time since the stop counted too. */
 export const resumeTimer = async (entryId: string): Promise<void> => {
   await database.write(async () => {
     const entry = await entriesOf().find(entryId);
-    const running = await fetchRunning(entry.userId);
-    // One that was going on beneath it, or on top of it, is no reason not to.
-    if (running.some(other => other.startAt >= (entry.endAt ?? 0))) {
-      return;
-    }
     await entry.update(e => {
       e.endAt = null;
     });
   });
+};
+
+/**
+ * Goes on with something finished from now: a new timer on the same thing, what lies between not
+ * counted. Its task or category may be gone since; its words are enough then.
+ */
+export const startSameAgain = async (userId: string, entry: TimeEntryData): Promise<string> => {
+  const {taskId, title, categoryId} = entry;
+  try {
+    return await startTimer(userId, {taskId, title, categoryId});
+  } catch (error) {
+    if (!(error instanceof TimeRuleError)) {
+      throw error;
+    }
+    return startTimer(userId, {title});
+  }
 };
 
 /** Adds a stretch of time typed in by hand. */
@@ -259,10 +269,6 @@ export const deleteTimeEntry = async (entryId: string): Promise<void> => {
 /** The timers running now, the one started last first. */
 export const getRunningEntries = async (userId: string): Promise<TimeEntryData[]> =>
   (await fetchRunning(userId)).map(toEntryData);
-
-/** The timer running now (the one started last, when two are), or null. */
-export const getRunningEntry = async (userId: string): Promise<TimeEntryData | null> =>
-  (await getRunningEntries(userId))[0] ?? null;
 
 export const getTimeEntryById = async (entryId: string): Promise<TimeEntryData | null> => {
   const [entry] = await entriesOf().query(Q.where('id', entryId)).fetch();

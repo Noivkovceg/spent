@@ -3,8 +3,8 @@ import {useTranslation} from 'react-i18next';
 import {useAppSelector} from '../../../store/hooks';
 import {selectUserId} from '../../../store/slices/userIdSlice';
 import {setTaskDone} from '../../../data/services/taskService';
-import {resumeTimer, startTimer, stopTimer} from '../../../data/services/timeService';
-import {durationOf, type TaskData} from '../../../domain/time';
+import {resumeTimer, startSameAgain, startTimer, stopTimer} from '../../../data/services/timeService';
+import {durationOf, type TaskData, type TimeEntryData} from '../../../domain/time';
 import {appendErrorLog} from '../../../platform/errorLog';
 import {navigate} from '../../../platform/navigationUtils';
 import {timerNoticeAskedPreference, timerNoticePreference} from '../../../platform/timerPreferences';
@@ -12,7 +12,9 @@ import {rerunProducers} from '../../../pro/producers';
 import {requestReminderPermission} from '../../../pro/reminders';
 import {useUndo} from '../../../ui/context/UndoContext';
 import {useFormatDuration} from '../../../ui/hooks/useFormatDuration';
+import {useOthersGoOn} from '../../../ui/hooks/useOthersGoOn';
 import {useReportFailure} from '../../../ui/hooks/useReportFailure';
+import {useAskGoOn} from './useAskGoOn';
 
 /** What a timer is started on: a task, words used before, or nothing yet. */
 export interface TimerSubject {
@@ -29,32 +31,61 @@ const askToShow = (): void => {
   }
 };
 
-/** Start, stop and tick off, each saying what it did. A failure is told, never swallowed. */
+/** Start, stop, go on and tick off, each saying what it did. A failure is told, never swallowed. */
 export const useTimerActions = () => {
   const {t} = useTranslation();
   const userId = useAppSelector(selectUserId);
   const {offer} = useUndo();
   const formatDuration = useFormatDuration();
   const reportFailure = useReportFailure('time.saveFailed');
+  const askGoOn = useAskGoOn();
+  const sayOthersGoOn = useOthersGoOn(reportFailure);
 
-  // A second tap while the first is still being written must not cut it off and start another (M7).
+  // A second tap while the first is still being written must not start another (M7).
   const starting = useRef(false);
-  const start = useCallback(
-    async (subject: TimerSubject = {}, meanwhile = false) => {
+  /** Runs `begin`, which gives the timer it set going, or null when it was let be. */
+  const beginOnce = useCallback(
+    async (begin: () => Promise<string | null>, another = false) => {
       if (starting.current) {
         return;
       }
       starting.current = true;
       try {
-        await startTimer(userId, subject, {meanwhile});
+        const id = await begin();
+        if (id === null) {
+          return;
+        }
         askToShow();
+        if (!another) {
+          await sayOthersGoOn(id);
+        }
       } catch (error) {
         await reportFailure(error);
       } finally {
         starting.current = false;
       }
     },
-    [userId, reportFailure],
+    [reportFailure, sayOthersGoOn],
+  );
+
+  /** Starts a timer beside those that run. `another`: that is what the button says, so it is not told again. */
+  const start = useCallback(
+    (subject: TimerSubject = {}, another = false) => beginOnce(() => startTimer(userId, subject), another),
+    [beginOnce, userId],
+  );
+
+  /** Goes on with something stopped: as if it never had, or from now. */
+  const goOn = useCallback(
+    (entry: TimeEntryData) =>
+      beginOnce(async () => {
+        const how = entry.endAt === null ? null : await askGoOn(entry.endAt);
+        if (how === 'count') {
+          await resumeTimer(entry.id);
+          return entry.id;
+        }
+        return how === 'fresh' ? startSameAgain(userId, entry) : null;
+      }),
+    [askGoOn, beginOnce, userId],
   );
 
   /** Stops the timer started last, or the one named. */
@@ -116,5 +147,5 @@ export const useTimerActions = () => {
     [offer, reportFailure, t],
   );
 
-  return {start, stop, tick};
+  return {start, stop, goOn, tick};
 };

@@ -1,18 +1,22 @@
 import {appendErrorLog} from '../../platform/errorLog';
 import {readTimerActions, removeTimerActions} from '../timerWidget';
 import {getAllUsers} from './userService';
-import {TimeRuleError, startTimer, stopTimer, getRunningEntry} from './timeService';
+import {TimeRuleError, getRunningEntries, getTimeEntryById, resumeTimer, startTimer, stopTimer} from './timeService';
+
+const TYPES = ['start', 'stop', 'resume'] as const;
 
 /** One press on the timer widget, with the moment it was made. */
 interface TimerAction {
   /** For a start, also the id its entry is saved under, so a replay after a crash saves it once. */
   id: string;
-  type: 'start' | 'stop';
+  type: (typeof TYPES)[number];
   /** Epoch milliseconds. */
   at: number;
   title: string;
   taskId: string;
   categoryId: string;
+  /** Which timer to stop or to go on with; left out on a press made before several could run: the last one. */
+  entryId?: string;
 }
 
 const isText = (value: unknown): value is string => typeof value === 'string';
@@ -35,11 +39,12 @@ export const parseTimerActions = (json: string): TimerAction[] => {
       !!a &&
       isText(a.id) &&
       a.id.length > 0 &&
-      (a.type === 'start' || a.type === 'stop') &&
+      TYPES.some(type => type === a.type) &&
       Number.isFinite(a.at) &&
       isText(a.title) &&
       isText(a.taskId) &&
-      isText(a.categoryId);
+      isText(a.categoryId) &&
+      (a.entryId === undefined || isText(a.entryId));
     if (!ok) {
       appendErrorLog(new Error('timer press dropped: not well formed'), false);
     }
@@ -51,10 +56,18 @@ const apply = async (userId: string, action: TimerAction): Promise<void> => {
   // A clock set back since the press must not put it in the future.
   const at = Math.min(action.at, Date.now());
   if (action.type === 'stop') {
-    const running = await getRunningEntry(userId);
-    // The timer it stopped was stopped or replaced in the app since: nothing to stop.
-    if (running && running.startAt <= at) {
-      await stopTimer(userId, at);
+    const running = await getRunningEntries(userId);
+    const meant = action.entryId ? running.find(entry => entry.id === action.entryId) : running[0];
+    // The timer it stopped was stopped in the app since: nothing to stop.
+    if (meant && meant.startAt <= at) {
+      await stopTimer(userId, at, meant.id);
+    }
+    return;
+  }
+  if (action.type === 'resume') {
+    // Deleted in the app since, or never stopped: nothing to go on with.
+    if ((await getTimeEntryById(action.entryId ?? ''))?.endAt) {
+      await resumeTimer(action.entryId ?? '');
     }
     return;
   }

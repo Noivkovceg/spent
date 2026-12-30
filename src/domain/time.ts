@@ -1,4 +1,5 @@
 import {shiftIsoDay} from './dates';
+import {titleKey} from './titleKey';
 import type {IsoDay} from './types';
 
 /** What a repeating task repeats by. */
@@ -69,6 +70,36 @@ export const DAY_MS = 24 * HOUR_MS;
 
 /** The longest one entry may be: a timer forgotten over a weekend can still be stopped and then corrected. */
 export const MAX_ENTRY_MS = 7 * DAY_MS;
+
+/** A stop taken back this soon was a slip: nothing is asked, the timer has simply gone on. */
+export const SLIP_MS = 2 * MINUTE_MS;
+
+/** For so long the last thing stopped is offered to go on with, in the first place one looks. */
+const JUST_STOPPED_MS = 15 * MINUTE_MS;
+
+/** Whether a finished entry can be gone on with: one of this day or the night before, not of last week. */
+export const canGoOn = ({startAt, endAt}: Pick<TimeEntryData, 'startAt' | 'endAt'>, now: number): boolean =>
+  endAt !== null && now - startAt < DAY_MS;
+
+/** Whether two are about one thing: the same task, or the same words. Two with no name are two things. */
+export const isSameThing = (
+  a: Pick<TimeEntryData, 'taskId' | 'title'>,
+  b: Pick<TimeEntryData, 'taskId' | 'title'>,
+): boolean =>
+  a.taskId && b.taskId ? a.taskId === b.taskId : a.title !== '' && titleKey(a.title) === titleKey(b.title);
+
+/** The last thing stopped, while it is fresh and nothing like it runs: a stop by mistake is seen, and put right. */
+export const justStopped = (entries: readonly TimeEntryData[], now: number): TimeEntryData | null => {
+  let last: (TimeEntryData & {endAt: number}) | null = null;
+  for (const entry of entries) {
+    const {endAt} = entry;
+    if (endAt !== null && canGoOn(entry, now) && now - endAt < JUST_STOPPED_MS && endAt > (last?.endAt ?? 0)) {
+      last = {...entry, endAt};
+    }
+  }
+  const stopped = last;
+  return stopped && !entries.some(entry => entry.endAt === null && isSameThing(entry, stopped)) ? stopped : null;
+};
 
 /** Where a local day starts, and where the next one does. 23 or 25 hours apart when the clocks change. */
 export const daySpan = (day: IsoDay): Span => ({start: localMidnight(day), end: localMidnight(shiftIsoDay(day, 1))});

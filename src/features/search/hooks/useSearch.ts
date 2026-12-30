@@ -9,6 +9,7 @@ import {findIn, indexRecords, oftenWritten, partIn, type SearchRecord} from '../
 import {formatDisplayDate} from '../../../platform/dateFormat';
 import {appendErrorLog} from '../../../platform/errorLog';
 import {useFreshWhileFocused, useToday} from '../../../ui/hooks/useFreshWhileFocused';
+import {useNotDeleted} from '../../../ui/hooks/useNotDeleted';
 import {useMonthStartDay} from '../../../ui/hooks/useMonthStartDay';
 import {useTimeCategories} from '../../../ui/hooks/useTimeCategories';
 
@@ -28,6 +29,7 @@ const TABLES: readonly WatchedTable[] = [
 /** How far back the titles offered to search for are looked up, and how many are offered. */
 const OFTEN_DAYS = 90;
 const OFTEN = 8;
+const NONE: readonly SearchRecord[] = [];
 
 /** What the months are called, in full and in short; each is asked for once, however many records it has. */
 const monthNamer = () => {
@@ -47,9 +49,9 @@ export const useSearch = () => {
   const today = useToday();
   const monthStartDay = useMonthStartDay();
   const [query, setQuery] = useState('');
-  const [records, setRecords] = useState<readonly SearchRecord[] | null>(null);
+  const [read, setRead] = useState<readonly SearchRecord[] | null>(null);
   const request = useRef(0);
-  const read = useCallback(() => {
+  const load = useCallback(() => {
     if (!userId) {
       return;
     }
@@ -57,17 +59,15 @@ export const useSearch = () => {
     getSearchRecords(userId)
       .then(found => {
         if (mine === request.current) {
-          setRecords(found);
+          setRead(found);
         }
       })
       .catch((error: unknown) => appendErrorLog(error, false));
   }, [userId]);
-  useFreshWhileFocused(read, TABLES);
+  useFreshWhileFocused(load, TABLES);
+  const records = useNotDeleted(read ?? NONE);
 
-  const index = useMemo(
-    () => indexRecords(records ?? [], id => categoryOf(id)?.name, monthNamer()),
-    [records, categoryOf],
-  );
+  const index = useMemo(() => indexRecords(records, id => categoryOf(id)?.name, monthNamer()), [records, categoryOf]);
   const groups = useMemo(() => {
     const month = periodKeyOf(today, monthStartDay);
     const thisMonth = periodFor(month, monthStartDay);
@@ -78,7 +78,7 @@ export const useSearch = () => {
       lastMonth: partIn(group, lastMonth),
     }));
   }, [index, query, today, monthStartDay]);
-  const often = useMemo(() => oftenWritten(records ?? [], shiftIsoDay(today, -OFTEN_DAYS), OFTEN), [records, today]);
+  const often = useMemo(() => oftenWritten(records, shiftIsoDay(today, -OFTEN_DAYS), OFTEN), [records, today]);
 
-  return {query, setQuery, ready: records !== null, groups, often, categoryOf};
+  return {query, setQuery, ready: read !== null, groups, often, categoryOf};
 };

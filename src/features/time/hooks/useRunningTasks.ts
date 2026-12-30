@@ -8,7 +8,7 @@ import {useFreshWhileFocused} from '../../../ui/hooks/useFreshWhileFocused';
 
 const TABLES: readonly WatchedTable[] = ['time_entries'];
 
-/** The tasks a timer runs on, at most two at once: the id of each with that of its running entry. */
+/** The tasks a timer runs on: the id of each with that of its running entry. */
 export const useRunningTasks = (): ReadonlyMap<string, string> => {
   const userId = useAppSelector(selectUserId);
   const [running, setRunning] = useState<ReadonlyMap<string, string>>(() => new Map());

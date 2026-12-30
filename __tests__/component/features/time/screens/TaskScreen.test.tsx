@@ -10,7 +10,7 @@ import {TaskScreen} from '../../../../../src/features/time/screens/TaskScreen';
 import {createTask, getSteps, getTaskById, getTasks} from '../../../../../src/data/services/taskService';
 import {createTimeEntry, getTimeEntryById} from '../../../../../src/data/services/timeService';
 import {goBack} from '../../../../../src/platform/navigationUtils';
-import {answerNextDialog, dialogsSaid, resetDialogs} from '../../../../harness/mocks/dialogs';
+import {dialogsSaid, resetDialogs} from '../../../../harness/mocks/dialogs';
 import {resetLocalizeMock, setMockUses24HourClock} from '../../../../harness/mocks/localize';
 import {setMockTranslations} from '../../../../harness/mocks/reactI18next';
 import {seedAccounts, type AccountsSeed} from '../../../../harness/accountsSeed';
@@ -136,7 +136,7 @@ it('says how long was spent on it so far; Any day takes its day off', async () =
   expect((await getTaskById(id))?.plannedDay).toBeNull();
 });
 
-it('Delete asks first; the time spent on it stays', async () => {
+it('Delete closes the page and can be undone; the time spent on it stays', async () => {
   const id = await createTask(seed.userId, {title: 'Report'});
   const spent = await createTimeEntry(seed.userId, {
     taskId: id,
@@ -144,14 +144,18 @@ it('Delete asks first; the time spent on it stays', async () => {
     endAt: at(TODAY, '10:20'),
   });
   await show(id, 'Change task');
-  answerNextDialog(false);
   await fireEvent.press(button('Delete this task'));
-  expect(dialogsSaid()).toEqual(['warning: Delete this task? The time you spent on it stays.']);
+  expect(goBack).toHaveBeenCalledTimes(1);
+  expect(screen.getByText('Deleted: Report')).toBeTruthy();
+  await fireEvent.press(button('Undo'));
+  await act(() => jest.advanceTimersByTimeAsync(20_000));
   expect(await getTaskById(id)).not.toBeNull();
+
   await fireEvent.press(button('Delete this task'));
-  await waitFor(() => expect(goBack).toHaveBeenCalled());
+  await act(() => jest.advanceTimersByTimeAsync(20_000));
   expect(await getTaskById(id)).toBeNull();
   expect(await getTimeEntryById(spent)).toMatchObject({title: 'Report', taskId: null});
+  expect(dialogsSaid()).toEqual([]);
 });
 
 /** Answers the next time picker with a time of day. */

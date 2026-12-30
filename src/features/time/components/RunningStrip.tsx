@@ -1,5 +1,5 @@
 import React from 'react';
-import {Pressable, StyleSheet} from 'react-native';
+import {Pressable, StyleSheet, View} from 'react-native';
 import Animated from 'react-native-reanimated';
 import {useTranslation} from 'react-i18next';
 import {Icon} from '../../../ui/atoms/Icons';
@@ -14,13 +14,17 @@ import {logRejection} from '../../../platform/errorLog';
 import {useTimerActions} from '../hooks/useTimerActions';
 
 interface RunningStripProps {
-  entry: TimeEntryData;
+  /** The timers that run, the one started last first; one at least. */
+  running: readonly [TimeEntryData, ...TimeEntryData[]];
   /** To the page the timer lives on. */
   onOpen: () => void;
 }
 
-/** The timer that is running, over the tab bar of every other tab: what, for how long, and Stop. */
-export const RunningStrip: React.FC<RunningStripProps> = ({entry, onOpen}) => {
+/**
+ * The timer that is running, over the tab bar of every other tab: what, for how long, and Stop. With
+ * several it is the last one started, and how many more there are; the page it opens has them all.
+ */
+export const RunningStrip: React.FC<RunningStripProps> = ({running: [entry, ...others], onOpen}) => {
   const {t} = useTranslation();
   const colors = useThemeColors();
   const formatDuration = useFormatDuration();
@@ -28,6 +32,7 @@ export const RunningStrip: React.FC<RunningStripProps> = ({entry, onOpen}) => {
   const now = useNow(1000);
   const title = entry.title || t('time.noName');
   const lasted = durationOf(entry, now);
+  const length = formatDuration(lasted);
   return (
     <Animated.View
       entering={RISE}
@@ -38,12 +43,23 @@ export const RunningStrip: React.FC<RunningStripProps> = ({entry, onOpen}) => {
         onPress={onOpen}
         accessibilityRole="button"
         // In minutes: a screen reader must not hear a clock count.
-        accessibilityLabel={t('time.runningOpen', {title, length: formatDuration(lasted)})}
+        accessibilityLabel={
+          others.length > 0
+            ? t('time.runningOpenOfMany', {total: others.length + 1, title, length})
+            : t('time.runningOpen', {title, length})
+        }
         style={({pressed}) => [styles.open, pressed && styles.pressed]}>
         <Icon name="timer" size={18} color={colors.onHeroQuiet} />
         <PrimaryText token="body" weight="medium" color={colors.onHero} numberOfLines={1} style={styles.title}>
           {title}
         </PrimaryText>
+        {others.length > 0 ? (
+          <View style={[styles.more, {backgroundColor: colors.heroRaise}]}>
+            <PrimaryText token="meta" weight="semibold" color={colors.onHero}>
+              {`+${others.length}`}
+            </PrimaryText>
+          </View>
+        ) : null}
         <PrimaryText token="body" weight="semibold" variant="number" color={colors.onHero}>
           {clockOf(lasted)}
         </PrimaryText>
@@ -81,6 +97,7 @@ const styles = StyleSheet.create({
     paddingEnd: SPACE.md,
   },
   title: {flex: 1},
+  more: {paddingHorizontal: SPACE.sm, paddingVertical: 2, borderRadius: RADIUS.full},
   stop: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -12,7 +12,8 @@ import {CalendarScreen} from '../../../../../src/features/calendar/screens/Calen
 import {createDiaryEntry} from '../../../../../src/data/services/diaryService';
 import {createHabit} from '../../../../../src/data/services/habitService';
 import {createTask, getTaskById, getTasksPlanned} from '../../../../../src/data/services/taskService';
-import {getRunningEntry, startTimer} from '../../../../../src/data/services/timeService';
+import {startTimer} from '../../../../../src/data/services/timeService';
+import {getRunningEntry} from '../../../../harness/runningEntry';
 import {topOf} from '../../../../../src/domain/dayLayout';
 import {daySpan} from '../../../../../src/domain/time';
 import type {IsoDay} from '../../../../../src/domain/types';
@@ -160,7 +161,7 @@ describe('a day', () => {
 
   it('two timers at once are both there', async () => {
     await startTimer(seed.userId, {title: 'Film'}, {startAt: at('14:00')});
-    await startTimer(seed.userId, {title: 'Ironing'}, {startAt: at('14:10'), meanwhile: true});
+    await startTimer(seed.userId, {title: 'Ironing'}, {startAt: at('14:10')});
     await show();
     expect(await screen.findByLabelText(/^Film, /)).toBeTruthy();
     expect(screen.getByLabelText(/^Ironing, /)).toBeTruthy();
@@ -296,9 +297,9 @@ describe('other days', () => {
     await fireEvent.press(screen.getByRole('button', {name: 'Previous day'}));
     expect(title()).toBe('Yesterday');
     expect(await screen.findByLabelText(/^Dinner out, /)).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('go-today'));
+    await fireEvent.press(screen.getByTestId('go-now'));
     expect(title()).toBe('Today');
-    expect(screen.queryByTestId('go-today')).toBeNull();
+    expect(screen.queryByTestId('go-now')).toBeNull();
     await fireEvent.press(screen.getByRole('button', {name: 'Next day'}));
     expect(title()).toBe('Tomorrow');
     // Nothing has happened yet to compare the plan with.
@@ -341,7 +342,7 @@ describe('a week and a month', () => {
     expect(title()).toBe('Last week');
     await fireEvent.press(screen.getByRole('button', {name: 'Previous week'}));
     expect(title()).toBe('Oct 18 – Oct 24');
-    await fireEvent.press(screen.getByTestId('go-today'));
+    await fireEvent.press(screen.getByTestId('go-now'));
     await fireEvent.press(screen.getByRole('button', {name: 'Next week'}));
     expect(title()).toBe('Next week');
   });

@@ -1,10 +1,13 @@
-import React, {useMemo, useState, type ReactNode} from 'react';
-import {ScrollView, StyleSheet, View} from 'react-native';
+import React, {useCallback, useMemo, useState, type ReactNode} from 'react';
+import {ScrollView, StyleSheet, View, type ScrollViewInstance} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import {Pill} from '../../../../ui/atoms/Pill';
 import {PrimaryText} from '../../../../ui/atoms/PrimaryText';
 import {HeroCard} from '../../../../ui/molecules/HeroCard';
 import {ListSection} from '../../../../ui/molecules/ListSection';
+import {BackToNow} from '../../../../ui/molecules/BackToNow';
+import {TurnPages} from '../../../../ui/molecules/TurnPages';
+import {useTabAgain} from '../../../../ui/hooks/useTabAgain';
 import {Row} from '../../../../ui/molecules/Row';
 import {SectionHeader} from '../../../../ui/molecules/SectionHeader';
 import {useBottomBarSpace} from '../../../../ui/context/BottomBarContext';
@@ -50,6 +53,18 @@ export const TimeReportBody: React.FC<TimeReportBodyProps> = ({renderHeader, par
   const [pickedDay, setPickedDay] = useState<string | null>(null);
   const [allShown, setAllShown] = useState(false);
   const week = length === 'week';
+  const turn = useCallback(
+    (delta: -1 | 1) => {
+      setPickedDay(null);
+      shift(delta);
+    },
+    [shift],
+  );
+  const goNow = useCallback(() => {
+    setPickedDay(null);
+    chooseLength(length);
+  }, [chooseLength, length]);
+  const again = useTabAgain<ScrollViewInstance>(goNow);
 
   const bars = useMemo(
     () =>
@@ -86,154 +101,161 @@ export const TimeReportBody: React.FC<TimeReportBodyProps> = ({renderHeader, par
 
   return (
     <>
-      {renderHeader(null)}
-      <ScrollView
-        testID="time-report-scroll"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.scroll, {paddingBottom: barSpace + SPACE.xl}]}>
-        <ReportPeriodHead
-          length={length}
-          chooseLength={next => {
-            setPickedDay(null);
-            chooseLength(next);
-          }}
-          back={back}
-          shift={shift}
-          period={period}
-        />
+      <TurnPages at={period.period.start} of={length} onTurn={turn} canGoForward={back > 0} head={renderHeader(null)}>
+        <ScrollView
+          ref={again.scroller}
+          onScroll={again.onScroll}
+          scrollEventThrottle={16}
+          testID="time-report-scroll"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[styles.scroll, {paddingBottom: barSpace + SPACE.xl}]}>
+          <ReportPeriodHead
+            length={length}
+            chooseLength={next => {
+              setPickedDay(null);
+              chooseLength(next);
+            }}
+            back={back}
+            shift={turn}
+            period={period}
+          />
 
-        <HeroCard
-          testID="time-report-total"
-          label={t('timeReport.total')}
-          figure={formatDuration(report?.totalMs ?? 0)}
-          note={
-            report && report.totalMs > 0 ? t('timeReport.perDay', {length: formatDuration(report.perDayMs)}) : undefined
-          }>
-          {compared ? (
-            <PrimaryText token="meta" color={colors.onHeroQuiet}>
-              {compared}
-            </PrimaryText>
-          ) : null}
-        </HeroCard>
-
-        {report && report.totalMs === 0 ? (
-          <View style={[gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
-            <PrimaryText token="body" weight="medium">
-              {t('timeReport.emptyTitle')}
-            </PrimaryText>
-            <PrimaryText token="meta" color={colors.secondaryText} style={gs.mt5}>
-              {t('timeReport.emptyBody')}
-            </PrimaryText>
-          </View>
-        ) : null}
-
-        {parts ? <parts.goals period={period.period} /> : null}
-        {report && report.totalMs > 0 ? (
-          <>
-            <SectionHeader
-              title={picked ? formatDisplayDate(picked.day, 'weekdayDayMonth') : t('timeReport.byDay')}
-              trailing={picked ? formatDuration(picked.ms) : undefined}
-            />
-            <View style={[gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
-              <DayBars
-                bars={bars}
-                selectedKey={picked?.day ?? null}
-                onSelect={key => setPickedDay(current => (current === key ? null : key))}
-              />
-            </View>
-
-            <ListSection title={t('timeReport.byCategory')}>
-              {report.categories.map((total, index) => {
-                const category = categoryOf(total.key || null);
-                return (
-                  <ShareRow
-                    key={total.key || 'none'}
-                    index={index}
-                    icon={category?.icon || undefined}
-                    color={category?.color || colors.secondaryText}
-                    title={category?.name ?? t('timeReport.noCategory')}
-                    figure={formatDuration(total.ms)}
-                    note={
-                      total.beforeMs > 0
-                        ? t('timeReport.wasBefore', {length: formatDuration(total.beforeMs)})
-                        : undefined
-                    }
-                    noteEnd={total.spent > 0 ? t('time.spentDuring', {amount: formatAmount(total.spent)}) : undefined}
-                    share={total.ms / longest}
-                    onPress={() => navigate('TimeDetailScreen', {of: 'category', key: total.key, length, back})}
-                  />
-                );
-              })}
-            </ListSection>
-            {report.doubledMs >= MINUTE_MS ? (
-              <PrimaryText token="meta" color={colors.secondaryText} style={styles.under}>
-                {t('timeReport.atOnce', {
-                  sum: formatDuration(report.totalMs + report.doubledMs),
-                  length: formatDuration(report.doubledMs),
-                })}
+          <HeroCard
+            testID="time-report-total"
+            label={t('timeReport.total')}
+            figure={formatDuration(report?.totalMs ?? 0)}
+            note={
+              report && report.totalMs > 0
+                ? t('timeReport.perDay', {length: formatDuration(report.perDayMs)})
+                : undefined
+            }>
+            {compared ? (
+              <PrimaryText token="meta" color={colors.onHeroQuiet}>
+                {compared}
               </PrimaryText>
             ) : null}
+          </HeroCard>
 
-            <ListSection title={t('timeReport.byActivity')}>
-              {(allShown ? activities : activities.slice(0, TOP)).map(activity => {
-                const category = categoryOf(activity.categoryId);
-                return (
-                  <Row
-                    key={activity.key || 'unnamed'}
-                    icon={category ? undefined : 'timer'}
-                    dynamicIcon={category?.icon || undefined}
-                    tint={category?.color}
-                    title={activity.title || t('time.noName')}
-                    subtitle={[
-                      t('timeReport.times', {count: activity.count}),
-                      ...(activity.count > 1
-                        ? [t('timeReport.average', {length: formatDuration(activity.ms / activity.count)})]
-                        : []),
-                    ].join(' · ')}
-                    amount={formatDuration(activity.ms)}
-                    amountNote={
-                      activity.spent > 0 ? t('time.spentDuring', {amount: formatAmount(activity.spent)}) : undefined
-                    }
-                    onPress={() =>
-                      navigate('TimeDetailScreen', {
-                        of: 'activity',
-                        key: activity.key,
-                        title: activity.title,
-                        length,
-                        back,
-                      })
-                    }
-                  />
-                );
-              })}
-            </ListSection>
-            {activities.length > TOP ? (
-              <View style={styles.more}>
-                <Pill
-                  tone="quiet"
-                  label={allShown ? t('timeReport.showFewer') : t('timeReport.showAll', {total: activities.length})}
-                  onPress={() => setAllShown(shown => !shown)}
+          {report && report.totalMs === 0 ? (
+            <View style={[gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
+              <PrimaryText token="body" weight="medium">
+                {t('timeReport.emptyTitle')}
+              </PrimaryText>
+              <PrimaryText token="meta" color={colors.secondaryText} style={gs.mt5}>
+                {t('timeReport.emptyBody')}
+              </PrimaryText>
+            </View>
+          ) : null}
+
+          {parts ? <parts.goals period={period.period} /> : null}
+          {report && report.totalMs > 0 ? (
+            <>
+              <SectionHeader
+                title={picked ? formatDisplayDate(picked.day, 'weekdayDayMonth') : t('timeReport.byDay')}
+                trailing={picked ? formatDuration(picked.ms) : undefined}
+              />
+              <View style={[gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
+                <DayBars
+                  bars={bars}
+                  selectedKey={picked?.day ?? null}
+                  onSelect={key => setPickedDay(current => (current === key ? null : key))}
                 />
               </View>
-            ) : null}
 
-            <SectionHeader title={t('timeReport.byHour')} />
-            <View style={[gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
-              <HourBars hours={report.hours} busiest={busiest} spoken={busiestWords} />
-              <PrimaryText token="meta" color={colors.secondaryText} style={gs.mt10}>
-                {busiestWords}
-              </PrimaryText>
-            </View>
-
-            {report.spent > 0 ? (
-              <ListSection title={t('timeReport.paidDuring')}>
-                <Row icon="wallet" title={t('timeReport.paidTotal', {amount: formatAmount(report.spent)})} />
+              <ListSection title={t('timeReport.byCategory')}>
+                {report.categories.map((total, index) => {
+                  const category = categoryOf(total.key || null);
+                  return (
+                    <ShareRow
+                      key={total.key || 'none'}
+                      index={index}
+                      icon={category?.icon || undefined}
+                      color={category?.color || colors.secondaryText}
+                      title={category?.name ?? t('timeReport.noCategory')}
+                      figure={formatDuration(total.ms)}
+                      note={
+                        total.beforeMs > 0
+                          ? t('timeReport.wasBefore', {length: formatDuration(total.beforeMs)})
+                          : undefined
+                      }
+                      noteEnd={total.spent > 0 ? t('time.spentDuring', {amount: formatAmount(total.spent)}) : undefined}
+                      share={total.ms / longest}
+                      onPress={() => navigate('TimeDetailScreen', {of: 'category', key: total.key, length, back})}
+                    />
+                  );
+                })}
               </ListSection>
-            ) : null}
-          </>
-        ) : null}
-        {parts ? <parts.blocks period={period.period} /> : null}
-      </ScrollView>
+              {report.doubledMs >= MINUTE_MS ? (
+                <PrimaryText token="meta" color={colors.secondaryText} style={styles.under}>
+                  {t('timeReport.atOnce', {
+                    sum: formatDuration(report.totalMs + report.doubledMs),
+                    length: formatDuration(report.doubledMs),
+                  })}
+                </PrimaryText>
+              ) : null}
+
+              <ListSection title={t('timeReport.byActivity')}>
+                {(allShown ? activities : activities.slice(0, TOP)).map(activity => {
+                  const category = categoryOf(activity.categoryId);
+                  return (
+                    <Row
+                      key={activity.key || 'unnamed'}
+                      icon={category ? undefined : 'timer'}
+                      dynamicIcon={category?.icon || undefined}
+                      tint={category?.color}
+                      title={activity.title || t('time.noName')}
+                      subtitle={[
+                        t('timeReport.times', {count: activity.count}),
+                        ...(activity.count > 1
+                          ? [t('timeReport.average', {length: formatDuration(activity.ms / activity.count)})]
+                          : []),
+                      ].join(' · ')}
+                      amount={formatDuration(activity.ms)}
+                      amountNote={
+                        activity.spent > 0 ? t('time.spentDuring', {amount: formatAmount(activity.spent)}) : undefined
+                      }
+                      onPress={() =>
+                        navigate('TimeDetailScreen', {
+                          of: 'activity',
+                          key: activity.key,
+                          title: activity.title,
+                          length,
+                          back,
+                        })
+                      }
+                    />
+                  );
+                })}
+              </ListSection>
+              {activities.length > TOP ? (
+                <View style={styles.more}>
+                  <Pill
+                    tone="quiet"
+                    label={allShown ? t('timeReport.showFewer') : t('timeReport.showAll', {total: activities.length})}
+                    onPress={() => setAllShown(shown => !shown)}
+                  />
+                </View>
+              ) : null}
+
+              <SectionHeader title={t('timeReport.byHour')} />
+              <View style={[gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
+                <HourBars hours={report.hours} busiest={busiest} spoken={busiestWords} />
+                <PrimaryText token="meta" color={colors.secondaryText} style={gs.mt10}>
+                  {busiestWords}
+                </PrimaryText>
+              </View>
+
+              {report.spent > 0 ? (
+                <ListSection title={t('timeReport.paidDuring')}>
+                  <Row icon="wallet" title={t('timeReport.paidTotal', {amount: formatAmount(report.spent)})} />
+                </ListSection>
+              ) : null}
+            </>
+          ) : null}
+          {parts ? <parts.blocks period={period.period} /> : null}
+        </ScrollView>
+      </TurnPages>
+      <BackToNow away={back > 0} label={t(week ? 'timeReport.thisWeek' : 'common.thisMonth')} onPress={goNow} />
     </>
   );
 };

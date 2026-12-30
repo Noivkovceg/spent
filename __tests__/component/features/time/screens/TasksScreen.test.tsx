@@ -114,7 +114,7 @@ it('late ones come to today, one or all, and go back with Undo', async () => {
     ['Report', TODAY],
     ['Laundry', TODAY],
   ]);
-  await press('Undo moving to today');
+  await press('Undo moving to another day');
   await settle();
   expect(await saved()).toEqual([
     ['Report', '2026-11-03'],
@@ -157,11 +157,11 @@ it('the tasks with no day are put in order by hand, also with a screen reader', 
   expect(screen.queryByLabelText('Hold a handle and drag it up or down.')).toBeNull();
 });
 
-it('with two timers running, each task stops its own', async () => {
+it('with several timers running, each task stops its own', async () => {
   const washing = await task('Washing');
   await task('Reading');
   await startTimer(seed.userId, {taskId: washing});
-  await startTimer(seed.userId, {title: 'Podcast'}, {meanwhile: true});
+  await startTimer(seed.userId, {title: 'Podcast'});
   await show('Washing');
   await fireEvent.press(await screen.findByText('Stop'));
   await settle();

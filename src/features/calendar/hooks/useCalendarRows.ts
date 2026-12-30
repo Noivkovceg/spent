@@ -1,4 +1,4 @@
-import {useCallback, useRef, useState} from 'react';
+import {useCallback, useMemo, useRef, useState} from 'react';
 import {useAppSelector} from '../../../store/hooks';
 import {selectUserId} from '../../../store/slices/userIdSlice';
 import {getBlockRules, getBlocks} from '../../../data/services/blockService';
@@ -15,6 +15,7 @@ import {daySpan} from '../../../domain/time';
 import type {IsoDay} from '../../../domain/types';
 import {appendErrorLog} from '../../../platform/errorLog';
 import {useFreshWhileFocused} from '../../../ui/hooks/useFreshWhileFocused';
+import {useNotDeleted} from '../../../ui/hooks/useNotDeleted';
 
 const TABLES: readonly WatchedTable[] = [
   'block_rules',
@@ -25,6 +26,9 @@ const TABLES: readonly WatchedTable[] = [
   'refunds',
   'diary_entries',
 ];
+
+const NO_ENTRIES: CalendarRows['entries'] = [];
+const NO_TASKS: CalendarRows['tasks'] = [];
 
 const readRows = async (userId: string, from: IsoDay, to: IsoDay): Promise<CalendarRows> => {
   const period = rangePeriod(from, to);
@@ -64,5 +68,8 @@ export const useCalendarRows = (from: IsoDay, to: IsoDay, ahead = 0): CalendarRo
   }, [userId, from, to, ahead]);
   useFreshWhileFocused(read, TABLES);
   // Never the figures of other days under these days' name.
-  return data && data.from <= from && data.to >= to ? data.rows : null;
+  const rows = data && data.from <= from && data.to >= to ? data.rows : null;
+  const entries = useNotDeleted(rows?.entries ?? NO_ENTRIES);
+  const tasks = useNotDeleted(rows?.tasks ?? NO_TASKS);
+  return useMemo(() => rows && {...rows, entries, tasks}, [rows, entries, tasks]);
 };

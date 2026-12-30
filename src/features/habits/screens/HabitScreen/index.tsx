@@ -1,4 +1,4 @@
-import React, {useEffect, useRef} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {Pressable, ScrollView, StyleSheet, View} from 'react-native';
 import {useRoute, type RouteProp} from '@react-navigation/native';
 import {useTranslation} from 'react-i18next';
@@ -17,6 +17,7 @@ import {HeroCard} from '../../../../ui/molecules/HeroCard';
 import {HintDisclosure} from '../../../../ui/molecules/HintDisclosure';
 import {RecordGate} from '../../../../ui/molecules/RecordGate';
 import {SectionHeader} from '../../../../ui/molecules/SectionHeader';
+import {ShowAll} from '../../../../ui/molecules/ShowAll';
 import {usePreference} from '../../../../ui/hooks/usePreference';
 import {useThemeColors} from '../../../../ui/hooks/useThemeColors';
 import {SPACE, gs} from '../../../../ui/globalStyles';
@@ -89,6 +90,7 @@ const HabitBody: React.FC<{page: HabitPage}> = ({page}) => {
             ? t('habits.strengthDown', {before})
             : t('habits.strengthSame');
   const reminder = reminderWords(page);
+  const [allNotes, setAllNotes] = useState(false);
   const edit = () => navigate('HabitFormScreen', {habitId: habit.id});
   return (
     <PrimaryView colors={colors} useBottomPadding={false}>
@@ -139,7 +141,7 @@ const HabitBody: React.FC<{page: HabitPage}> = ({page}) => {
             <SectionHeader title={t('habits.notesHeading')} />
             <View style={[gs.roundedCard, styles.notes, {backgroundColor: colors.containerColor}]}>
               {habit.note ? <PrimaryText token="body">{habit.note}</PrimaryText> : null}
-              {page.notes.slice(0, NOTES_SHOWN).map(entry => (
+              {(allNotes ? page.notes : page.notes.slice(0, NOTES_SHOWN)).map(entry => (
                 <Pressable
                   key={entry.id}
                   onPress={() => openDay(habit, entry.day, entry)}
@@ -152,6 +154,12 @@ const HabitBody: React.FC<{page: HabitPage}> = ({page}) => {
                 </Pressable>
               ))}
             </View>
+            <ShowAll
+              total={page.notes.length}
+              few={NOTES_SHOWN}
+              all={allNotes}
+              onToggle={() => setAllNotes(all => !all)}
+            />
           </>
         ) : null}
       </ScrollView>

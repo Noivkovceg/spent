@@ -46,7 +46,7 @@ import {SearchScreen} from '../features/search/screens/SearchScreen';
 import {TimeEntryScreen} from '../features/time/screens/TimeEntryScreen';
 import {TaskScreen} from '../features/time/screens/TaskScreen';
 import {RunningStrip} from '../features/time/components/RunningStrip';
-import {RunningTimerContext, useFollowRunningTimer, useRunningTimer} from '../ui/hooks/useRunningTimer';
+import {RunningTimersContext, useFollowRunningTimers, useRunningTimers} from '../ui/hooks/useRunningTimers';
 import {BottomBarContext} from '../ui/context/BottomBarContext';
 import {BarPlace} from './BarPlace';
 import {TabBar} from './TabBar';
@@ -83,16 +83,16 @@ const ReportsTab = ({route}: BottomTabScreenProps<TabParamList, 'ReportsScreen'>
 /** The tab the timer lives on: it needs no strip to say one is running. */
 const TIMER_TAB: keyof TabParamList = 'TodayScreen';
 
-/** The running timer over the bar of every other tab. */
+/** The running timers over the bar of every other tab. */
 const StripOverBar: React.FC<{onOpen: () => void}> = ({onOpen}) => {
   const insets = useSafeAreaInsets();
-  const running = useRunningTimer();
-  if (!running) {
+  const [first, ...others] = useRunningTimers();
+  if (!first) {
     return null;
   }
   return (
     <BarPlace bottom={stripBottom(insets.bottom)}>
-      <RunningStrip entry={running} onOpen={onOpen} />
+      <RunningStrip running={[first, ...others]} onOpen={onOpen} />
     </BarPlace>
   );
 };
@@ -109,7 +109,7 @@ const renderTabBar = ({state, navigation}: BottomTabBarProps) => (
 /** The tab bar floats over the page: each tab is told how much of its end the bar, and the strip on it, cover. */
 const TabPage: React.FC<{route: {name: keyof TabParamList}; children: React.ReactElement}> = ({route, children}) => {
   const insets = useSafeAreaInsets();
-  const strip = useRunningTimer() !== null && route.name !== TIMER_TAB;
+  const strip = useRunningTimers().length > 0 && route.name !== TIMER_TAB;
   return (
     <BottomBarContext.Provider value={tabBarSpace(insets.bottom) + (strip ? STRIP_SPACE : 0)}>
       {children}
@@ -122,11 +122,11 @@ const tabPage = ({route, children}: React.ComponentProps<typeof TabPage>) => (
 );
 
 const TabStack = () => {
-  const running = useFollowRunningTimer();
+  const running = useFollowRunningTimers();
   const still = useReducedMotion();
 
   return (
-    <RunningTimerContext.Provider value={running}>
+    <RunningTimersContext.Provider value={running}>
       <Tab.Navigator
         tabBar={renderTabBar}
         screenLayout={tabPage}
@@ -145,7 +145,7 @@ const TabStack = () => {
         <Tab.Screen name="HabitsScreen" component={HabitsTab} />
         <Tab.Screen name="HomeScreen" component={HomeScreen} />
       </Tab.Navigator>
-    </RunningTimerContext.Provider>
+    </RunningTimersContext.Provider>
   );
 };
 

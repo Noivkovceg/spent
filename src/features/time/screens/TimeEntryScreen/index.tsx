@@ -4,7 +4,7 @@ import {useRoute, type RouteProp} from '@react-navigation/native';
 import {useTranslation} from 'react-i18next';
 import {getTimeEntryById} from '../../../../data/services/timeService';
 import {applyTimerActions} from '../../../../data/services/timerActions';
-import {durationOf, type Span, type TimeEntryData} from '../../../../domain/time';
+import {canGoOn, durationOf, type Span, type TimeEntryData} from '../../../../domain/time';
 import type {IsoDay} from '../../../../domain/types';
 import {todayIsoDay} from '../../../../domain/dates';
 import {expenseDescriptionSchema} from '../../../../i18n/validationSchema';
@@ -51,6 +51,17 @@ const TimeEntryForm: React.FC<{entry: TimeEntryData | null; purpose: Purpose; da
   const now = useNow(times.endAt === null ? 1000 : null);
   useDiscardGuard({title: form.title, category: form.category.categoryId, ...times});
 
+  // Pressed Stop by mistake: seen at once on the page a stop opens, and with the times on any other.
+  const goOn =
+    entry && times.endAt !== null && canGoOn(entry, now) && !form.timeError ? (
+      <View style={styles.beside}>
+        <PrimaryText token="body" color={colors.secondaryText} style={gs.flexShrink}>
+          {t('time.notOver')}
+        </PrimaryText>
+        <Pill tone="quiet" icon="play" label={t('time.goOn')} onPress={() => logRejection(form.goOn())} />
+      </View>
+    ) : null;
+
   const barTitle =
     purpose === 'finish' ? t('time.finishTitle') : purpose === 'edit' ? t('time.editTitle') : t('time.addTitle');
 
@@ -71,6 +82,7 @@ const TimeEntryForm: React.FC<{entry: TimeEntryData | null; purpose: Purpose; da
             disabled={form.timeError !== undefined || !expenseDescriptionSchema.isValid(form.title)}
           />
         }>
+        {purpose === 'finish' ? goOn : null}
         <CustomInput
           colors={colors}
           input={form.title}
@@ -106,7 +118,7 @@ const TimeEntryForm: React.FC<{entry: TimeEntryData | null; purpose: Purpose; da
 
         <MomentField label={t('time.started')} value={times.startAt} onChange={form.setStartAt} testID="time-start" />
         {times.endAt === null ? (
-          <View style={styles.stillRunning}>
+          <View style={styles.beside}>
             <PrimaryText token="body" color={colors.secondaryText} style={gs.flexShrink}>
               {t('time.stillRunning')}
             </PrimaryText>
@@ -126,6 +138,8 @@ const TimeEntryForm: React.FC<{entry: TimeEntryData | null; purpose: Purpose; da
             {form.timeError}
           </PrimaryText>
         ) : null}
+
+        {purpose === 'edit' ? goOn : null}
 
         <View style={[styles.total, {backgroundColor: colors.accentSoft}]}>
           <PrimaryText token="body" weight="medium" color={colors.onAccentSoft} style={gs.flexShrink}>
@@ -199,7 +213,7 @@ export const TimeEntryScreen = () => {
 
 const styles = StyleSheet.create({
   suggestions: {flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm, marginTop: SPACE.sm},
-  stillRunning: {
+  beside: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

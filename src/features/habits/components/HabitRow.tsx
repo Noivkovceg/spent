@@ -5,6 +5,7 @@ import {PrimaryText} from '../../../ui/atoms/PrimaryText';
 import {SPACE, gs} from '../../../ui/globalStyles';
 import {useThemeColors} from '../../../ui/hooks/useThemeColors';
 import {markOn} from '../../../domain/habitDays';
+import type {HabitData} from '../../../domain/habits';
 import type {IsoDay} from '../../../domain/types';
 import {formatPercent} from '../../../platform/numberFormat';
 import {DAY_WIDTH} from '../habitsView';
@@ -18,20 +19,27 @@ interface HabitRowProps extends HabitDayHandlers {
   /** The columns, oldest first. */
   days: readonly IsoDay[];
   onOpen: (habitId: string) => void;
+  /** Held down: all that can be done with it. */
+  onMenu: (habit: HabitData) => void;
 }
 
 /** One habit in the list: its strength round its icon, its name, and the last days to tick. */
-export const HabitRow: React.FC<HabitRowProps> = memo(({item, days, onOpen, onTap, onOpenDay}) => {
+export const HabitRow: React.FC<HabitRowProps> = memo(({item, days, onOpen, onMenu, onTap, onOpenDay}) => {
   const {t} = useTranslation();
   const colors = useThemeColors();
   const {rhythm} = useHabitWords();
   const {habit, strength} = item;
   const percent = formatPercent(strength * 100);
   const open = useCallback(() => onOpen(habit.id), [onOpen, habit.id]);
+  const openMenu = useCallback(() => onMenu(habit), [onMenu, habit]);
   return (
     <View style={styles.row} testID={`habit-${habit.id}`}>
       <Pressable
         onPress={open}
+        onLongPress={openMenu}
+        delayLongPress={350}
+        accessibilityActions={[{name: 'menu', label: t('common.moreActions')}]}
+        onAccessibilityAction={openMenu}
         accessibilityRole="button"
         accessibilityLabel={t('habits.rowSpoken', {title: habit.title, strength: percent, rhythm: rhythm(habit)})}
         style={({pressed}) => [styles.head, pressed ? styles.pressed : undefined]}>

@@ -11,6 +11,7 @@ import {useToday} from '../../../ui/hooks/useFreshWhileFocused';
 import {useThemeColors} from '../../../ui/hooks/useThemeColors';
 import type {IsoDay} from '../../../domain/types';
 import {navigate} from '../../../platform/navigationUtils';
+import {useHabitList} from '../hooks/useHabitList';
 import {useHabits} from '../hooks/useHabits';
 import {useHabitTicking} from '../hooks/useHabitTicking';
 import {HabitRow} from './HabitRow';
@@ -27,6 +28,7 @@ export const HabitsToday: React.FC<{day: IsoDay}> = ({day}) => {
   const today = useToday();
   const list = useHabits(day);
   const {tap, openDay} = useHabitTicking();
+  const {openMenu} = useHabitList();
   const [doneShown, setDoneShown] = useState(false);
   const days = useMemo(() => [day], [day]);
 
@@ -54,7 +56,7 @@ export const HabitsToday: React.FC<{day: IsoDay}> = ({day}) => {
           {shown.map((item, i) => (
             <Animated.View key={item.habit.id} layout={MAKE_ROOM} entering={APPEAR} exiting={VANISH}>
               {i > 0 ? <View style={[styles.divider, {backgroundColor: colors.divider}]} /> : null}
-              <HabitRow item={item} days={days} onOpen={openHabit} onTap={tap} onOpenDay={openDay} />
+              <HabitRow item={item} days={days} onOpen={openHabit} onMenu={openMenu} onTap={tap} onOpenDay={openDay} />
             </Animated.View>
           ))}
         </LayoutAnimationConfig>

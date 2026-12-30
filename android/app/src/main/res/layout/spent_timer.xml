@@ -22,7 +22,18 @@
         android:paddingEnd="12dp"
         android:paddingBottom="8dp">
 
+        <!-- Several timers at once, one under the other; one alone has the larger card below. -->
         <LinearLayout
+            android:id="@+id/timer_rows"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="vertical"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/timer_one"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
@@ -43,27 +54,15 @@
                     android:includeFontPadding="false"
                     android:textColor="#CCFFFFFF" />
 
+                <!-- As large as its room lets it be: hours, a narrow card and large text all need more. -->
                 <Chronometer
                     android:id="@+id/timer_clock"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
-                    android:includeFontPadding="false"
-                    android:maxLines="1"
-                    android:textColor="#FFFFFF"
-                    android:textSize="26sp"
+                    style="@style/SpentTimer.Clock"
                     android:visibility="gone" />
 
                 <TextView
                     android:id="@+id/timer_total"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:fontFamily="sans-serif-medium"
-                    android:includeFontPadding="false"
-                    android:maxLines="1"
-                    android:textColor="#FFFFFF"
-                    android:textSize="26sp" />
+                    style="@style/SpentTimer.Clock" />
 
                 <TextView
                     android:id="@+id/timer_title"
@@ -77,16 +76,17 @@
             <FrameLayout
                 android:id="@+id/timer_action"
                 android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:layout_marginStart="8dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="4dp"
                 android:clickable="true"
                 android:focusable="true">
 
                 <ImageView
                     android:layout_width="50dp"
-                    android:layout_height="50dp"
+                    android:layout_height="match_parent"
                     android:layout_gravity="center"
                     android:importantForAccessibility="no"
+                    android:scaleType="fitCenter"
                     android:src="@drawable/timer_round" />
 
                 <ImageView

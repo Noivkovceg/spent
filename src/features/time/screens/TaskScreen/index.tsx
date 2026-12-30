@@ -282,7 +282,7 @@ const TaskForm: React.FC<{task: TaskData | null; opening?: TaskOpening}> = ({tas
         {task ? (
           <View style={styles.remove}>
             <PrimaryButton
-              onPress={() => logRejection(form.remove())}
+              onPress={form.remove}
               colors={colors}
               buttonTitle={t('tasks.delete')}
               variant="dangerText"

@@ -1,4 +1,4 @@
-import React, {useCallback, useMemo, useRef, useState, type ReactNode} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -34,6 +34,8 @@ interface DayTimelineProps extends TrackActions {
   picked: number | null;
   /** Drawn on the line at `at`, above everything: the idea for a free stretch. */
   idea?: {at: number; until: number; node: ReactNode} | null;
+  /** Another number each time the page is asked back to where it opened. */
+  toNow: number;
   onScroll: ScrollViewProps['onScroll'];
   scrollEventThrottle: number;
 }
@@ -83,6 +85,7 @@ export const DayTimeline: React.FC<DayTimelineProps> = ({
   onEmpty,
   picked,
   idea,
+  toNow,
   onScroll,
   scrollEventThrottle,
   onOpenThing,
@@ -100,9 +103,9 @@ export const DayTimeline: React.FC<DayTimelineProps> = ({
   const words = timelineScale(fontScale);
 
   // Worked out once, for the day it is opened on: a change of the day's entries does not move the page.
-  const [opening] = useState(() =>
-    topOf(openingMoment(picture.day, Date.now(), [...picture.done, ...picture.plans], picture.blocks), scale),
-  );
+  const openingNow = () =>
+    topOf(openingMoment(picture.day, Date.now(), [...picture.done, ...picture.plans], picture.blocks), scale);
+  const [opening] = useState(openingNow);
   const page = useAnimatedRef<Animated.ScrollView>();
   const scrolled = useScrollOffset(page, useSharedValue(opening));
   const placed = useRef(false);
@@ -113,6 +116,14 @@ export const DayTimeline: React.FC<DayTimelineProps> = ({
       page.current?.scrollTo({y: opening, animated: false});
     }
   }, [page, opening]);
+
+  const asked = useRef(toNow);
+  useEffect(() => {
+    if (asked.current !== toNow) {
+      asked.current = toNow;
+      page.current?.scrollTo({y: openingNow(), animated: true});
+    }
+  });
 
   const columns = plan ? (width - GUTTER - COLUMN_GAP) / 2 : width - GUTTER;
   const realLeft = plan ? GUTTER + columns + COLUMN_GAP : GUTTER;

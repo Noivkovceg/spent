@@ -4,12 +4,24 @@
  */
 import React from 'react';
 import {act, fireEvent, screen, waitFor, within} from '@testing-library/react-native';
+import {DateTimePickerAndroid} from '@react-native-community/datetimepicker';
+import {SheetManager} from 'react-native-actions-sheet';
+import {fireGestureHandler, getByGestureTestId} from 'react-native-gesture-handler/jest-utils';
 import en from '../../../../../src/i18n/locales/en.json';
 import {TodayScreen} from '../../../../../src/features/time/screens/TodayScreen';
 import {createTask, getTaskById} from '../../../../../src/data/services/taskService';
-import {createTimeEntry, getRunningEntry, startTimer} from '../../../../../src/data/services/timeService';
+import {
+  createTimeEntry,
+  getRunningEntries,
+  getTimeEntryById,
+  startTimer,
+  stopTimer,
+} from '../../../../../src/data/services/timeService';
+import {getRunningEntry} from '../../../../harness/runningEntry';
+import {formatDate} from '../../../../../src/domain/dates';
 import {backupReminderEnoughPreference} from '../../../../../src/platform/backupReminder';
 import {navigate} from '../../../../../src/platform/navigationUtils';
+import {StorageService} from '../../../../../src/platform/storage';
 import {resetEntitlement, setEntitlement} from '../../../../harness/mocks/entitlement';
 import {resetLocalizeMock, setMockUses24HourClock} from '../../../../harness/mocks/localize';
 import {setMockTranslations} from '../../../../harness/mocks/reactI18next';
@@ -61,6 +73,7 @@ const show = async (first: string | RegExp) => {
   await screen.findAllByText(first);
 };
 const press = (name: string) => fireEvent.press(screen.getByRole('button', {name}));
+const shownDay = () => screen.getByTestId('day-title').props['accessibilityLabel'] as string; // the title is plain words
 
 describe('the timer', () => {
   it('Start runs one with no name yet; Stop ends it and asks what it was', async () => {
@@ -99,9 +112,46 @@ describe('the timer', () => {
     // The thing going on is not offered to start again.
     expect(screen.queryByText('Start again')).toBeNull();
     // Nor is it once something else goes on beside it.
-    await press('Meanwhile');
-    expect(await screen.findByText(/^Also going: Walk/)).toBeTruthy();
+    jest.setSystemTime(at(TODAY, '12:05'));
+    await press('Start another timer');
+    expect(await screen.findByText('2 timers running')).toBeTruthy();
     expect(screen.queryByText('Start again')).toBeNull();
+    // That is what was asked for: nobody has to be told that the first goes on.
+    expect(screen.queryByText('Walk goes on too')).toBeNull();
+  });
+
+  it('something started beside another says that one goes on, and stops it for whoever changed over', async () => {
+    await did('Tea', '09:00', '09:20');
+    const work = await startTimer(seed.userId, {title: 'Work'}, {startAt: at(TODAY, '11:00')});
+    await show('Start again');
+    await press('Tea');
+    expect(await screen.findByText('Work goes on too')).toBeTruthy();
+    expect(await screen.findByText('2 timers running')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Stop it'));
+    await waitFor(() => expect(screen.queryByText('2 timers running')).toBeNull());
+    expect((await getRunningEntries(seed.userId)).map(({title}) => title)).toEqual(['Tea']);
+    expect((await getTimeEntryById(work))?.endAt).not.toBeNull();
+  });
+
+  it('one stopped by mistake goes on, from the card or from its row in the list', async () => {
+    const id = await startTimer(seed.userId, {title: 'Walk'}, {startAt: at(TODAY, '11:00')});
+    await stopTimer(seed.userId, at(TODAY, '11:59'));
+    await show('Walk, stopped at 11:59');
+    await fireEvent.press(within(screen.getByTestId('timer-hero')).getByRole('button', {name: 'Continue Walk'}));
+    expect(await screen.findByText('Running since 11:00')).toBeTruthy();
+    expect(await getRunningEntry(seed.userId)).toMatchObject({id, startAt: at(TODAY, '11:00')});
+  });
+
+  it('after a while only the user knows whether it went on', async () => {
+    const id = await did('Walk', '10:00', '11:00');
+    await show('Walk');
+    const again = () =>
+      fireEvent(screen.getByTestId(`entry-${id}`), 'accessibilityAction', {nativeEvent: {actionName: 'timer'}});
+    await again();
+    expect(await screen.findByText('It stopped at 11:00, 1 h ago. Did it go on all that time?')).toBeTruthy();
+    await press('No, start from now');
+    expect(await screen.findByText('Running since 12:00')).toBeTruthy();
+    expect((await getTimeEntryById(id))?.endAt).toBe(at(TODAY, '11:00'));
   });
 });
 
@@ -173,11 +223,12 @@ describe('the day', () => {
     await show('Laundry');
     // Today is the last day there is.
     await press('Next day, not available yet');
-    expect(screen.getByRole('header', {name: 'Today'})).toBeTruthy();
+    expect(shownDay()).toBe('Today');
+    expect(screen.queryByTestId('go-now')).toBeNull();
 
     await press('Previous day');
     expect(await screen.findByText('Cooking')).toBeTruthy();
-    expect(screen.getByRole('header', {name: 'Yesterday'})).toBeTruthy();
+    expect(shownDay()).toBe('Yesterday');
     expect(within(screen.getByTestId('timer-hero')).getByText('2 h')).toBeTruthy();
     expect(within(screen.getByTestId('day-spent')).getByText('₹120')).toBeTruthy();
     // Nothing is started or planned on a day gone by; time can be added to it.
@@ -188,11 +239,58 @@ describe('the day', () => {
 
     await press('Previous day');
     expect(await screen.findByText('No time was recorded.')).toBeTruthy();
-    expect(screen.getByRole('header', {name: 'Wed, Nov 4'})).toBeTruthy();
+    expect(shownDay()).toBe('Wed, Nov 4');
     await press('Next day');
-    await press('Next day');
+    expect(shownDay()).toBe('Yesterday');
+    await fireEvent.press(screen.getByTestId('go-now'));
     expect(await screen.findByText('Laundry')).toBeTruthy();
     expect(screen.getByRole('button', {name: 'Next day, not available yet'})).toBeTruthy();
+  });
+
+  it('a swipe steps through the days as the arrows do, and a tap on the title goes to any day', async () => {
+    await StorageService.removeItem('hint_seen_sideways'); // the views of the tests before
+    await show('Press Start. You can name it when you finish.');
+    const swipe = async (translationX: number) => {
+      fireGestureHandler(getByGestureTestId('turn-pages'), [{translationX: 0}, {translationX}]);
+      await act(() => jest.advanceTimersByTimeAsync(50));
+    };
+    expect(screen.getByTestId('swipe-hint')).toBeTruthy();
+    await swipe(300);
+    expect(shownDay()).toBe('Yesterday');
+    expect(screen.queryByTestId('swipe-hint')).toBeNull(); // known now
+    await swipe(-300);
+    expect(shownDay()).toBe('Today');
+    await swipe(-300); // tomorrow has no time yet
+    expect(shownDay()).toBe('Today');
+
+    const open = jest.spyOn(DateTimePickerAndroid, 'open').mockImplementation(({onChange}) => {
+      onChange?.({type: 'set', nativeEvent: {timestamp: 0, utcOffset: 0}}, new Date(at('2026-10-12', '00:00')));
+    });
+    await fireEvent.press(screen.getByTestId('day-title'));
+    expect(shownDay()).toBe('Mon, Oct 12');
+    expect(formatDate(open.mock.calls[0]![0].maximumDate!)).toBe(TODAY);
+    open.mockRestore();
+  });
+
+  it('a stretch of time or a task held down shows all that can be done with it', async () => {
+    const sheet = jest.spyOn(SheetManager, 'show').mockResolvedValue(undefined);
+    const walk = await did('Walk', '09:00', '10:00');
+    const task = await createTask(seed.userId, {title: 'Laundry'});
+    await show('Laundry');
+    await fireEvent(screen.getByTestId(`entry-${walk}`), 'longPress');
+    await fireEvent(screen.getByTestId(`task-${task}`), 'longPress');
+    expect(sheet.mock.calls.map(([name, options]) => [name, (options?.payload as {title: string}).title])).toEqual([
+      ['row-actions-sheet', 'Walk'],
+      ['row-actions-sheet', 'Laundry'],
+    ]);
+    // Deleted from there it is gone from the list, and Undo has it back.
+    const {onDelete} = sheet.mock.calls[0]![1]!.payload as {onDelete: () => void};
+    await act(async () => onDelete());
+    expect(await screen.findByText('Deleted: Walk, 1 h')).toBeTruthy();
+    expect(screen.queryByTestId(`entry-${walk}`)).toBeNull();
+    await press('Undo');
+    expect(await screen.findByTestId(`entry-${walk}`)).toBeTruthy();
+    sheet.mockRestore();
   });
 
   it('says on today’s page only that there is no backup, and opens the page to turn it on', async () => {

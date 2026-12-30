@@ -4,7 +4,7 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/timer_widget_description"
     android:initialLayout="@layout/spent_timer"
-    android:maxResizeHeight="220dp"
+    android:maxResizeHeight="340dp"
     android:maxResizeWidth="420dp"
     android:minHeight="110dp"
     android:minResizeHeight="40dp"
