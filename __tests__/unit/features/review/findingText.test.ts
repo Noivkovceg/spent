@@ -71,7 +71,7 @@ describe('money', () => {
 
   it('what is new, what fell and what stopped', () => {
     expect(read({...taxi, before: {count: 0, spent: 0}})).toBe(
-      'Taxi cost €98 more | 14 times, €98 in all. The month before there was none.',
+      'Taxi cost €98 more | 14 times, €98 in all. Before: none.',
     );
     expect(read({...taxi, change: 'less', count: 1, spent: 7})).toBe(
       'Taxi cost €34 less | 1 time, €7 in all. Before: 6 times, €41.',
@@ -137,7 +137,7 @@ describe('time', () => {
   it('long stretches in whole hours, short ones to five minutes', () => {
     expect(read(study)).toBe('Study took 13 h more | 24 h in all. Before: 12 h.');
     expect(read({...study, ms: 5 * HOUR_MS + 7 * MINUTE_MS, beforeMs: 0})).toBe(
-      'Study took 5.08 h more | 5.08 h in all. The month before there was none.',
+      'Study took 5.08 h more | 5.08 h in all. Before: none.',
     );
     expect(read({...study, change: 'less', ms: 0, beforeMs: 12 * HOUR_MS})).toBe(
       'Study took 12 h less | Not at all. Before: 12 h.',

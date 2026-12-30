@@ -18,6 +18,7 @@ import {whenSettled} from '../../platform/settled';
 import {rotateWeekdays, weekStartOffset, weekStartPreference} from '../../platform/weekStart';
 import {rerunProducers} from '../../pro/producers';
 import {accentPreference} from '../../ui/accentPreference';
+import {ownColorsPreference} from '../../ui/ownColors';
 import {widgetFaces} from './face';
 
 /**
@@ -207,7 +208,9 @@ export const startPlanWidgets = (): (() => void) => {
   );
   const changes = observeTables(['tasks', 'block_rules', 'blocks', 'diary_entries', 'users']).subscribe(publishing.ask);
   i18n.on('languageChanged', publishing.ask);
-  const unsubscribes = [accentPreference, weekStartPreference].map(preference => preference.subscribe(publishing.ask));
+  const unsubscribes = [accentPreference, ownColorsPreference, weekStartPreference].map(preference =>
+    preference.subscribe(publishing.ask),
+  );
   const idle = afterInteractions(catchUp);
   return () => {
     idle.cancel();

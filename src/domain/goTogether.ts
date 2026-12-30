@@ -50,6 +50,8 @@ const LEAST_CLEAR = 3;
 /** So many activities and things are looked at, the most frequent ones. */
 const MOST_NAMES = 5;
 const MOST_SHOWN = 4;
+/** Two things that share so many of their days are one kind of day (a day at work), and it is said once. */
+const SAME_DAYS = 0.75;
 
 /** Days a thing is about: those it could have been on, and those it was. */
 interface Marked {
@@ -81,6 +83,12 @@ const clearness = (a: readonly number[], b: readonly number[]): number => {
   }
   const spread = Math.sqrt(((a.length * b.length) / 12) * (n + 1 - ties / (n * (n - 1))));
   return spread === 0 ? 0 : (ranks - (a.length * (n + 1)) / 2) / spread;
+};
+
+/** How much of the days of two things is the same: all of them 1, none 0. */
+const sharedDays = (a: ReadonlySet<IsoDay>, b: ReadonlySet<IsoDay>): number => {
+  const both = [...a].filter(day => b.has(day)).length;
+  return both / Math.max(1, a.size + b.size - both);
 };
 
 /** The days each name was on, for the names on the most days. */
@@ -178,6 +186,7 @@ export const goTogether = (rows: DayRows, period: Period, today: IsoDay, now: nu
           ? [
               {
                 clear: Math.abs(clear),
+                on,
                 pair: {mark, measure, withIt, without, daysWith: yes.length, daysWithout: no.length},
               },
             ]
@@ -187,6 +196,12 @@ export const goTogether = (rows: DayRows, period: Period, today: IsoDay, now: nu
       return pairs.sort((a, b) => b.clear - a.clear).slice(0, 1);
     })
     .sort((a, b) => b.clear - a.clear)
+    .filter(
+      (one, index, all) =>
+        !all
+          .slice(0, index)
+          .some(other => other.pair.measure === one.pair.measure && sharedDays(other.on, one.on) >= SAME_DAYS),
+    )
     .slice(0, MOST_SHOWN)
     .map(({pair}) => pair);
 };

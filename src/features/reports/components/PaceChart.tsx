@@ -106,8 +106,8 @@ export const PaceChart: React.FC<PaceChartProps> = ({pace, period, name, nameBef
                 {hasBefore ? (
                   <Path
                     d={lineOf(pace.before)}
-                    stroke={colors.heat2}
-                    strokeWidth={2}
+                    stroke={colors.secondaryText}
+                    strokeWidth={1.5}
                     strokeLinejoin="round"
                     fill="none"
                   />
@@ -138,7 +138,7 @@ export const PaceChart: React.FC<PaceChartProps> = ({pace, period, name, nameBef
         </Pressable>
         <View style={styles.keys}>
           {key(name, colors.accent)}
-          {hasBefore ? key(nameBefore, colors.heat2) : null}
+          {hasBefore ? key(nameBefore, colors.secondaryText) : null}
           {budget === null ? null : key(t('settings.budget'), colors.attention, true)}
         </View>
         <PrimaryText token="body" weight="medium" style={gs.mt10}>

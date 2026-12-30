@@ -14,6 +14,7 @@ import {appLockPreference} from '../../platform/appLockPreference';
 import {appendErrorLog} from '../../platform/errorLog';
 import {timerAskHoursPreference, timerDuePreference, timerNoticePreference} from '../../platform/timerPreferences';
 import {accentPreference} from '../../ui/accentPreference';
+import {ownColorsPreference} from '../../ui/ownColors';
 import {widgetFaces} from './face';
 
 /**
@@ -169,6 +170,7 @@ export const startTimerWidget = (): (() => void) => {
   i18n.on('languageChanged', schedule);
   const unsubscribes = [
     accentPreference,
+    ownColorsPreference,
     appLockPreference,
     timerNoticePreference,
     timerDuePreference,

@@ -4,6 +4,8 @@ import {createMmkvPreference, oneOf} from '../../platform/mmkvPreference';
 import {usePreference} from '../hooks/usePreference';
 import {accentPreference} from '../accentPreference';
 import {ACCENTS, ACCENT_NAMES, type AccentName, type AccentRoles} from '../accents';
+import {hasOwnColors, ownColorsPreference, withColor, type OwnColors} from '../ownColors';
+import {ownPalette} from '../ownPalette';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 type ResolvedTheme = 'light' | 'dark';
@@ -189,6 +191,21 @@ const PALETTES: Readonly<Record<ResolvedTheme, Readonly<Record<AccentName, Theme
   dark: paletteFor('dark'),
 };
 
+/** The colours of a theme as they are picked: a ready palette, or one made for the colours picked by hand. */
+export const paletteOf = (theme: ResolvedTheme, accent: AccentName, own: OwnColors): ThemeColors =>
+  hasOwnColors(own)
+    ? ownPalette(theme === 'dark' ? DarkColors : LightColors, accent, own, theme)
+    : PALETTES[theme][accent];
+
+/** One of the ready accents, in the place of one picked by hand too. */
+const setAccent = (accent: AccentName): void => {
+  const own = ownColorsPreference.get();
+  if (own.accent !== undefined) {
+    ownColorsPreference.set(withColor(own, 'light', 'accent', null));
+  }
+  accentPreference.set(accent);
+};
+
 interface ThemeContextType {
   themeMode: ThemeMode;
   resolvedTheme: ResolvedTheme;
@@ -235,7 +252,8 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({children}) => {
     return themeMode;
   }, [themeMode, systemColorScheme]);
 
-  const colors = PALETTES[resolvedTheme][accent];
+  const own = usePreference(ownColorsPreference);
+  const colors = useMemo(() => paletteOf(resolvedTheme, accent, own), [resolvedTheme, accent, own]);
 
   const isDark = resolvedTheme === 'dark';
 
@@ -247,7 +265,6 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({children}) => {
   // this provider when the system theme changes.
 
   const setThemeMode = themePreference.set;
-  const setAccent = accentPreference.set;
 
   const value = useMemo(
     () => ({
@@ -259,7 +276,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({children}) => {
       accent,
       setAccent,
     }),
-    [themeMode, resolvedTheme, colors, isDark, setThemeMode, accent, setAccent],
+    [themeMode, resolvedTheme, colors, isDark, setThemeMode, accent],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

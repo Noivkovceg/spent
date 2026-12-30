@@ -20,6 +20,7 @@ import {whenSettled} from '../../platform/settled';
 import {rotateWeekdays, weekStartOffset, weekStartPreference} from '../../platform/weekStart';
 import {widgetAmountsPreference} from '../../platform/widgetPreferences';
 import {accentPreference} from '../../ui/accentPreference';
+import {ownColorsPreference} from '../../ui/ownColors';
 import {widgetFaces} from './face';
 
 /**
@@ -160,9 +161,13 @@ export const startStatsWidget = (): (() => void) => {
     'users',
   ]).subscribe(ask);
   i18n.on('languageChanged', ask);
-  const unsubscribes = [accentPreference, appLockPreference, weekStartPreference, widgetAmountsPreference].map(
-    preference => preference.subscribe(ask),
-  );
+  const unsubscribes = [
+    accentPreference,
+    ownColorsPreference,
+    appLockPreference,
+    weekStartPreference,
+    widgetAmountsPreference,
+  ].map(preference => preference.subscribe(ask));
   const idle = afterInteractions(ask);
   return () => {
     idle.cancel();

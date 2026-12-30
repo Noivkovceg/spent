@@ -83,6 +83,7 @@ export type HomeStackParamList = {
   LicencesScreen: undefined;
   /** Updates (Spent, 3.2): whether GitHub has a newer Spent; a pushed page from Settings and Today's card. */
   UpdatesScreen: undefined;
+  ColorsScreen: undefined;
   /** "What's new in 3.0": opened once by the app itself, on an install that updated from before 3.0. */
   WhatsNewScreen: undefined;
   AddTransactionsScreen: undefined;

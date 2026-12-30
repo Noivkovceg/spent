@@ -89,7 +89,7 @@ export const ShareRow: React.FC<ShareRowProps> = ({
 const styles = StyleSheet.create({
   row: {flexDirection: 'row', gap: SPACE.md, paddingHorizontal: SPACE.lg, paddingVertical: SPACE.md},
   body: {flex: 1, gap: 6},
-  line: {flexDirection: 'row', justifyContent: 'space-between', gap: SPACE.md, flexWrap: 'wrap'},
+  line: {flexDirection: 'row', justifyContent: 'space-between', columnGap: SPACE.md, flexWrap: 'wrap'},
   title: {flexShrink: 1},
   open: {justifyContent: 'center', marginEnd: -SPACE.xs},
   pressed: {opacity: 0.7},

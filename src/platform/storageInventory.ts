@@ -39,6 +39,7 @@ export const KEPT_KEYS: ReadonlySet<string> = new Set([
   // preferences
   'themePreference',
   'accentPreference',
+  'ownColors',
   'user_locale_override',
   'weekStartDay',
   'amountCalculator',

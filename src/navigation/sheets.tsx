@@ -10,7 +10,6 @@ import {CurrencyPickerSheet} from '../features/settings/sheets/CurrencyPickerShe
 import {ChangeNameSheet} from '../ui/sheets/ChangeNameSheet';
 import {MonthYearPickerSheet} from '../ui/sheets/MonthYearPickerSheet';
 import {ThemePickerSheet} from '../features/settings/sheets/ThemePickerSheet';
-import {AccentPickerSheet} from '../features/settings/sheets/AccentPickerSheet';
 import {TimerAskPickerSheet} from '../features/settings/sheets/TimerAskPickerSheet';
 import {WeekStartPickerSheet} from '../features/settings/sheets/WeekStartPickerSheet';
 import {MonthStartPickerSheet} from '../features/settings/sheets/MonthStartPickerSheet';
@@ -66,7 +65,6 @@ registerSheet('month-year-picker-sheet', (props: SheetProps<'month-year-picker-s
   <MonthYearPickerSheet {...props} />
 ));
 registerSheet('theme-picker-sheet', (props: SheetProps<'theme-picker-sheet'>) => <ThemePickerSheet {...props} />);
-registerSheet('accent-picker-sheet', (props: SheetProps<'accent-picker-sheet'>) => <AccentPickerSheet {...props} />);
 registerSheet('week-start-picker-sheet', (props: SheetProps<'week-start-picker-sheet'>) => (
   <WeekStartPickerSheet {...props} />
 ));
@@ -187,7 +185,6 @@ declare module 'react-native-actions-sheet' {
         onCustomRange?: () => void;
       };
     }>;
-    'accent-picker-sheet': SheetDefinition;
     'theme-picker-sheet': SheetDefinition<{
       payload: {
         currentTheme?: ThemeMode;

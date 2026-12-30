@@ -438,7 +438,8 @@
     "themeLight": "Light",
     "themeDark": "Dark",
     "themeSystem": "System",
-    "accent": "Accent colour",
+    "colors": "Colours",
+    "ownColors": "My own",
     "accents": {
       "green": "Green",
       "teal": "Teal",
@@ -560,8 +561,7 @@
     "everyMonthFrom": "Every month from {{month}}",
     "monthOnly": "{{month}} only",
     "scopeChip": "{{name}} · {{amount}}",
-    "scopeChipA11y": "{{name}}, budget {{amount}}",
-    "selectAccent": "Accent colour"
+    "scopeChipA11y": "{{name}}, budget {{amount}}"
   },
   "emptyState": {
     "transactions": "No transactions yet",
@@ -2326,7 +2326,7 @@
     "titleLess": "{{title}} cost {{amount}} less",
     "titleBody": "{{times}}, {{spent}} in all. Before: {{timesBefore}}, {{spentBefore}}.",
     "titleNone": "Not once. Before: {{timesBefore}}, {{spentBefore}}.",
-    "titleFirst": "{{times}}, {{spent}} in all. The month before there was none.",
+    "titleFirst": "{{times}}, {{spent}} in all. Before: none.",
     "togetherTwo": "{{first}} and {{second}} together.",
     "togetherMore": "{{first}}, {{second}} and others like them together.",
     "categoryBody": "{{spent}} in all. Before: {{before}}.",
@@ -2354,7 +2354,7 @@
     "timeMore": "{{title}} took {{length}} more",
     "timeLess": "{{title}} took {{length}} less",
     "timeBody": "{{length}} in all. Before: {{before}}.",
-    "timeFirst": "{{length}} in all. The month before there was none.",
+    "timeFirst": "{{length}} in all. Before: none.",
     "timeNone": "Not at all. Before: {{before}}.",
     "longest": "{{title}} took the most time",
     "longestBody": "{{length}} in all, {{percent}} of the time you recorded.",
@@ -2531,5 +2531,46 @@
     "askButton": "Open phone settings",
     "lostTitle": "Spent can no longer read your screen time",
     "lostBody": "The days so far are kept. To go on, turn usage access on again for Spent."
+  },
+  "colors": {
+    "title": "Colours",
+    "preview": "A small picture of the app in these colours",
+    "second": "Second words",
+    "slots": {
+      "accent": "Accent",
+      "hero": "Big card",
+      "page": "Background",
+      "card": "Cards",
+      "quiet": "Buttons",
+      "text": "Words"
+    },
+    "about": {
+      "accent": "The main button, and whatever is chosen or on.",
+      "hero": "The one deep card at the top of a page, the running timers and the widgets.",
+      "page": "Behind everything.",
+      "card": "What lists and figures stand on.",
+      "quiet": "Quiet buttons, fields and empty bars.",
+      "text": "Titles and figures. The quieter words follow."
+    },
+    "shade": "Shade",
+    "bright": "{{percent}}% bright",
+    "hue": "Hue",
+    "code": "Colour code",
+    "noCode": "A code looks like #58C98C.",
+    "lighter": "Shown a little lighter, so that everything can be read.",
+    "darker": "Shown a little darker, so that everything can be read.",
+    "back": {
+      "accent": "Spent's own accent",
+      "hero": "Spent's own big card",
+      "page": "Spent's own background",
+      "card": "Spent's own cards",
+      "quiet": "Spent's own buttons",
+      "text": "Spent's own words"
+    },
+    "bothThemes": "The accent is for the light and the dark theme. The icon on the home screen takes the nearest of the eight.",
+    "darkOnly": "This one is for the dark theme. The light theme has its own.",
+    "lightOnly": "This one is for the light theme. The dark theme has its own.",
+    "allBack": "All of Spent's own colours",
+    "undo": "Bring my colours back"
   }
 }

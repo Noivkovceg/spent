@@ -16,6 +16,7 @@ import {SettingsScreen} from '../features/settings/screens/SettingsScreen';
 import {DiagnosticsScreen} from '../features/settings/screens/DiagnosticsScreen';
 import {WhatLeavesScreen} from '../features/settings/screens/WhatLeavesScreen';
 import {LicencesScreen} from '../features/settings/screens/LicencesScreen';
+import {ColorsScreen} from '../features/settings/screens/ColorsScreen';
 import {UpdatesScreen} from '../features/settings/screens/UpdatesScreen';
 import {WhatsNewScreen} from '../features/pro/screens/WhatsNewScreen';
 import {whatsNewSeenPreference} from '../platform/proNotices';
@@ -220,6 +221,7 @@ export const HomeStack = () => {
         <Stack.Screen name="WhatLeavesScreen" component={WhatLeavesScreen} />
         <Stack.Screen name="LicencesScreen" component={LicencesScreen} />
         <Stack.Screen name="UpdatesScreen" component={UpdatesScreen} />
+        <Stack.Screen name="ColorsScreen" component={ColorsScreen} />
         <Stack.Screen name="WhatsNewScreen" component={WhatsNewScreen} listeners={whatsNewListeners} />
         {pro
           ? PRO_SCREENS.map(({name, component}) => (

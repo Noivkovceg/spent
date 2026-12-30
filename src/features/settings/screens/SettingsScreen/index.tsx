@@ -28,6 +28,8 @@ import {useMonthStartSetting} from '../../hooks/useMonthStartSetting';
 import {LANGUAGES} from '../../languages';
 import {hasTimerWidget} from '../../../../data/timerWidget';
 import {useUpdates} from '../../../../ui/hooks/useUpdates';
+import {usePreference} from '../../../../ui/hooks/usePreference';
+import {hasOwnColors, ownColorsPreference} from '../../../../ui/ownColors';
 
 /** Coming up: what repeats, with "Add recurring entry" (B7). */
 const openComingUp = () => navigate('RecurringScreen');
@@ -35,6 +37,7 @@ const openComingUp = () => navigate('RecurringScreen');
 const openLicences = () => navigate('LicencesScreen');
 /** A newer Spent on GitHub: a pushed page, where the build has one. */
 const openUpdates = () => navigate('UpdatesScreen');
+const openColors = () => navigate('ColorsScreen');
 
 export const SettingsScreen = () => {
   const {t} = useTranslation();
@@ -52,11 +55,11 @@ export const SettingsScreen = () => {
     openWeekStartPicker,
     openTimerAskPicker,
     openThemePicker,
-    openAccentPicker,
     openNameSheet,
     openLanguagePicker,
   } = useSettingsSheets(settings);
   const {accent} = useTheme();
+  const ownColors = usePreference(ownColorsPreference);
   const autoBackup = useAutoBackupSummary();
   const monthStart = useMonthStartSetting();
   const lock = useAppLockSetting();
@@ -101,9 +104,9 @@ export const SettingsScreen = () => {
           />
           <SettingsRow
             icon="palette"
-            label={t('settings.accent')}
-            value={t(`settings.accents.${accent}`)}
-            onPress={openAccentPicker}
+            label={t('settings.colors')}
+            value={hasOwnColors(ownColors) ? t('settings.ownColors') : t(`settings.accents.${accent}`)}
+            onPress={openColors}
           />
           <SettingsRow icon="user" label={t('settings.name')} value={userName} onPress={openNameSheet} />
           {/* The thesis: the currency is only how amounts are shown (canvas a-settings: "₹ INR"). */}

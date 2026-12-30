@@ -15,6 +15,7 @@ import {widgetAmountsPreference} from '../../platform/widgetPreferences';
 import {subscribeMonthStartDay} from '../../pro/monthStart';
 import {subscribeAppliedPro} from '../../pro/proGate';
 import {accentPreference} from '../../ui/accentPreference';
+import {ownColorsPreference} from '../../ui/ownColors';
 import {widgetFaces} from './face';
 import {readMonthNow} from './monthNow';
 
@@ -116,7 +117,9 @@ export const startBudgetWidget = (): (() => void) => {
   );
   i18n.on('languageChanged', ask);
   const unsubscribes = [
-    ...[accentPreference, appLockPreference, widgetAmountsPreference].map(preference => preference.subscribe(ask)),
+    ...[accentPreference, ownColorsPreference, appLockPreference, widgetAmountsPreference].map(preference =>
+      preference.subscribe(ask),
+    ),
     subscribeMonthStartDay(ask),
     subscribeAppliedPro(ask),
   ];

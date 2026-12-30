@@ -16,7 +16,6 @@ import {CurrencyPickerSheet} from '../../../src/features/settings/sheets/Currenc
 import {ChangeNameSheet} from '../../../src/ui/sheets/ChangeNameSheet';
 import {MonthYearPickerSheet} from '../../../src/ui/sheets/MonthYearPickerSheet';
 import {ThemePickerSheet} from '../../../src/features/settings/sheets/ThemePickerSheet';
-import {AccentPickerSheet} from '../../../src/features/settings/sheets/AccentPickerSheet';
 import {WeekStartPickerSheet} from '../../../src/features/settings/sheets/WeekStartPickerSheet';
 import {TimerAskPickerSheet} from '../../../src/features/settings/sheets/TimerAskPickerSheet';
 import {LanguagePickerSheet} from '../../../src/features/settings/sheets/LanguagePickerSheet';
@@ -56,7 +55,6 @@ const EXPECTED: Record<string, unknown> = {
   'change-name-sheet': ChangeNameSheet,
   'month-year-picker-sheet': MonthYearPickerSheet,
   'theme-picker-sheet': ThemePickerSheet,
-  'accent-picker-sheet': AccentPickerSheet,
   'week-start-picker-sheet': WeekStartPickerSheet,
   'month-start-picker-sheet': MonthStartPickerSheet,
   'language-picker-sheet': LanguagePickerSheet,

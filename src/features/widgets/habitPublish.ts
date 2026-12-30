@@ -15,6 +15,7 @@ import {appendErrorLog} from '../../platform/errorLog';
 import {formatNumber} from '../../platform/numberFormat';
 import {whenSettled} from '../../platform/settled';
 import {accentPreference} from '../../ui/accentPreference';
+import {ownColorsPreference} from '../../ui/ownColors';
 import {widgetFaces} from './face';
 
 /**
@@ -127,7 +128,7 @@ export const startHabitWidget = (): (() => void) => {
   // Android: the notifications were pulled down over the app and are gone again. Done may have been pressed there.
   const shade = AppState.addEventListener('focus', catchUp);
   i18n.on('languageChanged', publishing.ask);
-  const unsubscribeAccent = accentPreference.subscribe(publishing.ask);
+  const unsubscribes = [accentPreference, ownColorsPreference].map(preference => preference.subscribe(publishing.ask));
   const idle = afterInteractions(catchUp);
   return () => {
     idle.cancel();
@@ -135,6 +136,6 @@ export const startHabitWidget = (): (() => void) => {
     shade.remove();
     publishing.stop();
     i18n.off('languageChanged', publishing.ask);
-    unsubscribeAccent();
+    unsubscribes.forEach(unsubscribe => unsubscribe());
   };
 };
