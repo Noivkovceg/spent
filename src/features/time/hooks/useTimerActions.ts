@@ -74,7 +74,7 @@ export const useTimerActions = () => {
     [beginOnce, userId],
   );
 
-  /** Goes on with something stopped: as if it never had, or from now. */
+  /** Goes on with something stopped: as if it never had, or from now. Nothing new begins, so what else runs is not told. */
   const goOn = useCallback(
     (entry: TimeEntryData) =>
       beginOnce(async () => {
@@ -84,7 +84,7 @@ export const useTimerActions = () => {
           return entry.id;
         }
         return how === 'fresh' ? startSameAgain(userId, entry) : null;
-      }),
+      }, true),
     [askGoOn, beginOnce, userId],
   );
 

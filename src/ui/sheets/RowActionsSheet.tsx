@@ -40,23 +40,25 @@ export const RowActionsSheet: React.FC<SheetProps<'row-actions-sheet'>> = React.
     [props.sheetId],
   );
 
-  // As drawn (canvas a-rowactions, a-cat-actions): Edit, Delete, then the row's own actions;
-  // flat rows, an 18 dp icon where the action has one. R6: a Delete that removes data is `danger`.
-  const options: Array<{name: string; label: string; icon?: IconName; onPress?: () => void; danger?: boolean}> = [
-    ...(onEdit ? [{name: 'edit', label: editLabel ?? t('common.edit'), icon: editIcon, onPress: onEdit}] : []),
-    ...(onDelete
-      ? [
-          {
-            name: 'delete',
-            label: deleteLabel ?? t('common.delete'),
-            icon: deleteIcon,
-            onPress: onDelete,
-            danger: deleteRemoves,
-          },
-        ]
-      : []),
-    ...(extraActions ?? []),
-  ];
+  // Edit, then the row's own actions; a Delete that removes data is `danger` (R6) and comes last, away from
+  // what is pressed every day. One that removes nothing (Skip) stands beside Edit.
+  type Option = {name: string; label: string; icon?: IconName; onPress?: () => void; danger?: boolean};
+  const edit: Option[] = onEdit
+    ? [{name: 'edit', label: editLabel ?? t('common.edit'), icon: editIcon, onPress: onEdit}]
+    : [];
+  const second: Option[] = onDelete
+    ? [
+        {
+          name: 'delete',
+          label: deleteLabel ?? t('common.delete'),
+          icon: deleteIcon,
+          onPress: onDelete,
+          danger: deleteRemoves,
+        },
+      ]
+    : [];
+  const own: readonly Option[] = extraActions ?? [];
+  const options = deleteRemoves ? [...edit, ...own, ...second] : [...edit, ...second, ...own];
 
   return (
     <CustomBottomSheet

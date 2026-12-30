@@ -120,14 +120,15 @@ describe('the timer', () => {
     expect(screen.queryByText('Walk goes on too')).toBeNull();
   });
 
-  it('something started beside another says that one goes on, and stops it for whoever changed over', async () => {
+  it('something started beside another runs with it in the card, each with its own Stop', async () => {
     await did('Tea', '09:00', '09:20');
     const work = await startTimer(seed.userId, {title: 'Work'}, {startAt: at(TODAY, '11:00')});
     await show('Start again');
     await press('Tea');
-    expect(await screen.findByText('Work goes on too')).toBeTruthy();
     expect(await screen.findByText('2 timers running')).toBeTruthy();
-    await fireEvent.press(screen.getByText('Stop it'));
+    // Both are seen there: that one goes on is not said as well.
+    expect(screen.queryByText('Work goes on too')).toBeNull();
+    await fireEvent.press(within(screen.getByTestId('timer-hero')).getByRole('button', {name: 'Stop Work'}));
     await waitFor(() => expect(screen.queryByText('2 timers running')).toBeNull());
     expect((await getRunningEntries(seed.userId)).map(({title}) => title)).toEqual(['Tea']);
     expect((await getTimeEntryById(work))?.endAt).not.toBeNull();

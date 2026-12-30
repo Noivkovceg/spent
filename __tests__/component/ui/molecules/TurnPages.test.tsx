@@ -23,8 +23,8 @@ beforeEach(() => {
 });
 afterEach(() => StorageService.removeItem('hint_seen_sideways'));
 
-const page = (canGoForward = true, at = '2026-11-06') => (
-  <TurnPages at={at} of="day" onTurn={onTurn} canGoForward={canGoForward} head={<Text>head</Text>}>
+const page = (canGoForward = true, at = '2026-11-06', off = false) => (
+  <TurnPages at={at} of="day" onTurn={onTurn} canGoForward={canGoForward} off={off} head={<Text>head</Text>}>
     <Text>page</Text>
   </TurnPages>
 );
@@ -54,6 +54,16 @@ it('a short one is a page let go of, unless it was quick; one flicked back is ta
   await swipe(60, 900);
   await swipe(-60, -900);
   expect(onTurn.mock.calls).toEqual([[-1], [1]]);
+});
+
+it('a page with nothing in time on it cannot be swiped, and does not say so', async () => {
+  const {rerender} = await renderInApp(page(true, '2026-11-06', true));
+  await swipe(120);
+  expect(onTurn).not.toHaveBeenCalled();
+  expect(screen.queryByTestId('swipe-hint')).toBeNull();
+  await rerender(page());
+  await swipe(120);
+  expect(onTurn).toHaveBeenCalledTimes(1);
 });
 
 it('past the last one there is nothing', async () => {

@@ -143,7 +143,7 @@ const TimeEntryForm: React.FC<{entry: TimeEntryData | null; purpose: Purpose; da
 
         <View style={[styles.total, {backgroundColor: colors.accentSoft}]}>
           <PrimaryText token="body" weight="medium" color={colors.onAccentSoft} style={gs.flexShrink}>
-            {t('time.lasted')}
+            {t(times.endAt === null ? 'time.soFar' : 'time.lasted')}
           </PrimaryText>
           <Amount token="barTitle" weight="semibold" color={colors.onAccentSoft}>
             {form.timeError ? '–' : formatDuration(durationOf(times, now))}

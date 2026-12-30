@@ -31,7 +31,8 @@ export const UndoBar: React.FC<UndoBarProps> = memo(({message, undoLabel, undoTe
         gs.px14,
         gs.py10,
         styles.bar,
-        {bottom, backgroundColor: colors.containerColor},
+        // Not the cards' own colour: over them it must be seen to be another thing.
+        {bottom, backgroundColor: colors.controlFill},
       ]}>
       {/* One line: a long title ends in "…", the amount it names stays in the Undo label. */}
       <PrimaryText token="meta" color={colors.primaryText} numberOfLines={1} style={gs.flexShrink}>

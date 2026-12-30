@@ -1,5 +1,6 @@
 import React from 'react';
 import {Pressable, StyleSheet, View} from 'react-native';
+import Animated from 'react-native-reanimated';
 import {useTranslation} from 'react-i18next';
 import {Amount} from '../../../ui/atoms/Amount';
 import {PrimaryText} from '../../../ui/atoms/PrimaryText';
@@ -8,8 +9,12 @@ import {useLargeText} from '../../../ui/hooks/useLargeText';
 import {useThemeColors} from '../../../ui/hooks/useThemeColors';
 import {HeroButton} from '../../../ui/molecules/HeroButton';
 import {SPACE} from '../../../ui/globalStyles';
+import {MAKE_ROOM, RISE} from '../../../ui/motion';
 import {clockOf, durationOf, type TimeEntryData} from '../../../domain/time';
 import {formatDisplayDate} from '../../../platform/dateFormat';
+
+/** One that began this short a while ago is seen to come in. */
+const JUST_BEGUN_MS = 3000;
 
 interface RunningTimerProps {
   entry: TimeEntryData;
@@ -31,7 +36,9 @@ export const RunningTimer: React.FC<RunningTimerProps> = ({entry, now, first, on
   const lasted = durationOf(entry, now);
   const change = () => onChange(entry);
   return (
-    <View
+    <Animated.View
+      entering={first && lasted < JUST_BEGUN_MS ? RISE : undefined}
+      layout={MAKE_ROOM}
       testID={`running-${entry.id}`}
       style={[
         styles.timer,
@@ -70,7 +77,7 @@ export const RunningTimer: React.FC<RunningTimerProps> = ({entry, now, first, on
           onPress={change}
         />
       </View>
-    </View>
+    </Animated.View>
   );
 };
 

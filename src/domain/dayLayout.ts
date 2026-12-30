@@ -97,8 +97,8 @@ export interface LaidCard<T> extends Standing {
 
 /** How much further right a card lies than the one under it, as a share of that one's width. */
 const INSET = 0.3;
-/** The same when the card under it has no stretch of its own left for its words: both get about half. */
-const HALF = 0.48;
+/** Cards that cover each other from end to end have only the width: each gets its part of this much of it. */
+const SHARED = 0.96;
 /** The furthest right a card may start, however many lie under it. */
 const FURTHEST = 0.8;
 /** Two cards that meet are not on top of each other. */
@@ -165,12 +165,22 @@ export const layOutCards = <T extends Span>(items: readonly T[], scale: TimeScal
   const freeOf = new Map(
     placed.map(card => [card, uncovered(card, coversOf.get(card) ?? []).filter(free => free.height >= least)]),
   );
-  // By level, so the one under a card already has its own place.
+  // Several timers begun together leave each other nothing but the width: how many share it, from each card up.
+  const covered = (card: Laying<T>): boolean => !freeOf.get(card)?.length;
+  const sharing = new Map<Laying<T>, number>();
+  for (const card of [...placed].reverse()) {
+    const above = covered(card) ? placed.filter(other => other.under === card) : [];
+    sharing.set(card, 1 + Math.max(0, ...above.map(other => sharing.get(other) ?? 1)));
+  }
+  // By level, so the one under a card already has its own place, and its part of the width if it shares one.
+  const parts = new Map<Laying<T>, number>();
   for (const card of placed) {
-    if (card.under) {
-      const inset = freeOf.get(card.under)?.length ? INSET : HALF;
-      card.left = Math.min(card.under.left + inset * (1 - card.under.left), FURTHEST);
+    const {under} = card;
+    const shared = under && covered(under) ? parts.get(under) : undefined;
+    if (under) {
+      card.left = Math.min(under.left + (shared ?? INSET * (1 - under.left)), FURTHEST);
     }
+    parts.set(card, shared ?? (SHARED * (1 - card.left)) / (sharing.get(card) ?? 1));
   }
   for (const card of placed) {
     const free = freeOf.get(card) ?? [];

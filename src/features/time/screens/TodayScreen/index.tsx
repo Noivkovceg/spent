@@ -44,6 +44,7 @@ import {useTimeCategories} from '../../../../ui/hooks/useTimeCategories';
 import {useEntryMenu} from '../../hooks/useEntryMenu';
 import {useTaskMenu} from '../../hooks/useTaskMenu';
 import {useTaskProgress} from '../../hooks/useTaskProgress';
+import {useShowStarted} from '../../hooks/useShowStarted';
 import {useTimerActions} from '../../hooks/useTimerActions';
 
 const DOMAINS = ['user', 'currency', 'category'];
@@ -95,11 +96,18 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({parts}) => {
   const pickDay = usePickDay(setPast);
   const goToday = useCallback(() => setPast(null), []);
   const again = useTabAgain<ScrollViewInstance>(goToday, fabScroll.onScroll);
-  const startSubject = useCallback((subject?: Parameters<typeof start>[0]) => logRejection(start(subject)), [start]);
+  const {scroller} = again;
+  const toTimers = useCallback(() => scroller.current?.scrollTo({y: 0, animated: true}), [scroller]);
+  useShowStarted(isToday && data ? going : null, toTimers);
+  // The page goes up to its card, where every timer is seen: that the others go on need not be said as well.
+  const startSubject = useCallback(
+    (subject?: Parameters<typeof start>[0]) => logRejection(start(subject, true)),
+    [start],
+  );
   const startTask = useCallback((task: TaskData) => startSubject({taskId: task.id}), [startSubject]);
+  const startUnnamed = useCallback(() => startSubject(), [startSubject]);
   const stopEntry = useCallback((entry: TimeEntryData) => logRejection(stop(entry.id)), [stop]);
   const stopTask = useCallback((entryId: string) => logRejection(stop(entryId)), [stop]);
-  const startAnother = useCallback(() => logRejection(start({}, true)), [start]);
   const goOnWith = useCallback((entry: TimeEntryData) => logRejection(goOn(entry)), [goOn]);
   const tickTask = useCallback((task: TaskData) => logRejection(tick(task)), [tick]);
 
@@ -187,17 +195,12 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({parts}) => {
               label={heroLabel}
               entries={data?.entries ?? []}
               running={going}
-              onStart={isToday ? startAnother : undefined}
+              onStart={isToday ? startUnnamed : undefined}
               onStop={stopEntry}
               onChange={openEntry}
               onGoOn={goOnWith}
             />
-            {isToday ? <GettingStarted onStartTimer={startSubject} /> : null}
-            <parts.blocks day={day} />
-            <parts.review day={day} />
-            {isToday ? <BackupReminder onTurnOn={openAutoBackup} /> : null}
-            {isToday ? <UpdateNotice onOpen={openUpdates} /> : null}
-
+            {/* Beside the card: what is started here leaves this row and runs in there. */}
             {isToday && startable.length > 0 ? (
               <>
                 <SectionHeader title={t('time.startAgain')} />
@@ -224,6 +227,11 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({parts}) => {
                 </ScrollView>
               </>
             ) : null}
+            {isToday ? <GettingStarted onStartTimer={startSubject} /> : null}
+            <parts.blocks day={day} />
+            <parts.review day={day} />
+            {isToday ? <BackupReminder onTurnOn={openAutoBackup} /> : null}
+            {isToday ? <UpdateNotice onOpen={openUpdates} /> : null}
 
             {isToday ? (
               <ListSection title={t('tasks.title')} moves>

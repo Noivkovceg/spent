@@ -12,7 +12,7 @@ import Animated, {
 import {scheduleOnRN} from 'react-native-worklets';
 import {useTranslation} from 'react-i18next';
 import {PrimaryText} from '../atoms/PrimaryText';
-import {gs} from '../globalStyles';
+import {SPACE, gs} from '../globalStyles';
 import {useHintSeen} from '../hooks/useHintSeen';
 import {usePreference} from '../hooks/usePreference';
 import {useThemeColors} from '../hooks/useThemeColors';
@@ -28,6 +28,8 @@ interface TurnPagesProps {
   onTurn: (delta: -1 | 1) => void;
   /** False on the last one there is: the page gives a little under the finger and comes back. */
   canGoForward: boolean;
+  /** Nothing on the page has a time yet: a swipe goes nowhere (but is still one, not a press on what is under it). */
+  off?: boolean;
   /** Stands still over the page, and takes the swipe as well: the bar that names the time. */
   head?: ReactNode;
   children: ReactNode;
@@ -55,7 +57,7 @@ const HINT_VIEWS = 4;
  * left the one after, as the arrows in the title do. The page follows the finger, and the new one comes
  * in from the side it lies on, whichever way it was asked for.
  */
-export const TurnPages: React.FC<TurnPagesProps> = ({at, of, onTurn, canGoForward, head, children}) => {
+export const TurnPages: React.FC<TurnPagesProps> = ({at, of, onTurn, canGoForward, off = false, head, children}) => {
   const {width} = useWindowDimensions();
   const still = useReducedMotion();
   const moved = useSharedValue(0);
@@ -88,7 +90,7 @@ export const TurnPages: React.FC<TurnPagesProps> = ({at, of, onTurn, canGoForwar
         .activeOffsetX([-SIDEWAYS, SIDEWAYS])
         .failOffsetY([-UPDOWN, UPDOWN])
         .onUpdate(({translationX}) => {
-          if (!still) {
+          if (!still && !off) {
             moved.value = translationX * (translationX < 0 && !canGoForward ? HELD : FOLLOWS);
           }
         })
@@ -101,7 +103,10 @@ export const TurnPages: React.FC<TurnPagesProps> = ({at, of, onTurn, canGoForwar
           // A flick back at the end takes it back.
           const speed = velocityX * -way;
           const turns =
-            (way < 0 || canGoForward) && speed > -FAST && (Math.abs(translationX) > width * FAR || speed > FAST);
+            !off &&
+            (way < 0 || canGoForward) &&
+            speed > -FAST &&
+            (Math.abs(translationX) > width * FAR || speed > FAST);
           if (!turns) {
             moved.value = withTiming(0, GLIDE);
             return;
@@ -114,7 +119,7 @@ export const TurnPages: React.FC<TurnPagesProps> = ({at, of, onTurn, canGoForwar
             moved.value = withTiming(0, GLIDE);
           }
         }),
-    [canGoForward, moved, still, turn, width],
+    [canGoForward, moved, off, still, turn, width],
   );
   const sliding = useAnimatedStyle(() => ({opacity: seen.value, transform: [{translateX: moved.value}]}));
 
@@ -122,7 +127,7 @@ export const TurnPages: React.FC<TurnPagesProps> = ({at, of, onTurn, canGoForwar
     <GestureDetector gesture={pan}>
       <View style={gs.flex1} collapsable={false}>
         {head}
-        <SwipeHint />
+        {off ? null : <SwipeHint />}
         <Animated.View style={[gs.flex1, sliding]}>{children}</Animated.View>
       </View>
     </GestureDetector>
@@ -146,5 +151,5 @@ const SwipeHint: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  hint: {textAlign: 'center', marginBottom: 6},
+  hint: {textAlign: 'center', marginBottom: SPACE.md},
 });

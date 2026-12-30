@@ -89,6 +89,29 @@ describe('cards', () => {
     expect(find(cards, 'music').words).toEqual({top: 0, height: 80, right: 0.48});
   });
 
+  it('timers begun together share the line evenly, however many they are', () => {
+    const together = (count: number) =>
+      lay(...Array.from({length: count}, (_, i) => thing(`t${i}`, '09:00', '10:00'))).map(({left, words}) => [
+        Number(left.toFixed(2)),
+        Number(words.right.toFixed(2)),
+      ]);
+    expect(together(3)).toEqual([
+      [0, 0.32],
+      [0.32, 0.64],
+      [0.64, 1],
+    ]);
+    expect(together(4).map(([left]) => left)).toEqual([0, 0.24, 0.48, 0.72]);
+  });
+
+  it('those begun together on something longer share what it leaves them', () => {
+    const cards = lay(
+      thing('trip', '08:00', '14:00'),
+      thing('music', '09:00', '10:00'),
+      thing('book', '09:00', '10:00'),
+    );
+    expect(cards.map(({left}) => Number(left.toFixed(3)))).toEqual([0, 0.3, 0.636]);
+  });
+
   it('three deep, each lies on the one below and all can still be read', () => {
     const cards = lay(
       thing('trip', '08:00', '14:00'),

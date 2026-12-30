@@ -90,6 +90,7 @@ export const HabitsScreen: React.FC<{suggestions?: React.ComponentType}> = ({sug
           at={until}
           onTurn={turn}
           canGoForward={until < today}
+          off={reordering || !habits?.length}
           head={
             <View style={gs.px16}>
               <AppBar variant="tab" title={t('habits.title')} />

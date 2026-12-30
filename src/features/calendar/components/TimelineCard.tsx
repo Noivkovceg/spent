@@ -94,6 +94,9 @@ export const TimelineCard: React.FC<TimelineCardProps> = React.memo(
     const timeLine = TYPE.micro.lineHeight * scale;
     const twoLines = wordsHeight >= nameLine + timeLine + 2;
     const nameLines = Math.max(1, Math.min(3, Math.floor((wordsHeight - timeLine - 10) / nameLine)));
+    // One line that is higher than the card stands in its middle: only its empty edges are cut.
+    const room = Math.max(0, wordsHeight - 2 * rim);
+    const box = twoLines ? room : Math.max(room, nameLine);
     const narrow = wordsWidth < NARROW;
     const glyph = look === 'ticked' ? 'check' : undefined;
 
@@ -162,8 +165,8 @@ export const TimelineCard: React.FC<TimelineCardProps> = React.memo(
             style={[
               twoLines ? styles.lines : styles.line,
               {
-                top: Math.max(0, wordsTop - rim),
-                height: Math.max(0, wordsHeight - 2 * rim),
+                top: Math.max(0, wordsTop - rim) - (box - room) / 2,
+                height: box,
                 width: Math.max(0, wordsWidth - 2 * rim),
               },
               outlined || running ? styles.wordsPlain : styles.words,

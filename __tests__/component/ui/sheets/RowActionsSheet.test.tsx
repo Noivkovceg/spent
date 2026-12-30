@@ -1,6 +1,6 @@
 /**
- * The hold menu of a list row, as drawn (canvas a-rowactions, a-cat-actions):
- * Edit, Delete, then the row's own actions. R6 (design audit 2026-12): Delete
+ * The hold menu of a list row:
+ * Edit, the row's own actions, and Delete at the end. R6 (design audit 2026-12): Delete
  * is drawn in `danger`, icon and label; a row whose second action removes
  * nothing (a coming-up row's Skip) keeps ink and its own icons. P4-H11: the
  * explainer line under the actions is gone (the categories one was its only use).
@@ -29,7 +29,7 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-it('lists Edit, Delete, then the extras in order', async () => {
+it('lists Edit, the extras in order, then Delete', async () => {
   const moveUp = jest.fn();
   await renderWithTheme(
     <RowActionsSheet
@@ -48,9 +48,9 @@ it('lists Edit, Delete, then the extras in order', async () => {
   expect(screen.getAllByRole('button').map(b => b.props['accessibilityLabel'])).toEqual([
     'close-sheet',
     'common.edit',
-    'common.delete',
     'Move to top',
     'Move up',
+    'common.delete',
   ]);
   await fireEvent.press(screen.getByRole('button', {name: 'Move up'}));
   jest.runAllTimers();

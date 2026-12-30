@@ -3,7 +3,7 @@
  * and its way back, is proved on the screen; here is what a screen cannot show: two taps at once, and
  * a write that fails.
  */
-import {act} from '@testing-library/react-native';
+import {act, screen} from '@testing-library/react-native';
 import {useTimerActions} from '../../../../../src/features/time/hooks/useTimerActions';
 import {createTask, deleteTask, getTaskById, getTasks} from '../../../../../src/data/services/taskService';
 import {getEntriesIn, getRunningEntries, startTimer, stopTimer} from '../../../../../src/data/services/timeService';
@@ -64,6 +64,15 @@ describe('going on with something stopped', () => {
     await act(() => result.current.goOn(walk));
     expect(dialogsSaid()).toEqual([]);
     expect(await entries()).toEqual([{...walk, endAt: null}]);
+  });
+
+  it('what else runs is not told again: nothing new begins', async () => {
+    const walk = await stopped(1);
+    await startTimer(seed.userId, {title: 'Call'});
+    const result = await actions();
+    await act(() => result.current.goOn(walk));
+    expect(await getRunningEntries(seed.userId)).toHaveLength(2);
+    expect(screen.queryByText(/goesOnToo/)).toBeNull();
   });
 
   it.each([
