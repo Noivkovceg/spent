@@ -11,7 +11,8 @@ import {layOutBands, layOutCards, topOf, type TimeScale} from '../../../domain/d
 import type {ScreenDay} from '../../../domain/screenTime';
 import {HOUR_MS, daySpan} from '../../../domain/time';
 import {TYPE} from '../../../ui/typeScale';
-import {blockTints, smallTint} from '../timelineLook';
+import {blockTints, nameFit, smallTint} from '../timelineLook';
+import {NameDown} from './NameDown';
 
 /** The least anything is tall: at its usual size a week cannot be read, only seen. */
 const LEAST = 4;
@@ -69,6 +70,8 @@ export const DayColumn: React.FC<DayColumnProps> = React.memo(({picture, phone, 
         const subject = about.kind === 'entry' ? about.entry : about.task;
         const category = categoryOf(subject.categoryId);
         const color = category?.color ?? colors.secondaryText;
+        const wide = Math.max(LEAST, share * room - (left + share < 0.999 ? 1 : 0));
+        const name = subject.title || t('time.noName');
         return (
           <View
             key={about.key}
@@ -78,14 +81,16 @@ export const DayColumn: React.FC<DayColumnProps> = React.memo(({picture, phone, 
                 top,
                 height: Math.max(LEAST, tall - 1),
                 left: from + left * room,
-                width: Math.max(LEAST, share * room - (left + share < 0.999 ? 1 : 0)),
+                width: wide,
               },
               about.kind === 'task'
                 ? [styles.outline, {borderColor: color}]
                 : {backgroundColor: smallTint(color, isDark)},
             ]}>
             {scale.hour >= NAMED_FROM ? (
-              tall >= TYPE.micro.lineHeight ? (
+              nameFit(name, wide - 4, 1) === 'down' ? (
+                <NameDown title={name} length={tall} width={wide} scale={1} />
+              ) : tall >= TYPE.micro.lineHeight ? (
                 <PrimaryText
                   token="micro"
                   weight="semibold"
@@ -93,7 +98,7 @@ export const DayColumn: React.FC<DayColumnProps> = React.memo(({picture, phone, 
                   ellipsizeMode="clip"
                   maxFontSizeMultiplier={1}
                   style={styles.title}>
-                  {subject.title || t('time.noName')}
+                  {name}
                 </PrimaryText>
               ) : null
             ) : tall >= GLYPH_FROM && share > 0.6 && category?.icon ? (
@@ -124,7 +129,7 @@ export const DayColumn: React.FC<DayColumnProps> = React.memo(({picture, phone, 
 const styles = StyleSheet.create({
   lane: {position: 'absolute', left: 0, width: LANE, borderRadius: 2},
   card: {position: 'absolute', borderRadius: 3, alignItems: 'center', paddingTop: 2, overflow: 'hidden'},
-  title: {alignSelf: 'stretch', paddingHorizontal: 3},
+  title: {alignSelf: 'stretch', paddingHorizontal: 2},
   outline: {borderWidth: 1},
   use: {position: 'absolute', right: 0, width: USE, borderRadius: 1, opacity: 0.6},
   now: {position: 'absolute', left: 0, right: 0, height: 2, borderRadius: 1},

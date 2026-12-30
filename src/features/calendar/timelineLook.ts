@@ -63,3 +63,15 @@ export const hourLabel = (at: Date): string => {
 };
 /** The same for an hour of no day in particular. */
 export const anyHourLabel = (hour: number): string => hourLabel(new Date(2026, 0, 5, hour));
+
+/** A letter's width in our face, as a share of its size: a little over the average, so that a name never just misses. */
+const LETTER = 0.6;
+
+/**
+ * How a name is written on a card with so much room beside each other: in the usual size, in the small one,
+ * or down the card. A word is never broken in the middle.
+ */
+export const nameFit = (title: string, room: number, scale: number): 'meta' | 'micro' | 'down' => {
+  const longest = Math.max(1, ...title.split(/\s+/).map(word => word.length)) * LETTER * scale;
+  return longest * TYPE.meta.fontSize <= room ? 'meta' : longest * TYPE.micro.fontSize <= room ? 'micro' : 'down';
+};

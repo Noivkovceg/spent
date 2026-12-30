@@ -92,7 +92,7 @@ export const ColorsScreen = () => {
                   token="meta"
                   weight={chosen ? 'semibold' : 'medium'}
                   color={chosen ? colors.primaryText : colors.secondaryText}
-                  style={gs.flexShrink}>
+                  style={styles.slotName}>
                   {t(`colors.slots.${each}`)}
                 </PrimaryText>
               </Pressable>
@@ -105,12 +105,12 @@ export const ColorsScreen = () => {
           </PrimaryText>
           {slot === 'accent' ? <ReadyAccents theme={page.theme} chosen={page.ready} onPick={page.pickReady} /> : null}
           <ColorField hsv={page.hsv} range={page.range} onDrag={page.drag} onDrop={page.drop} />
+          <CodeField key={slot} hex={page.hex} onType={page.type} />
           {page.nudged === null ? null : (
             <PrimaryText token="meta" color={colors.secondaryText}>
               {t(`colors.${page.nudged}`)}
             </PrimaryText>
           )}
-          <CodeField key={slot} hex={page.hex} onType={page.type} />
           {page.isOwn ? (
             <PrimaryButton
               variant="secondary"
@@ -146,13 +146,14 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexBasis: '30%',
     minHeight: MIN_TOUCH,
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACE.sm,
-    paddingHorizontal: SPACE.sm,
+    gap: 6,
+    paddingHorizontal: SPACE.xs,
+    paddingVertical: SPACE.sm,
     borderRadius: RADIUS.md,
     borderWidth: 2,
   },
+  slotName: {textAlign: 'center'},
   swatch: {width: 24, height: 24, borderRadius: RADIUS.full, borderWidth: 1},
   card: {borderRadius: RADIUS.card, padding: SPACE.lg, gap: SPACE.md},
   note: {marginHorizontal: SPACE.xs},

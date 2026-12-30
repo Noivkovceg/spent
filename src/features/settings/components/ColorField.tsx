@@ -56,20 +56,22 @@ export const ColorField: React.FC<ColorFieldProps> = ({hsv, range, onDrag, onDro
             onDrop(colorAt(h, {x: at.x, y: Math.min(1, Math.max(0, at.y - up(event) * SHADE_STEP))}, range))
           }
           testID="color-square">
-          <Svg width="100%" height="100%" style={styles.fill}>
-            <Defs>
-              <LinearGradient id="strong" x1="0" y1="0" x2="1" y2="0">
-                <Stop offset="0" stopColor="#FFFFFF" />
-                <Stop offset="1" stopColor={hsvToHex({h, s: range.s, v: 1})} />
-              </LinearGradient>
-              <LinearGradient id="bright" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor="#000000" stopOpacity={1 - range.to} />
-                <Stop offset="1" stopColor="#000000" stopOpacity={1 - range.from} />
-              </LinearGradient>
-            </Defs>
-            <Rect width="100%" height="100%" fill="url(#strong)" />
-            <Rect width="100%" height="100%" fill="url(#bright)" />
-          </Svg>
+          <View style={styles.fill}>
+            <Svg width="100%" height="100%">
+              <Defs>
+                <LinearGradient id="strong" x1="0" y1="0" x2="1" y2="0">
+                  <Stop offset="0" stopColor="#FFFFFF" />
+                  <Stop offset="1" stopColor={hsvToHex({h, s: range.s, v: 1})} />
+                </LinearGradient>
+                <LinearGradient id="bright" x1="0" y1="0" x2="0" y2="1">
+                  <Stop offset="0" stopColor="#000000" stopOpacity={1 - range.to} />
+                  <Stop offset="1" stopColor="#000000" stopOpacity={1 - range.from} />
+                </LinearGradient>
+              </Defs>
+              <Rect width="100%" height="100%" fill="url(#strong)" />
+              <Rect width="100%" height="100%" fill="url(#bright)" />
+            </Svg>
+          </View>
           <View
             pointerEvents="none"
             style={[
@@ -94,16 +96,18 @@ export const ColorField: React.FC<ColorFieldProps> = ({hsv, range, onDrag, onDro
           accessibilityActions={ACTIONS}
           onAccessibilityAction={event => onDrop({...hsv, h: (h + up(event) * HUE_STEP + 360) % 360})}
           testID="color-hue">
-          <Svg width="100%" height={STRIP} style={styles.band}>
-            <Defs>
-              <LinearGradient id="hues" x1="0" y1="0" x2="1" y2="0">
-                {HUES.map(each => (
-                  <Stop key={each} offset={each / 360} stopColor={hsvToHex({h: each, s: 1, v: 1})} />
-                ))}
-              </LinearGradient>
-            </Defs>
-            <Rect width="100%" height="100%" fill="url(#hues)" />
-          </Svg>
+          <View style={styles.band}>
+            <Svg width="100%" height={STRIP}>
+              <Defs>
+                <LinearGradient id="hues" x1="0" y1="0" x2="1" y2="0">
+                  {HUES.map(each => (
+                    <Stop key={each} offset={each / 360} stopColor={hsvToHex({h: each, s: 1, v: 1})} />
+                  ))}
+                </LinearGradient>
+              </Defs>
+              <Rect width="100%" height="100%" fill="url(#hues)" />
+            </Svg>
+          </View>
           <View
             pointerEvents="none"
             style={[
@@ -127,7 +131,7 @@ const TOUCH = 48;
 
 const styles = StyleSheet.create({
   square: {height: 200},
-  fill: {borderRadius: RADIUS.md, overflow: 'hidden'},
+  fill: {flex: 1, borderRadius: RADIUS.md, overflow: 'hidden'},
   strip: {height: TOUCH, justifyContent: 'center', marginTop: SPACE.sm},
   band: {borderRadius: RADIUS.full, overflow: 'hidden'},
   // White inside a dark line: seen on every colour.

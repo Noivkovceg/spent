@@ -136,3 +136,13 @@ it('a thing paid for is set beside the time, never beside the money', () => {
     }),
   ]);
 });
+
+it('says it once for things that are always on the same days', () => {
+  const second: HabitData = {...HABIT, id: 'water', title: 'Water'};
+  const both = [
+    ...walked(isThird),
+    ...walked(isThird).map(entry => ({...entry, id: `w${entry.id}`, habitId: 'water'})),
+  ];
+  const screen = phone(index => (isThird(index) ? 2 : 4) + wobble(index) / 10);
+  expect(find({habits: [HABIT, second], habitEntries: both, screen})).toHaveLength(1);
+});

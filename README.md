@@ -17,7 +17,7 @@ Everything below is built and in use on a phone. Spent is young, so export your 
 - **Monthly review:** what changed since the month before and what it had to do with, one or two goals for the next, and a "what if": the bus instead of the taxi, in money and in time
 - **Getting around:** on every tab a swipe sideways goes to the day, week or month before or after, and one button brings you back to now. Hold a row to see all you can do with it. What you delete there can be undone
 - **Yours:** no account, no servers, nothing about you leaves the phone. The one thing Spent uses the internet for is a newer version of itself, and only when you ask (see [Updates](#updates)). Export and import everything, including a backup made by zero 3.0.0. If you like, Spent opens only with your phone's own lock
-- Light and dark, with eight accent colours. The app's icon on the home screen takes the colour too (Android 8 and later)
+- Light and dark, in any colours you pick from a palette (accent, big card, background, cards, buttons, words), or one of eight ready accents. The app's icon on the home screen takes the nearest of the eight (Android 8 and later)
 - Small animations, which stop when the phone's own are turned off
 
 Screen time comes from Android's own record of which app was open, and only once you allow it on the phone's "Usage access" page. It says which app and for how long, never what you did in it, and it stays on the phone.

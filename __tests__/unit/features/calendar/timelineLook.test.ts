@@ -1,5 +1,11 @@
 /** The time line's measures at any text size, and how its hours are named on either clock. */
-import {anyHourLabel, hourHeight, leastHeight, timelineScale} from '../../../../src/features/calendar/timelineLook';
+import {
+  anyHourLabel,
+  hourHeight,
+  leastHeight,
+  nameFit,
+  timelineScale,
+} from '../../../../src/features/calendar/timelineLook';
 import {resetLocalizeMock, setMockUses24HourClock} from '../../../harness/mocks/localize';
 
 afterEach(resetLocalizeMock);
@@ -18,4 +24,13 @@ it('names an hour the way the phone does, short on a clock of twelve', () => {
   expect(anyHourLabel(9)).toBe('09:00');
   setMockUses24HourClock(false);
   expect(anyHourLabel(9)).not.toContain(':00');
+});
+
+it('writes a name smaller, then down the card, before it breaks a word', () => {
+  expect(nameFit('Reading', 80, 1)).toBe('meta');
+  expect(nameFit('Reading', 50, 1)).toBe('micro');
+  expect(nameFit('Reading', 30, 1)).toBe('down');
+  // It is the longest word that counts, and larger text needs more room.
+  expect(nameFit('Way to the sea', 30, 1)).toBe('meta');
+  expect(nameFit('Reading', 80, 1.6)).toBe('micro');
 });
