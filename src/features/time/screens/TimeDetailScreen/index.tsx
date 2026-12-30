@@ -21,6 +21,7 @@ import {useTimeCategories} from '../../../../ui/hooks/useTimeCategories';
 import {SPACE, gs} from '../../../../ui/globalStyles';
 import {durationOf, MINUTE_MS} from '../../../../domain/time';
 import {busiestHours, type ReportLength} from '../../../../domain/timeReport';
+import {titleKey} from '../../../../domain/titleKey';
 import {readWhen, whenKey, type When} from '../../../../domain/when';
 import {useWhenWords} from '../../../../ui/hooks/useWhenWords';
 import {OpenRow} from '../../../../ui/molecules/OpenRow';
@@ -213,26 +214,32 @@ export const TimeDetailScreen: React.FC = () => {
           <>
             {shown.activities.length > 1 ? (
               <ListSection title={t('timeReport.madeOf')}>
-                {shown.activities.map(activity => (
-                  <Row
-                    key={activity.key || 'unnamed'}
-                    icon="timer"
-                    tint={params.of === 'category' ? categoryOf(params.key || null)?.color : undefined}
-                    title={activity.title || t('time.noName')}
-                    subtitle={t('timeReport.times', {count: activity.count})}
-                    amount={formatDuration(activity.ms)}
-                    onPress={() =>
-                      navigate('TimeDetailScreen', {
-                        of: 'activity',
-                        key: activity.key,
-                        title: activity.title,
-                        length,
-                        back: shown.back,
-                        ...(params.when === undefined ? {} : {when: params.when}),
-                      })
-                    }
-                  />
-                ))}
+                {shown.activities.map(activity => {
+                  const category = categoryOf(
+                    detail.sessions.find(entry => titleKey(entry.title) === activity.key)?.categoryId ?? null,
+                  );
+                  return (
+                    <Row
+                      key={activity.key || 'unnamed'}
+                      icon={category?.icon ? undefined : 'timer'}
+                      dynamicIcon={category?.icon || undefined}
+                      tint={category?.color}
+                      title={activity.title || t('time.noName')}
+                      subtitle={t('timeReport.times', {count: activity.count})}
+                      amount={formatDuration(activity.ms)}
+                      onPress={() =>
+                        navigate('TimeDetailScreen', {
+                          of: 'activity',
+                          key: activity.key,
+                          title: activity.title,
+                          length,
+                          back: shown.back,
+                          ...(params.when === undefined ? {} : {when: params.when}),
+                        })
+                      }
+                    />
+                  );
+                })}
               </ListSection>
             ) : null}
 

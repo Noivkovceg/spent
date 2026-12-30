@@ -4,6 +4,7 @@ import {useTranslation} from 'react-i18next';
 import {PrimaryText} from '../../../ui/atoms/PrimaryText';
 import {IconButton} from '../../../ui/atoms/IconButton';
 import {BackToNow} from '../../../ui/molecules/BackToNow';
+import {OpenRow} from '../../../ui/molecules/OpenRow';
 import {PeriodTitle} from '../../../ui/molecules/PeriodTitle';
 import {TurnPages} from '../../../ui/molecules/TurnPages';
 import {HintDisclosure} from '../../../ui/molecules/HintDisclosure';
@@ -523,6 +524,11 @@ export const TrendsBody: React.FC<TrendsBodyProps> = ({renderHeader, life: Life}
                         : t('trends.usualAndRunning', {usual: t('trends.usualLegend'), running: runningWords})}
                   </PrimaryText>
                 </View>
+                <OpenRow
+                  label={t('statDetail.behind')}
+                  onPress={() => openMonth(selected.key, category)}
+                  testID="open-month"
+                />
                 {trends.finishedMonths < 2 ? (
                   <PrimaryText token="meta" color={colors.secondaryText} style={gs.mt8}>
                     {t('trends.needTwoMonths')}

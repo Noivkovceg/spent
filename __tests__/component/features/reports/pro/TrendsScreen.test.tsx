@@ -33,6 +33,7 @@ import {fetchUserData} from '../../../../../src/store/slices/userIdSlice';
 import {fetchCategories} from '../../../../../src/store/slices/categoryDataSlice';
 import {setEntitlement} from '../../../../harness/mocks/entitlement';
 import {REPORTS_NOW, seedReports} from '../../../../harness/reportsSeed';
+import {navigate} from '../../../../../src/platform/navigationUtils';
 import {renderInApp} from '../../../../harness/render';
 import {StorageService} from '../../../../../src/platform/storage';
 
@@ -428,4 +429,16 @@ it('a swipe moves the months shown to the one before, and one button back to thi
   await fireEvent.press(screen.getByTestId('go-now'));
   await waitFor(() => expect(labels()).toEqual(now));
   expect(screen.queryByTestId('go-now')).toBeNull();
+});
+
+it('the month shown opens: its spending, and what came in', async () => {
+  await show();
+  await fireEvent.press(screen.getByLabelText(/^October 2026: /));
+  const october = {yearMonth: '2026-10'};
+  await fireEvent.press(screen.getByTestId('open-month'));
+  expect(navigate).toHaveBeenLastCalledWith('MoneyDetailScreen', {of: 'all', key: '', ...october});
+  await fireEvent.press(screen.getByLabelText(/^Money in, /));
+  expect(navigate).toHaveBeenLastCalledWith('FigureScreen', {figure: 'received', length: 'month', back: 1});
+  await fireEvent.press(screen.getByLabelText(/^Spent, /));
+  expect(navigate).toHaveBeenLastCalledWith('MoneyDetailScreen', {of: 'all', key: '', ...october});
 });

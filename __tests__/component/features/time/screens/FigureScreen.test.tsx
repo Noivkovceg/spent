@@ -119,7 +119,7 @@ it('a time of day is drawn from the earliest and said as a clock says it; nothin
   mockParams = {figure: 'picked', length: 'week', back: 0};
   await renderInApp(<FigureScreen />);
   expect(await screen.findByText('Latest days')).toBeTruthy();
-  expect(screen.getByRole('button', {name: 'Monday, November 2, 08:30'})).toBeTruthy();
+  expect(screen.getByRole('button', {name: 'Mon, Nov 2, 08:30'})).toBeTruthy();
   expect(screen.getByText('The later it was, the taller the bar.')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', {name: 'Oct 25 – Oct 31: Not known'}));
   expect(await screen.findByText('Nothing is known about this time.')).toBeTruthy();

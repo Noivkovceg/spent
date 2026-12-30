@@ -124,7 +124,11 @@ export const FigureScreen: React.FC = () => {
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <ChoiceChips<Figure>
               oneRow
-              choices={besideFigure(figure).map(key => ({key, label: words.name(key)}))}
+              // The one it was opened for comes first: further along, its chip could be off the screen.
+              choices={[params.figure, ...besideFigure(figure).filter(key => key !== params.figure)].map(key => ({
+                key,
+                label: words.name(key),
+              }))}
               value={figure}
               onChange={next => {
                 setFigure(next);
@@ -317,7 +321,7 @@ export const FigureScreen: React.FC = () => {
                     <Row
                       key={one.day}
                       icon="calendar"
-                      title={formatDisplayDate(one.day, 'weekdayLong')}
+                      title={formatDisplayDate(one.day, 'weekdayDayMonth')}
                       amount={unitOf(figure) === 'days' ? undefined : words.sayDay(figure, one.value)}
                       onPress={() => showDay(one.day)}
                     />

@@ -1,6 +1,7 @@
 import type {Finding} from '../../domain/monthFindings';
 import type {ReportLength} from '../../domain/timeReport';
 import {titleKey} from '../../domain/titleKey';
+import {whenKey} from '../../domain/when';
 import {navigate} from '../../platform/navigationUtils';
 
 /** The time a finding is about: a month by its key, and how many weeks or months ago that was. */
@@ -11,7 +12,7 @@ interface FindingTime {
   back: number;
 }
 
-/** Opens what is behind a finding; undefined where no page shows it. */
+/** Opens what is behind a finding; undefined for money in a week, which has no page. */
 export const findingOpener = (finding: Finding, {yearMonth, length, back}: FindingTime): (() => void) | undefined => {
   switch (finding.kind) {
     case 'title':
@@ -38,7 +39,36 @@ export const findingOpener = (finding: Finding, {yearMonth, length, back}: Findi
       return () => navigate('TimeDetailScreen', {of: 'category', key: finding.categoryId, length, back});
     case 'habit':
       return () => navigate('HabitScreen', {habitId: finding.habitId});
-    default:
-      return undefined;
+    case 'habitsAlike':
+      return () => navigate('FigureScreen', {figure: 'habits', length, back});
+    case 'screen':
+    case 'app':
+      return () => navigate('FigureScreen', {figure: 'phone', length, back});
+    case 'weekday':
+      return yearMonth === undefined
+        ? undefined
+        : () =>
+            navigate('MoneyDetailScreen', {
+              of: 'all',
+              key: '',
+              yearMonth,
+              when: whenKey({weekday: finding.weekday, hour: null}),
+            });
+    // Several hours together, or a block of time, have no page of their own: the month's shows them.
+    case 'hours':
+    case 'during':
+      return yearMonth === undefined ? undefined : () => navigate('MoneyDetailScreen', {of: 'all', key: '', yearMonth});
+    case 'timeGoal':
+      return () =>
+        navigate('TimeDetailScreen', {
+          ...(finding.title === ''
+            ? {of: 'category', key: finding.categoryId ?? ''}
+            : {of: 'activity', key: titleKey(finding.title), title: finding.title}),
+          length,
+          back,
+        });
+    case 'unnamed':
+    case 'plans':
+      return () => navigate('TimeDetailScreen', {of: 'all', key: '', length, back});
   }
 };
