@@ -1,6 +1,7 @@
 import React from 'react';
 import {Pressable, StyleSheet, View} from 'react-native';
 import Animated, {LayoutAnimationConfig} from 'react-native-reanimated';
+import {Icon} from '../atoms/Icons';
 import {PrimaryText} from '../atoms/PrimaryText';
 import {Amount} from '../atoms/Amount';
 import {useThemeColors} from '../hooks/useThemeColors';
@@ -67,7 +68,7 @@ export const HeroCard: React.FC<HeroCardProps> = ({
         <PrimaryText token="meta" weight="medium" color={colors.onHeroQuiet} style={styles.label}>
           {label}
         </PrimaryText>
-        {trailing ?? null}
+        {trailing ?? (onPress ? <Icon name="chevron-right" size={20} color={colors.onHeroQuiet} /> : null)}
       </View>
       {block === null ? null : onPress ? (
         <Pressable

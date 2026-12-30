@@ -1,13 +1,14 @@
 import {daysOf, type Period} from './period';
 import {netSpent} from './periodMath';
-import {coveredPerDay, coveredPerHour, overlapMs, spanOf, totalsBy, type TimeEntryData} from './time';
+import {coveredMs, coveredPerDay, coveredPerHour, overlapMs, spanOf, totalsBy, type TimeEntryData} from './time';
 import {reportPeriod, type ReportLength, type ReportPeriod} from './timeReport';
 import {titleKey} from './titleKey';
 import type {IsoDay} from './types';
+import {entriesWithin, type When} from './when';
 
-/** What a detail page is about: one activity, by its title's key, or one category, by its id ('' for none). */
+/** What a detail page is about: everything, one activity, by its title's key, or one category, by its id ('' for none). */
 export interface DetailSubject {
-  of: 'activity' | 'category';
+  of: 'all' | 'activity' | 'category';
   key: string;
 }
 
@@ -25,9 +26,18 @@ export const detailPeriods = (
     reportPeriod(length, back + DETAIL_PERIODS[length] - 1 - index, today, options),
   );
 
-/** The entries a page is about. */
-export const entriesOfSubject = (entries: readonly TimeEntryData[], {of, key}: DetailSubject): TimeEntryData[] =>
-  entries.filter(entry => (of === 'category' ? (entry.categoryId ?? '') : titleKey(entry.title)) === key);
+/** The entries a page is about, cut down to a part of the week where it is about one. */
+export const entriesOfSubject = (
+  entries: readonly TimeEntryData[],
+  {of, key}: DetailSubject,
+  when: When | null = null,
+  now = 0,
+): TimeEntryData[] => {
+  const own = entries.filter(
+    entry => of === 'all' || (of === 'category' ? (entry.categoryId ?? '') : titleKey(entry.title)) === key,
+  );
+  return when ? entriesWithin(own, when, now) : own;
+};
 
 export interface TimeDetail {
   ms: number;
@@ -42,21 +52,34 @@ export interface TimeDetail {
   sessions: TimeEntryData[];
 }
 
-const msIn = (entries: readonly TimeEntryData[], window: {start: number; end: number}, now: number): number =>
-  entries.reduce((sum, entry) => sum + overlapMs(spanOf(entry, now), window), 0);
+/** `once`: two things at once are one stretch of time, as in the report's total. */
+const msIn = (
+  entries: readonly TimeEntryData[],
+  window: {start: number; end: number},
+  now: number,
+  once: boolean,
+): number => {
+  const own = entries.map(entry => spanOf(entry, now)).filter(span => overlapMs(span, window) > 0);
+  return once
+    ? coveredMs(own.map(({start, end}) => ({start: Math.max(start, window.start), end: Math.min(end, window.end)})))
+    : own.reduce((sum, span) => sum + overlapMs(span, window), 0);
+};
 
 /** The subject's time in each period, for the bars. */
 export const perPeriod = (
   entries: readonly TimeEntryData[],
   periods: readonly ReportPeriod[],
   now: number,
-): Array<{period: Period; ms: number}> => periods.map(({period, window}) => ({period, ms: msIn(entries, window, now)}));
+  once = false,
+): Array<{period: Period; ms: number}> =>
+  periods.map(({period, window}) => ({period, ms: msIn(entries, window, now, once)}));
 
 /** Everything about the subject in one of the periods; `entries` are already its own. */
 export const timeDetail = (
   {entries, paid}: {entries: readonly TimeEntryData[]; paid: ReadonlyArray<{entryId: string; amount: number}>},
   {period, window, before}: ReportPeriod,
   now: number,
+  once = false,
 ): TimeDetail => {
   const sessions = entries.filter(entry => overlapMs(spanOf(entry, now), window) > 0);
   const own = new Set(sessions.map(entry => entry.id));
@@ -68,9 +91,9 @@ export const timeDetail = (
     weekdays[weekday] = (weekdays[weekday] ?? 0) + ms;
   });
   return {
-    ms: msIn(sessions, window, now),
-    beforeMs: msIn(entries, before, now),
-    count: sessions.length,
+    ms: msIn(sessions, window, now, once),
+    beforeMs: msIn(entries, before, now, once),
+    count: own.size,
     weekdays,
     hours: coveredPerHour(sessions, window, now),
     spent: netSpent(

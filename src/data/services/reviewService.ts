@@ -8,10 +8,12 @@ import {getBlockRules, getBlocks} from './blockService';
 import {getAllExpensesByMonth} from './expenseService';
 import {getTimeGoals} from './goalService';
 import {getHabitEntries, getHabits} from './habitService';
+import {getIncomesByMonth} from './incomeService';
 import {getRefundRowsByMonth} from './refundService';
 import {getScreenDays} from './screenTimeService';
 import {getEntriesIn} from './timeService';
 import {windowOf} from '../../domain/goalProgress';
+import type {FigureRows} from '../../domain/figures';
 import type {DayRows} from '../../domain/goTogether';
 import {lookBack} from '../../domain/habitDays';
 import type {ReviewRows} from '../../domain/monthFindings';
@@ -138,6 +140,12 @@ export const getGoalRows = async (userId: string, period: Period): Promise<DayRo
     getScreenDays(userId, period),
   ]);
   return {payments, refunds, entries, habits, habitEntries, screen};
+};
+
+/** What one figure of Stats is worked out from: the same, and the money that came in. */
+export const getFigureRows = async (userId: string, period: Period): Promise<FigureRows> => {
+  const [rows, incomes] = await Promise.all([getGoalRows(userId, period), getIncomesByMonth(userId, period)]);
+  return {...rows, incomes};
 };
 
 /** How much a month holds: whether there is anything to look back on. */

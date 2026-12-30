@@ -1,5 +1,8 @@
 import type {NavigatorScreenParams} from '@react-navigation/native';
 import type {IsoDay} from '../domain/types';
+import type {Figure} from '../domain/figures';
+import type {DayMark, DayMeasure} from '../domain/goTogether';
+import type {Period} from '../domain/period';
 import type {AccountClass, AccountSide} from '../domain/accounts';
 import type {GoalKind} from '../domain/goals';
 
@@ -33,15 +36,27 @@ export type HomeStackParamList = {
   TimeEntryScreen: {entryId?: string; finish?: boolean; day?: IsoDay; startAt?: number; endAt?: number} | undefined;
   /** One activity or category over the last weeks or months (Stats, Time). */
   TimeDetailScreen: {
-    of: 'activity' | 'category';
+    of: 'all' | 'activity' | 'category';
     /** The title's key, or the category's id; '' for none. */
     key: string;
     title?: string;
     length: 'week' | 'month';
     back: number;
+    /** A part of the week it is narrowed to (domain/when). */
+    when?: string;
   };
-  /** One thing paid for, by its name, or one category, over the last months (Stats, Money). */
-  MoneyDetailScreen: {of: 'thing' | 'category'; key: string; yearMonth: string};
+  /** All the money, one thing paid for, one category, or what was paid during something timed (domain/moneyDetail). */
+  MoneyDetailScreen: {
+    of: 'all' | 'thing' | 'category' | 'during' | 'duringCategory';
+    key: string;
+    yearMonth: string;
+    /** A part of the week it is narrowed to (domain/when). */
+    when?: string;
+  };
+  /** One figure of Stats by itself: its weeks or months, its days, and what stands out (domain/figures). */
+  FigureScreen: {figure: Figure; length: 'week' | 'month'; back: number; when?: string};
+  /** The days behind one line of "Days that go together" (domain/goTogether). */
+  TogetherScreen: {mark: DayMark; measure: DayMeasure; period: Period};
   /** One app: its days, its hours, and what was going on meanwhile (Stats, Phone; Calendar). */
   AppUseScreen: {app: string; name: string};
   /** Everything by a word: spending, time, tasks and money in. */

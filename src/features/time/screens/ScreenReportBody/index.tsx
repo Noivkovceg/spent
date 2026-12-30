@@ -20,6 +20,10 @@ import {useTabAgain} from '../../../../ui/hooks/useTabAgain';
 import {SectionHeader} from '../../../../ui/molecules/SectionHeader';
 import {ShareRow} from '../../../../ui/molecules/ShareRow';
 import {shiftIsoDay} from '../../../../domain/dates';
+import type {Figure} from '../../../../domain/figures';
+import {whenKey} from '../../../../domain/when';
+import {useWhenWords} from '../../../../ui/hooks/useWhenWords';
+import {OpenRow} from '../../../../ui/molecules/OpenRow';
 import {periodKeyOf} from '../../../../domain/period';
 import {screenPerDay} from '../../../../domain/screenTime';
 import {MINUTE_MS} from '../../../../domain/time';
@@ -101,16 +105,25 @@ export const ScreenReportBody: React.FC<ScreenReportBodyProps> = ({renderHeader,
   const busiestWords =
     busiest === null ? '' : t('timeReport.busiest', {from: clock(busiest.from), to: clock((busiest.last + 1) % 24)});
 
+  const [pickedHour, setPickedHour] = useState<number | null>(null);
+  const whenWords = useWhenWords();
+  const openFigure = (figure: Figure): void => navigate('FigureScreen', {figure, length, back});
   const minuteWords = (minutes: number): string => formatDisplayDate(new Date(2026, 0, 5, 0, minutes), 'time');
   const habits = [
     ...(read && read.habits.picked !== null
-      ? [{label: t('screenTime.pickedUp'), figure: minuteWords(read.habits.picked)}]
+      ? [
+          {
+            label: t('screenTime.pickedUp'),
+            figure: minuteWords(read.habits.picked),
+            onPress: () => openFigure('picked'),
+          },
+        ]
       : []),
     ...(read && read.habits.put !== null
-      ? [{label: t('screenTime.putDown'), figure: minuteWords(read.habits.put)}]
+      ? [{label: t('screenTime.putDown'), figure: minuteWords(read.habits.put), onPress: () => openFigure('put')}]
       : []),
     ...(read && read.habits.away !== null
-      ? [{label: t('screenTime.away'), figure: formatDuration(read.habits.away)}]
+      ? [{label: t('screenTime.away'), figure: formatDuration(read.habits.away), onPress: () => openFigure('away')}]
       : []),
   ];
 
@@ -161,6 +174,7 @@ export const ScreenReportBody: React.FC<ScreenReportBodyProps> = ({renderHeader,
             <>
               <HeroCard
                 testID="screen-report-total"
+                onPress={() => openFigure('phone')}
                 label={onlyToday ? t('screenTime.soFar') : t('screenTime.perDay')}
                 figure={formatDuration(report.perDayMs)}
                 note={
@@ -193,6 +207,13 @@ export const ScreenReportBody: React.FC<ScreenReportBodyProps> = ({renderHeader,
                   selectedKey={picked?.day ?? null}
                   onSelect={key => setPickedDay(current => (current === key ? null : key))}
                 />
+                {picked ? (
+                  <OpenRow
+                    label={t('statDetail.seeDay', {day: formatDisplayDate(picked.day, 'weekdayDayMonth')})}
+                    onPress={() => navigate('TabStack', {screen: 'CalendarScreen', params: {day: picked.day}})}
+                    testID="open-day"
+                  />
+                ) : null}
               </View>
               {forgotten ? (
                 <PrimaryText token="meta" color={colors.secondaryText} style={styles.under}>
@@ -252,7 +273,34 @@ export const ScreenReportBody: React.FC<ScreenReportBodyProps> = ({renderHeader,
 
               <SectionHeader title={t('timeReport.byHour')} />
               <View style={[gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
-                <HourBars hours={report.hours} busiest={busiest} spoken={busiestWords} />
+                <HourBars
+                  hours={report.hours}
+                  busiest={busiest}
+                  spoken={busiestWords}
+                  picked={pickedHour}
+                  onPick={next => setPickedHour(current => (current === next ? null : next))}
+                  spokenOf={one =>
+                    t('timeReport.daySpoken', {
+                      day: whenWords({weekday: null, hour: one}),
+                      length: formatDuration(report.hours[one] ?? 0),
+                    })
+                  }
+                />
+                {pickedHour === null ? null : (
+                  <OpenRow
+                    label={whenWords({weekday: null, hour: pickedHour})}
+                    figure={formatDuration(report.hours[pickedHour] ?? 0)}
+                    onPress={() =>
+                      navigate('FigureScreen', {
+                        figure: 'phone',
+                        length,
+                        back,
+                        when: whenKey({weekday: null, hour: pickedHour}),
+                      })
+                    }
+                    testID="open-hour"
+                  />
+                )}
                 <PrimaryText token="meta" color={colors.secondaryText} style={gs.mt10}>
                   {busiestWords}
                 </PrimaryText>

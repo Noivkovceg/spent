@@ -18,5 +18,5 @@ it('reads the payments of the days asked for, and the timer each was made during
     expect.objectContaining({title: 'Taxi', amount: 30, categoryId: snacks, recurring: false, timeEntryId: work}),
   ]);
   expect(refunds).toEqual([]);
-  expect([...(await getTimedTitles(userId, NOVEMBER))]).toEqual([[work, 'Work']]);
+  expect([...(await getTimedTitles(userId, NOVEMBER))]).toEqual([[work, {title: 'Work', categoryId: null}]]);
 });

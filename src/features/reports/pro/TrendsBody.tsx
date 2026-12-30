@@ -19,7 +19,9 @@ import {selectCategoryData} from '../../../store/slices/categoryDataSlice';
 import {displayCategoryName} from '../../../i18n/displayNames';
 import {formatMonthLabel, getMonthNames, getMonthNamesShort} from '../../../platform/dateFormat';
 import {logRejection} from '../../../platform/errorLog';
-import {monthIndexOfKey, periodFor} from '../../../domain/period';
+import {navigate} from '../../../platform/navigationUtils';
+import {monthKeyNow} from '../../../pro/monthStart';
+import {monthIndexOfKey, monthsBefore, periodFor} from '../../../domain/period';
 import {gapsAreNil} from '../../../domain/positions';
 import {
   categorySeries,
@@ -169,8 +171,34 @@ export const TrendsBody: React.FC<TrendsBodyProps> = ({renderHeader, life: Life}
 
   // A category's own icon for the biggest-category tile ('' for none).
   const categoryIcon = (id: string): string => categories.find(found => found.id === id)?.icon ?? '';
+  const openMonth = (yearMonth: string, categoryOf: string | null = null): void =>
+    navigate(
+      'MoneyDetailScreen',
+      categoryOf === null ? {of: 'all', key: '', yearMonth} : {of: 'category', key: categoryOf, yearMonth},
+    );
+  const openReceived = (yearMonth: string): void =>
+    navigate('FigureScreen', {figure: 'received', length: 'month', back: monthsBefore(yearMonth, monthKeyNow())});
+  /** What stood out is said of the last finished month, and that is the month it opens. */
+  const openTile = (tile: TrendTile): (() => void) | undefined => {
+    if (!finished) {
+      return undefined;
+    }
+    const {key} = finished;
+    switch (tile.kind) {
+      case 'keptShare':
+      case 'keptShareChange':
+      case 'spentMoreThanReceived':
+        return () => openReceived(key);
+      case 'biggestCategory':
+      case 'categoryAgainstUsual':
+        return () => openMonth(key, tile.categoryId);
+      default:
+        return () => openMonth(key);
+    }
+  };
   const tileView = (tile: TrendTile, index: number) => ({
     ...tileFigures(tile, index),
+    onPress: openTile(tile),
     icon: tileIcon(tile, categoryIcon),
   });
   const tileFigures = (tile: TrendTile, index: number) => {
@@ -292,10 +320,18 @@ export const TrendsBody: React.FC<TrendsBodyProps> = ({renderHeader, life: Life}
     label: string,
     spoken: string,
     value: string,
+    onPress: () => void,
     more?: {color?: string; swatch?: string; note?: string},
   ) => (
     // TRD-026 (F78): at large text a third of the row split "Spent" into "Spe/nt"; each figure takes the row.
-    <View key={key} style={largeText ? styles.figureWhole : styles.figure} accessible accessibilityLabel={spoken}>
+    <TouchableOpacity
+      key={key}
+      style={largeText ? styles.figureWhole : styles.figure}
+      accessible
+      accessibilityRole="button"
+      accessibilityLabel={spoken}
+      activeOpacity={0.7}
+      onPress={onPress}>
       <View style={[gs.rowCenter, gs.gap4]}>
         {more?.swatch ? <View style={[styles.swatch, {backgroundColor: more.swatch}]} /> : null}
         <PrimaryText token="meta" color={colors.secondaryText}>
@@ -310,7 +346,7 @@ export const TrendsBody: React.FC<TrendsBodyProps> = ({renderHeader, life: Life}
           {more.note}
         </PrimaryText>
       ) : null}
-    </View>
+    </TouchableOpacity>
   );
   const fieldValue = (field: string, value: string): string => t('common.fieldValue', {field, value});
 
@@ -381,18 +417,21 @@ export const TrendsBody: React.FC<TrendsBodyProps> = ({renderHeader, life: Life}
                         t('trends.moneyIn'),
                         fieldValue(t('trends.received'), formatAmount(selected.received)),
                         formatAmount(selected.received),
+                        () => openReceived(selected.key),
                       )}
                       {figure(
                         'spent',
                         t('trends.spent'),
                         fieldValue(t('trends.spent'), formatAmount(selected.spent)),
                         formatAmount(selected.spent),
+                        () => openMonth(selected.key),
                       )}
                       {figure(
                         'kept',
                         t('trends.kept'),
                         fieldValue(t('trends.kept'), formatBalance(formatAmount, selected.kept)),
                         formatBalance(formatAmount, selected.kept),
+                        () => openReceived(selected.key),
                         {
                           // Below zero the figure says so itself (its sign), as well as its colour.
                           color: selected.kept >= 0 ? colors.positive : colors.owed,
@@ -414,6 +453,7 @@ export const TrendsBody: React.FC<TrendsBodyProps> = ({renderHeader, life: Life}
                           formatAmount(selected.byCategory[category] ?? 0),
                         ),
                         formatAmount(selected.byCategory[category] ?? 0),
+                        () => openMonth(selected.key, category),
                         {swatch: colors.secondaryText},
                       )}
                       <TouchableOpacity

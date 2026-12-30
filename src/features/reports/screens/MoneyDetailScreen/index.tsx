@@ -19,6 +19,9 @@ import {useTimeCategories} from '../../../../ui/hooks/useTimeCategories';
 import {SPACE, gs} from '../../../../ui/globalStyles';
 import {formatDisplayDate} from '../../../../platform/dateFormat';
 import {goBack, navigate} from '../../../../platform/navigationUtils';
+import {titleKey} from '../../../../domain/titleKey';
+import {readWhen, whenKey} from '../../../../domain/when';
+import {useWhenWords} from '../../../../ui/hooks/useWhenWords';
 import type {HomeStackParamList} from '../../../../navigation/types';
 import {PaidForList} from '../../components/PaidForList';
 import {PaymentList} from '../../components/PaymentList';
@@ -33,8 +36,8 @@ interface MoneyDetailScreenProps {
 }
 
 /**
- * What stands behind one line of the Money page: a thing paid for ("Taxi") or a category, over the last
- * months, with one of them looked at closely. A tap on a bar looks at another.
+ * What stands behind a figure of the Money page: all of it, a thing paid for ("Taxi"), a category, or a part
+ * of the week, over the last months, with one of them looked at closely. A tap on a bar looks at another.
  */
 export const MoneyDetailScreen: React.FC<MoneyDetailScreenProps> = ({swap: Swap}) => {
   const {t} = useTranslation();
@@ -45,10 +48,22 @@ export const MoneyDetailScreen: React.FC<MoneyDetailScreenProps> = ({swap: Swap}
   const goalMonth = useGoalMonth();
   const changeWords = useChangeWords();
   const {params} = useRoute<RouteProp<HomeStackParamList, 'MoneyDetailScreen'>>();
-  const isThing = params.of === 'thing';
-  const {shown, pick} = useMoneyDetail(params, params.yearMonth);
+  const {of, key} = params;
+  const isThing = of === 'thing';
+  const when = readWhen(params.when);
+  const whenWords = useWhenWords();
+  const {shown, pick} = useMoneyDetail({of, key}, params.yearMonth, params.when);
   const detail = shown?.detail;
-  const title = isThing ? params.key : (categoryOf(params.key)?.name ?? t('common.unknown'));
+  const name =
+    of === 'thing'
+      ? key
+      : of === 'category'
+        ? (categoryOf(key)?.name ?? t('common.unknown'))
+        : of === 'all'
+          ? t('trends.allCategories')
+          : t('timeReport.paidDuring');
+  const title =
+    when === null ? name : of === 'all' ? whenWords(when) : t('statDetail.narrowed', {name, when: whenWords(when)});
 
   const bars = useMemo(
     () =>
@@ -104,7 +119,7 @@ export const MoneyDetailScreen: React.FC<MoneyDetailScreenProps> = ({swap: Swap}
 
         {shown && detail && detail.count > 0 ? (
           <>
-            {detail.oneLess === null ? null : (
+            {detail.oneLess === null || when ? null : (
               <View testID="one-less" style={[gs.roundedCard, styles.less, {backgroundColor: colors.accentSoft}]}>
                 <PrimaryText token="body" weight="medium" color={colors.onAccentSoft}>
                   {t('moneyReport.oneLess', {amount: formatAmount(Math.round(detail.oneLess))})}
@@ -112,8 +127,18 @@ export const MoneyDetailScreen: React.FC<MoneyDetailScreenProps> = ({swap: Swap}
               </View>
             )}
             <View style={styles.actions}>
-              <Pill tone="quiet" icon="target" label={t('screenTime.setGoal')} onPress={setGoal} testID="set-goal" />
-              {isThing ? null : (
+              {when === null && (isThing || of === 'category') ? (
+                <Pill tone="quiet" icon="target" label={t('screenTime.setGoal')} onPress={setGoal} testID="set-goal" />
+              ) : null}
+              {when ? (
+                <Pill
+                  tone="quiet"
+                  label={t('statDetail.wholeWeek')}
+                  onPress={() => navigate('MoneyDetailScreen', {of, key, yearMonth: shown.month.yearMonth})}
+                  testID="open-whole"
+                />
+              ) : null}
+              {of !== 'category' || when ? null : (
                 <Pill
                   tone="quiet"
                   label={t('moneyReport.openCategory')}
@@ -132,17 +157,44 @@ export const MoneyDetailScreen: React.FC<MoneyDetailScreenProps> = ({swap: Swap}
                 onOpen={
                   isThing
                     ? undefined
-                    : ({name}) =>
-                        navigate('MoneyDetailScreen', {of: 'thing', key: name, yearMonth: shown.month.yearMonth})
+                    : thing =>
+                        navigate('MoneyDetailScreen', {of: 'thing', key: thing.name, yearMonth: shown.month.yearMonth})
                 }
               />
             ) : null}
-            {isThing && Swap ? <Swap name={params.key} yearMonth={shown.month.yearMonth} /> : null}
-            <WhenPaid weekdays={detail.weekdays} hours={detail.hours} />
+            {isThing && Swap && !when ? <Swap name={params.key} yearMonth={shown.month.yearMonth} /> : null}
+            {/* A page about one weekday has no bars of weekdays, and one about an hour none of hours. */}
+            <WhenPaid
+              weekdays={when && when.weekday !== null ? null : detail.weekdays}
+              hours={when && when.hour !== null ? null : detail.hours}
+              onOpen={next =>
+                navigate('MoneyDetailScreen', {
+                  of,
+                  key,
+                  yearMonth: shown.month.yearMonth,
+                  when: whenKey({
+                    weekday: next.weekday ?? when?.weekday ?? null,
+                    hour: next.hour ?? when?.hour ?? null,
+                  }),
+                })
+              }
+            />
             {detail.during.length > 0 ? (
               <ListSection title={t('moneyReport.during')}>
-                {detail.during.map(({title: name, count}) => (
-                  <Row key={name} icon="timer" title={name} amount={t('timeReport.times', {count})} />
+                {detail.during.map(({title: thing, count}) => (
+                  <Row
+                    key={thing}
+                    icon="timer"
+                    title={thing}
+                    amount={t('timeReport.times', {count})}
+                    onPress={() =>
+                      navigate('MoneyDetailScreen', {
+                        of: 'during',
+                        key: titleKey(thing),
+                        yearMonth: shown.month.yearMonth,
+                      })
+                    }
+                  />
                 ))}
               </ListSection>
             ) : null}

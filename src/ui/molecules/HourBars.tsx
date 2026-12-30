@@ -1,5 +1,5 @@
 import React from 'react';
-import {StyleSheet, View} from 'react-native';
+import {Pressable, StyleSheet, View} from 'react-native';
 import {GrowBar} from '../atoms/GrowBar';
 import {PrimaryText} from '../atoms/PrimaryText';
 import {useThemeColors} from '../hooks/useThemeColors';
@@ -13,28 +13,43 @@ interface HourBarsProps {
   busiest: HourSpan | null;
   /** The chart in words: a screen reader hears this once instead of 24 bars. */
   spoken: string;
+  /** The hour tapped, and what a tap does. Left out, the chart is only looked at. */
+  picked?: number | null;
+  onPick?: (hour: number) => void;
+  /** What a screen reader hears of one hour, where each can be tapped. */
+  spokenOf?: (hour: number) => string;
 }
 
 const NAMED = [0, 6, 12, 18];
+const HIT = {top: 8, bottom: 20};
 
 /** When in the day the time falls: 24 bars, midnight to midnight. */
-export const HourBars: React.FC<HourBarsProps> = ({hours, busiest, spoken}) => {
+export const HourBars: React.FC<HourBarsProps> = ({hours, busiest, spoken, picked = null, onPick, spokenOf}) => {
   const colors = useThemeColors();
   const most = Math.max(1, ...hours);
   const isBusy = (hour: number): boolean => busiest !== null && hour >= busiest.from && hour <= busiest.last;
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={spoken}>
+    <View accessible={!onPick} accessibilityRole="image" accessibilityLabel={spoken}>
       <View style={styles.row}>
         {hours.map((ms, hour) => (
-          <View key={hour} style={[styles.column, {backgroundColor: colors.controlFill}]}>
+          <Pressable
+            key={hour}
+            disabled={!onPick}
+            onPress={() => onPick?.(hour)}
+            accessibilityRole={onPick ? 'button' : undefined}
+            accessibilityLabel={spokenOf?.(hour)}
+            accessibilityState={{selected: picked === hour}}
+            // The bars are narrow: a finger may land a little over or under them.
+            hitSlop={HIT}
+            style={[styles.column, {backgroundColor: colors.controlFill}]}>
             <GrowBar
               direction="up"
               index={hour}
               share={ms / most}
-              color={isBusy(hour) ? colors.accent : colors.heat2}
+              color={(picked === null ? isBusy(hour) : picked === hour) ? colors.accent : colors.heat2}
               style={styles.bar}
             />
-          </View>
+          </Pressable>
         ))}
       </View>
       <View style={styles.names}>

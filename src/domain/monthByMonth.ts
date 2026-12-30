@@ -19,7 +19,11 @@ export interface MonthFigures {
 /** A habit asked for less long than this says nothing about a month. */
 const LEAST_HABIT_DAYS = 7;
 
-const keptIn = ({habits, habitEntries}: GoalRows, days: readonly IsoDay[]): number | null => {
+/** How much of what the habits asked for was kept over `days`; today is left to the caller. */
+export const keptIn = (
+  {habits, habitEntries}: Pick<GoalRows, 'habits' | 'habitEntries'>,
+  days: readonly IsoDay[],
+): number | null => {
   const shares = habits.flatMap(habit => {
     const own = habitEntries.filter(entry => entry.habitId === habit.id);
     const [first] = own.map(({day}) => day).sort();

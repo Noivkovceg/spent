@@ -22,7 +22,11 @@ import {monthTitleOf} from '../../../../ui/hooks/useMonthView';
 import type {PaidFor} from '../../../../domain/moneyReport';
 import {useReports} from './useReports';
 import {usePeriodArticulation} from '../../../../ui/hooks/usePeriodArticulation';
-import {lastDayOf, type Period} from '../../../../domain/period';
+import type {Figure} from '../../../../domain/figures';
+import {whenKey, type When} from '../../../../domain/when';
+import {useMonthStartDay} from '../../../../ui/hooks/useMonthStartDay';
+import {useToday} from '../../../../ui/hooks/useFreshWhileFocused';
+import {lastDayOf, monthsBefore, periodKeyOf, type Period} from '../../../../domain/period';
 import type {IsoDay} from '../../../../domain/types';
 import type {TabParamList} from '../../../../navigation/types';
 import {useMonthPdf} from '../../hooks/useMonthPdf';
@@ -103,6 +107,22 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
   const openCategory = useCallback(
     (categoryId: string) => navigate('MoneyDetailScreen', {of: 'category', key: categoryId, yearMonth}),
     [yearMonth],
+  );
+  const openAll = useCallback(
+    (when?: When) =>
+      navigate('MoneyDetailScreen', {of: 'all', key: '', yearMonth, ...(when ? {when: whenKey(when)} : {})}),
+    [yearMonth],
+  );
+  const today = useToday();
+  const monthStartDay = useMonthStartDay();
+  const openFigure = useCallback(
+    (figure: Figure) =>
+      navigate('FigureScreen', {
+        figure,
+        length: 'month',
+        back: monthsBefore(yearMonth, periodKeyOf(today, monthStartDay)),
+      }),
+    [yearMonth, today, monthStartDay],
   );
   const openThing = useCallback(
     ({name}: PaidFor) => navigate('MoneyDetailScreen', {of: 'thing', key: name, yearMonth}),
@@ -258,6 +278,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
               its today line keep Home's rhythm. The budget's own row, which edits it, follows the meter. */}
           <HeroCard
             testID="reports-summary"
+            onPress={() => openAll()}
             label={t('reports.spentIn', {month: month.title.shown})}
             figure={formatSpend(spent).text}
             note={t('reports.perDay', {
@@ -275,11 +296,25 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
             tiles={
               report && report.count > 0
                 ? [
-                    {label: t('moneyReport.payments'), figure: String(report.count)},
+                    {
+                      label: t('moneyReport.payments'),
+                      figure: String(report.count),
+                      onPress: () => openFigure('payments'),
+                    },
                     ...(report.usual === null
                       ? []
-                      : [{label: t('moneyReport.usual'), figure: formatAmount(report.usual)}]),
-                    {label: t('moneyReport.emptyDays'), figure: String(report.emptyDays)},
+                      : [
+                          {
+                            label: t('moneyReport.usual'),
+                            figure: formatAmount(report.usual),
+                            onPress: () => openFigure('usual'),
+                          },
+                        ]),
+                    {
+                      label: t('moneyReport.emptyDays'),
+                      figure: String(report.emptyDays),
+                      onPress: () => openFigure('emptyDays'),
+                    },
                   ]
                 : []
             }
@@ -355,6 +390,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
                   <WhenPaid
                     weekdays={report.weekdays}
                     hours={report.hours}
+                    onOpen={openAll}
                     note={t(report.hasBills ? 'moneyReport.aWeekdayNoBills' : 'moneyReport.aWeekday')}
                   />
                   <PaymentList title={t('moneyReport.largest')} payments={report.largest} />
@@ -372,6 +408,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
                 spent={spent}
                 refunded={totals.refunded}
                 gaps={change}
+                onOpen={what => (what === 'spent' ? openAll() : openFigure('received'))}
               />
             </View>
           ) : null}

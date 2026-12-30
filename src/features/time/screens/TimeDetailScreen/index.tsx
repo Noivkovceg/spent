@@ -21,7 +21,10 @@ import {useTimeCategories} from '../../../../ui/hooks/useTimeCategories';
 import {SPACE, gs} from '../../../../ui/globalStyles';
 import {durationOf, MINUTE_MS} from '../../../../domain/time';
 import {busiestHours, type ReportLength} from '../../../../domain/timeReport';
-import {lastDayOf} from '../../../../domain/period';
+import {readWhen, whenKey, type When} from '../../../../domain/when';
+import {useWhenWords} from '../../../../ui/hooks/useWhenWords';
+import {OpenRow} from '../../../../ui/molecules/OpenRow';
+import {lastDayOf, periodKeyOf} from '../../../../domain/period';
 import {
   formatDisplayDate,
   formatMonthLabel,
@@ -52,22 +55,44 @@ export const TimeDetailScreen: React.FC = () => {
   const {start, stop} = actions;
   const openMenu = useEntryMenu(actions);
   const {params} = useRoute<RouteProp<HomeStackParamList, 'TimeDetailScreen'>>();
-  const {length, chooseLength, back, shown, pick} = useTimeDetail(params.of, params.key, params);
+  const when = readWhen(params.when);
+  const whenWords = useWhenWords();
+  const {length, chooseLength, shown, pick, monthStartDay} = useTimeDetail(params.of, params.key, params);
   const [allShown, setAllShown] = useState(false);
   const week = length === 'week';
   const detail = shown?.detail;
   const latest = detail?.sessions[0];
   const running = shown?.running;
 
+  const name =
+    params.of === 'all'
+      ? t('timeReport.total')
+      : params.of === 'category'
+        ? (categoryOf(params.key || null)?.name ?? t('timeReport.noCategory'))
+        : params.title || t('time.noName');
   const title =
-    params.of === 'category'
-      ? (categoryOf(params.key || null)?.name ?? t('timeReport.noCategory'))
-      : params.title || t('time.noName');
+    when === null
+      ? name
+      : params.of === 'all'
+        ? whenWords(when)
+        : t('statDetail.narrowed', {name, when: whenWords(when)});
+  const openWhen = (next: When): void => {
+    if (shown) {
+      navigate('TimeDetailScreen', {
+        of: params.of,
+        key: params.key,
+        ...(params.title === undefined ? {} : {title: params.title}),
+        length,
+        back: shown.back,
+        when: whenKey({weekday: next.weekday ?? when?.weekday ?? null, hour: next.hour ?? when?.hour ?? null}),
+      });
+    }
+  };
 
   const periodName = !shown
     ? ''
     : week
-      ? shown.current
+      ? shown.back === 0
         ? t('timeReport.thisWeek')
         : t('time.fromTo', {
             from: formatDisplayDate(shown.period.start, 'dayMonth'),
@@ -110,6 +135,7 @@ export const TimeDetailScreen: React.FC = () => {
     }));
   }, [detail?.weekdays, t, formatDuration]);
   const [weekday, setWeekday] = useState<string | null>(null);
+  const [pickedHour, setPickedHour] = useState<number | null>(null);
   const pickedWeekday = weekdays.find(({key}) => key === weekday);
 
   const busiest = detail ? busiestHours(detail.hours) : null;
@@ -158,7 +184,7 @@ export const TimeDetailScreen: React.FC = () => {
                 {compared}
               </PrimaryText>
             ) : null}
-            {params.of === 'activity' && params.title ? (
+            {params.of === 'activity' && params.title && !when ? (
               <View style={[styles.start, compared ? gs.mt10 : undefined]}>
                 {running ? (
                   <HeroButton
@@ -191,7 +217,7 @@ export const TimeDetailScreen: React.FC = () => {
                   <Row
                     key={activity.key || 'unnamed'}
                     icon="timer"
-                    tint={categoryOf(params.key || null)?.color}
+                    tint={params.of === 'category' ? categoryOf(params.key || null)?.color : undefined}
                     title={activity.title || t('time.noName')}
                     subtitle={t('timeReport.times', {count: activity.count})}
                     amount={formatDuration(activity.ms)}
@@ -201,7 +227,8 @@ export const TimeDetailScreen: React.FC = () => {
                         key: activity.key,
                         title: activity.title,
                         length,
-                        back,
+                        back: shown.back,
+                        ...(params.when === undefined ? {} : {when: params.when}),
                       })
                     }
                   />
@@ -209,36 +236,81 @@ export const TimeDetailScreen: React.FC = () => {
               </ListSection>
             ) : null}
 
-            <SectionHeader
-              title={t('timeReport.byWeekday')}
-              trailing={pickedWeekday ? formatDuration(pickedWeekday.value) : undefined}
-            />
-            <View style={[gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
-              <DayBars
-                bars={weekdays}
-                selectedKey={weekday}
-                onSelect={key => setWeekday(current => (current === key ? null : key))}
-              />
-            </View>
+            {when && when.weekday !== null ? null : (
+              <>
+                <SectionHeader title={t('timeReport.byWeekday')} />
+                <View style={[gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
+                  <DayBars
+                    bars={weekdays}
+                    selectedKey={weekday}
+                    onSelect={key => setWeekday(current => (current === key ? null : key))}
+                  />
+                  {pickedWeekday ? (
+                    <OpenRow
+                      label={whenWords({weekday: Number(pickedWeekday.key), hour: null})}
+                      figure={formatDuration(pickedWeekday.value)}
+                      onPress={() => openWhen({weekday: Number(pickedWeekday.key), hour: null})}
+                      testID="open-weekday"
+                    />
+                  ) : null}
+                </View>
+              </>
+            )}
 
-            <SectionHeader title={t('timeReport.byHour')} />
-            <View style={[gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
-              <HourBars hours={detail.hours} busiest={busiest} spoken={busiestWords} />
-              <PrimaryText token="meta" color={colors.secondaryText} style={gs.mt10}>
-                {busiestWords}
-              </PrimaryText>
-            </View>
+            {when && when.hour !== null ? null : (
+              <>
+                <SectionHeader title={t('timeReport.byHour')} />
+                <View style={[gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
+                  <HourBars
+                    hours={detail.hours}
+                    busiest={busiest}
+                    spoken={busiestWords}
+                    picked={pickedHour}
+                    onPick={next => setPickedHour(current => (current === next ? null : next))}
+                    spokenOf={one =>
+                      t('timeReport.daySpoken', {
+                        day: whenWords({weekday: null, hour: one}),
+                        length: formatDuration(detail.hours[one] ?? 0),
+                      })
+                    }
+                  />
+                  {pickedHour === null ? null : (
+                    <OpenRow
+                      label={whenWords({weekday: null, hour: pickedHour})}
+                      figure={formatDuration(detail.hours[pickedHour] ?? 0)}
+                      onPress={() => openWhen({weekday: null, hour: pickedHour})}
+                      testID="open-hour"
+                    />
+                  )}
+                  <PrimaryText token="meta" color={colors.secondaryText} style={gs.mt10}>
+                    {busiestWords}
+                  </PrimaryText>
+                </View>
+              </>
+            )}
 
             {detail.spent > 0 ? (
               <ListSection title={t('timeReport.paidDuring')}>
-                <Row icon="wallet" title={t('timeReport.paidTotal', {amount: formatAmount(detail.spent)})} />
+                <Row
+                  icon="wallet"
+                  title={t('timeReport.paidTotal', {amount: formatAmount(detail.spent)})}
+                  onPress={() =>
+                    navigate('MoneyDetailScreen', {
+                      of: params.of === 'category' ? 'duringCategory' : 'during',
+                      key: params.of === 'all' ? '*' : params.key,
+                      yearMonth: periodKeyOf(shown.period.start, monthStartDay),
+                    })
+                  }
+                  testID="open-paid"
+                />
               </ListSection>
             ) : null}
 
             <ListSection title={t('timeReport.sessions')}>
               {(allShown ? sessions : sessions.slice(0, SESSIONS)).map(entry => (
                 <Row
-                  key={entry.id}
+                  // An entry cut down to an hour may come more than once.
+                  key={`${entry.id} ${entry.startAt}`}
                   icon="clock-3"
                   tint={categoryOf(entry.categoryId)?.color}
                   title={formatDisplayDate(new Date(entry.startAt), 'weekdayDayMonth')}
@@ -247,13 +319,18 @@ export const TimeDetailScreen: React.FC = () => {
                       from: clock(new Date(entry.startAt)),
                       to: entry.endAt === null ? t('time.now') : clock(new Date(entry.endAt)),
                     }),
-                    ...(params.of === 'category' ? [entry.title || t('time.noName')] : []),
+                    ...(params.of !== 'activity' ? [entry.title || t('time.noName')] : []),
                   ].join(' · ')}
                   amount={formatDuration(durationOf(entry, shown.now))}
                   onPress={() => navigate('TimeEntryScreen', {entryId: entry.id})}
-                  onLongPress={() => openMenu(entry)}
-                  accessibilityActions={[{name: 'menu', label: t('common.moreActions')}]}
-                  onAccessibilityAction={() => openMenu(entry)}
+                  // A part of an entry is not the entry: what its menu does would be done to the part.
+                  {...(when
+                    ? {}
+                    : {
+                        onLongPress: () => openMenu(entry),
+                        accessibilityActions: [{name: 'menu', label: t('common.moreActions')}],
+                        onAccessibilityAction: () => openMenu(entry),
+                      })}
                 />
               ))}
             </ListSection>

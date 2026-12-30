@@ -1,10 +1,11 @@
-import {toDayKey} from './dates';
+import {parseDate, toDayKey} from './dates';
 import {daysIn, periodFor, shiftPeriodKey, type Period} from './period';
 import {
   moneyPeriods,
   paidByHour,
   paidByWeekday,
   paidFor,
+  momentOfPayment,
   paidWithin,
   spentOf,
   type MoneyPeriods,
@@ -15,14 +16,21 @@ import {
 import {distinctTitles, titleCovers} from './titleGroups';
 import {titleKey} from './titleKey';
 import type {IsoDay} from './types';
+import {isPaidIn, type When} from './when';
 
-/** One thing paid for ("Taxi"), or one category, over the last months. Pure. */
+/** Money over the last months: all of it, one thing paid for ("Taxi"), one category, or what was paid during something timed. Pure. */
 
 export interface MoneySubject {
-  of: 'thing' | 'category';
-  /** The thing's name, which covers every title that begins with it, as a goal about it does; or a category's id. */
+  of: 'all' | 'thing' | 'category' | 'during' | 'duringCategory';
+  /**
+   * The thing's name, which covers every title that begins with it, as a goal about it does; a category's id;
+   * or the key of a timed activity's title or its category's id, where '*' is anything timed. '' for all.
+   */
   key: string;
 }
+
+/** What was timed, by the id a payment made meanwhile names. */
+export type TimedTitles = ReadonlyMap<string, {title: string; categoryId: string | null}>;
 
 /** How many months stand side by side. */
 const MONTHS = 6;
@@ -45,7 +53,35 @@ export const detailReach = (yearMonth: string, monthStartDay: number): Period =>
 });
 
 /** The payments a page is about, and what came back on them. */
-export const rowsOfSubject = (rows: MoneyRows, {of, key}: MoneySubject): MoneyRows => {
+export const rowsOfSubject = (
+  rows: MoneyRows,
+  {of, key}: MoneySubject,
+  timed: TimedTitles = new Map(),
+  when: When | null = null,
+): MoneyRows => {
+  if (when) {
+    // What repeats by itself was put on no day by anybody, and what came back came back another day.
+    const {payments} = rowsOfSubject(rows, {of, key}, timed);
+    return {
+      payments: payments.filter(
+        payment => !payment.recurring && isPaidIn(parseDate(payment.date).toDate(), momentOfPayment(payment), when),
+      ),
+      refunds: [],
+    };
+  }
+  if (of === 'all') {
+    return rows;
+  }
+  if (of === 'during' || of === 'duringCategory') {
+    return {
+      payments: rows.payments.filter(({timeEntryId}) => {
+        const entry = timeEntryId === null ? undefined : timed.get(timeEntryId);
+        const own = of === 'during' ? titleKey(entry?.title ?? '') : (entry?.categoryId ?? '');
+        return entry !== undefined && (key === '*' || own === key);
+      }),
+      refunds: [],
+    };
+  }
   // The same few titles come again and again: each is looked at once.
   const known = new Map<string, boolean>();
   const isOwn = (row: {title: string; categoryId: string}): boolean => {
@@ -93,13 +129,10 @@ const OFTEN = 4;
 const MOST_DURING = 3;
 
 /** What was going on when these were paid. A timed taxi ride is the taxi, so it is left out. */
-const goingOn = (
-  payments: readonly PaidRow[],
-  titles: ReadonlyMap<string, string>,
-): Array<{title: string; count: number}> => {
+const goingOn = (payments: readonly PaidRow[], titles: TimedTitles): Array<{title: string; count: number}> => {
   const found = new Map<string, {title: string; count: number}>();
   for (const {timeEntryId, title} of payments) {
-    const during = timeEntryId === null ? '' : (titles.get(timeEntryId) ?? '').trim();
+    const during = timeEntryId === null ? '' : (titles.get(timeEntryId)?.title ?? '').trim();
     if (during !== '' && !titleCovers(during, title) && !titleCovers(title, during)) {
       const key = titleKey(during);
       found.set(key, {title: during, count: (found.get(key)?.count ?? 0) + 1});
@@ -140,14 +173,14 @@ export const moneyDetail = (
   rows: MoneyRows,
   {of}: MoneySubject,
   {period, before}: MoneyPeriods,
-  titles: ReadonlyMap<string, string>,
+  titles: TimedTitles,
 ): MoneyDetail => {
   const here = paidWithin(rows, period);
   const there = paidWithin(rows, before);
   const spent = spentOf(here);
   const count = here.payments.length;
   const each = count > 0 && spent > 0 ? spent / count : null;
-  const parts = of === 'category' ? paidFor(here, there) : partsOfThing(here, there);
+  const parts = of === 'thing' ? partsOfThing(here, there) : paidFor(here, there);
   const isChosen = here.payments.every(payment => !payment.recurring);
   return {
     spent,

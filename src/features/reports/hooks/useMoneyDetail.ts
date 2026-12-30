@@ -9,6 +9,7 @@ import {
   rowsOfSubject,
   type MoneySubject,
 } from '../../../domain/moneyDetail';
+import {readWhen} from '../../../domain/when';
 import {useAppSelector} from '../../../store/hooks';
 import {selectUserId} from '../../../store/slices/userIdSlice';
 import {useFreshRead} from '../../../ui/hooks/useFreshRead';
@@ -18,8 +19,8 @@ import {useNotDeleted} from '../../../ui/hooks/useNotDeleted';
 
 const TABLES: readonly WatchedTable[] = ['expenses', 'refunds', 'categories', 'time_entries'];
 
-/** One thing paid for, or one category, over the last months, and one of those looked at closely. */
-export const useMoneyDetail = ({of, key}: MoneySubject, yearMonth: string) => {
+/** All the money, or a part of it (domain/moneyDetail), over the last months, and one of those looked at closely. */
+export const useMoneyDetail = ({of, key}: MoneySubject, yearMonth: string, whenOf?: string) => {
   const userId = useAppSelector(selectUserId);
   const today = useToday();
   const monthStartDay = useMonthStartDay();
@@ -42,8 +43,8 @@ export const useMoneyDetail = ({of, key}: MoneySubject, yearMonth: string) => {
       return null;
     }
     const subject: MoneySubject = {of, key};
-    const rows = rowsOfSubject({...read.rows, payments}, subject);
+    const rows = rowsOfSubject({...read.rows, payments}, subject, read.titles, readWhen(whenOf));
     return {month, bars: perMonth(rows, months), detail: moneyDetail(rows, subject, month, read.titles)};
-  }, [read, payments, months, pickedMonth, of, key]);
+  }, [read, payments, months, pickedMonth, of, key, whenOf]);
   return {shown, pick};
 };

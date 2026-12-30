@@ -5,6 +5,7 @@ import '../../../../../src/i18n';
 import {saveScreenDays} from '../../../../../src/data/services/screenTimeService';
 import {createTimeEntry} from '../../../../../src/data/services/timeService';
 import {daysOf} from '../../../../../src/domain/period';
+import {navigate} from '../../../../../src/platform/navigationUtils';
 import {LifeTrends} from '../../../../../src/features/review/components/LifeTrends';
 import type {LifeTrendsPart} from '../../../../../src/ui/lifeTrends';
 import {seedAccounts} from '../../../../harness/accountsSeed';
@@ -14,6 +15,8 @@ jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('@react-navigation/native'),
   ...require('../../../../harness/mocks/focusEffect'),
 }));
+
+jest.mock('../../../../../src/platform/navigationUtils', () => ({navigate: jest.fn()}));
 
 const at = (day: string, clock: string): number => new Date(`${day}T${clock}:00`).getTime();
 const MONTHS: LifeTrendsPart['months'] = [
@@ -37,6 +40,8 @@ it('shows the newest month, then the one tapped in every figure; one month alone
   await fireEvent.press(time.getByRole('button', {name: 'October 2026: 2 h'}));
   expect(time.getByText('October 2026')).toBeOnTheScreen();
   expect(time.getByText('2 h')).toBeOnTheScreen();
+  await fireEvent.press(time.getByTestId('open-time'));
+  expect(navigate).toHaveBeenLastCalledWith('TimeDetailScreen', {of: 'all', key: '', length: 'month', back: 1});
   expect(screen.queryByTestId('life-trends-phone')).toBeNull();
   expect(screen.queryByText('Days that go together')).toBeNull();
 });
@@ -51,8 +56,15 @@ it('tells which days go together, with both sides and the caution', async () => 
     await createTimeEntry(userId, {title: 'Reading', startAt: at(day, '20:00'), endAt: at(day, '21:00')});
   }
   await renderInApp(<LifeTrends months={MONTHS} />);
-  expect(
-    await screen.findByLabelText('Reading: less phone on those days. 16 days with, 2 h. 15 without, 4 h'),
-  ).toBeOnTheScreen();
+  await fireEvent.press(
+    await screen.findByRole('button', {
+      name: 'Reading: less phone on those days. 16 days with, 2 h. 15 without, 4 h',
+    }),
+  );
+  expect(navigate).toHaveBeenLastCalledWith('TogetherScreen', {
+    mark: {of: 'activity', title: 'Reading'},
+    measure: 'phone',
+    period: {start: '2026-10-01', next: '2026-12-01'},
+  });
   expect(screen.getByText(/does not say that one caused the other/)).toBeOnTheScreen();
 });

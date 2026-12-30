@@ -5,7 +5,7 @@ import {getWeekRows} from '../../../data/services/reviewService';
 import type {WatchedTable} from '../../../data/services/tableChanges';
 import {shiftIsoDay} from '../../../domain/dates';
 import {monthFindings, type Finding} from '../../../domain/monthFindings';
-import {daysSoFarIn, monthIndexOfKey, periodFor, periodKeyOf, shiftPeriodKey, yearOfKey} from '../../../domain/period';
+import {daysSoFarIn, monthsBefore, periodFor, periodKeyOf, shiftPeriodKey} from '../../../domain/period';
 import {weekOf, weeksBack} from '../../../domain/timeReport';
 import type {InShortPart} from '../../../ui/inShort';
 import {weekStartOffset, weekStartPreference} from '../../../platform/weekStart';
@@ -43,10 +43,7 @@ export const useInShort = ({area, period, yearMonth}: InShortPart) => {
       month: going ? {start, next: shiftIsoDay(start, days)} : whole,
       before: going && sameDays < before.next ? {start: before.start, next: sameDays} : before,
       length: yearMonth === undefined ? ('week' as const) : ('month' as const),
-      back:
-        yearMonth === undefined
-          ? weeksBack(start, today, weekOffset)
-          : (yearOfKey(current) - yearOfKey(yearMonth)) * 12 + monthIndexOfKey(current) - monthIndexOfKey(yearMonth),
+      back: yearMonth === undefined ? weeksBack(start, today, weekOffset) : monthsBefore(yearMonth, current),
     };
   }, [start, next, yearMonth, today, monthStartDay, weekOffset]);
   const load = useCallback(async (): Promise<Finding[] | null> => {

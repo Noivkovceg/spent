@@ -89,7 +89,7 @@ it("this week: the total beside last week's, the categories and activities with 
   expect(screen.getByLabelText('Lunch, 2 times · 30 min each time, 1 h')).toBeTruthy();
   expect(screen.getByLabelText(/^No name yet, /)).toBeTruthy();
   // 9 to 10 holds 2 h, 10 to 11 holds 1 h, 11 to 12 half an hour of lunch.
-  expect(screen.getByRole('image', {name: 'Mostly around 09:00 – 12:00'})).toBeTruthy();
+  expect(screen.getByText('Mostly around 09:00 – 12:00')).toBeTruthy();
   expect(screen.getByText('₹250 in all')).toBeTruthy();
 });
 
@@ -192,4 +192,19 @@ it('follows what is recorded while it is open', async () => {
   });
   expect(await total().findByText('40 min')).toBeTruthy();
   expect(screen.queryByText('No time recorded here')).toBeNull();
+});
+
+it('every figure opens what is behind it: the total, a tile, an hour, a square of the week, the money', async () => {
+  await seedTwoWeeks();
+  await show('4 h 15 min');
+  const at0 = {length: 'week', back: 0};
+  await fireEvent.press(screen.getByRole('button', {name: /^Time recorded, 4 h 15 min/}));
+  expect(navigate).toHaveBeenLastCalledWith('TimeDetailScreen', {of: 'all', key: '', ...at0});
+  await press('Longest in one go, 2 h');
+  expect(navigate).toHaveBeenLastCalledWith('FigureScreen', {figure: 'longest', ...at0});
+  await fireEvent.press(screen.getByRole('button', {name: /^09:00 – 10:00: /}));
+  await fireEvent.press(screen.getByTestId('open-hour'));
+  expect(navigate).toHaveBeenLastCalledWith('TimeDetailScreen', {of: 'all', key: '', ...at0, when: '-9'});
+  await fireEvent.press(screen.getByTestId('open-paid'));
+  expect(navigate).toHaveBeenLastCalledWith('MoneyDetailScreen', {of: 'during', key: '*', yearMonth: '2026-11'});
 });

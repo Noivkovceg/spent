@@ -55,6 +55,12 @@ export const shiftPeriodKey = (yearMonth: string, delta: number): string => {
   return `${Math.floor(index / 12)}-${pad2((index % 12) + 1)}`;
 };
 
+/** How many months `from` is before `to`: 0 for the same one. */
+export const monthsBefore = (from: string, to: string): number => {
+  const [a, b] = [parseKey(from), parseKey(to)];
+  return (b.year - a.year) * 12 + b.month - a.month;
+};
+
 /** The period named `yearMonth` when months start on `monthStartDay`. */
 export const periodFor = (yearMonth: string, monthStartDay: number = DEFAULT_MONTH_START_DAY): Period => {
   parseKey(yearMonth);

@@ -1,22 +1,29 @@
 import React, {useState} from 'react';
-import {StyleSheet, View} from 'react-native';
+import {Pressable, StyleSheet, View} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import type {Together} from '../../../domain/goTogether';
 import type {MonthFigures} from '../../../domain/monthByMonth';
+import {monthsBefore, periodKeyOf} from '../../../domain/period';
+import {navigate} from '../../../platform/navigationUtils';
+import {Icon} from '../../../ui/atoms/Icons';
 import {PrimaryText} from '../../../ui/atoms/PrimaryText';
 import {SPACE, gs} from '../../../ui/globalStyles';
 import {useFormatAmount} from '../../../ui/hooks/useFormatAmount';
 import {useFormatDuration} from '../../../ui/hooks/useFormatDuration';
+import {useToday} from '../../../ui/hooks/useFreshWhileFocused';
+import {useMonthStartDay} from '../../../ui/hooks/useMonthStartDay';
 import {useThemeColors} from '../../../ui/hooks/useThemeColors';
 import type {LifeTrendsPart} from '../../../ui/lifeTrends';
 import {DayBars} from '../../../ui/molecules/DayBars';
 import {ListSection} from '../../../ui/molecules/ListSection';
+import {OpenRow} from '../../../ui/molecules/OpenRow';
 import {SectionHeader} from '../../../ui/molecules/SectionHeader';
+import {TwoSides} from './TwoSides';
 import {useLifeTrends} from '../hooks/useLifeTrends';
 
 /** One of the figures: how it is said, and how tall its bar is. */
 interface Figure {
-  key: string;
+  key: 'time' | 'phone' | 'habits';
   title: string;
   valueOf: (month: MonthFigures) => number | null;
   say: (value: number) => string;
@@ -32,6 +39,8 @@ export const LifeTrends: React.FC<LifeTrendsPart> = ({months}) => {
   const formatDuration = useFormatDuration();
   const formatAmount = useFormatAmount();
   const read = useLifeTrends(months);
+  const today = useToday();
+  const monthStartDay = useMonthStartDay();
   const [pickedKey, pick] = useState<string | null>(null);
   if (!read || read.figures.length !== months.length) {
     return null;
@@ -59,6 +68,21 @@ export const LifeTrends: React.FC<LifeTrendsPart> = ({months}) => {
       ? months.length - 1
       : months.findIndex(({key}) => key === pickedKey),
   );
+  const [first] = months;
+  const last = months[months.length - 1];
+  if (!first || !last) {
+    return null;
+  }
+  const whole = {start: first.period.start, next: last.period.next};
+  /** The picked month on the page of the figure whose card was tapped. */
+  const open = (figure: Figure['key']): void => {
+    const back = monthsBefore(months[picked]?.key ?? last.key, periodKeyOf(today, monthStartDay));
+    if (figure === 'time') {
+      navigate('TimeDetailScreen', {of: 'all', key: '', length: 'month', back});
+    } else {
+      navigate('FigureScreen', {figure, length: 'month', back});
+    }
+  };
   const card = [gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}];
   const measure = ({measure: of}: Together, value: number): string =>
     of === 'money' ? formatAmount(Math.round(value)) : formatDuration(value);
@@ -97,6 +121,7 @@ export const LifeTrends: React.FC<LifeTrendsPart> = ({months}) => {
               selectedKey={months[picked]?.key ?? null}
               onSelect={next => pick(now => (now === next ? null : next))}
             />
+            <OpenRow label={t('statDetail.behind')} onPress={() => open(key)} testID={`open-${key}`} />
           </View>
         );
       })}
@@ -108,46 +133,31 @@ export const LifeTrends: React.FC<LifeTrendsPart> = ({months}) => {
               const {mark, daysWith, daysWithout, withIt, without} = one;
               const most = Math.max(withIt, without);
               const sides = [
-                {key: 'with', label: t('lifeTrends.daysWith', {count: daysWith}), value: withIt},
-                {key: 'without', label: t('lifeTrends.daysWithout', {count: daysWithout}), value: without},
+                {key: 'with' as const, label: t('lifeTrends.daysWith', {count: daysWith}), value: withIt},
+                {key: 'without' as const, label: t('lifeTrends.daysWithout', {count: daysWithout}), value: without},
               ];
               const words = t(`lifeTrends.${one.withIt > one.without ? 'more' : 'less'}_${one.measure}`, {
                 title: mark.title,
               });
               return (
-                <View
+                <Pressable
                   key={`${mark.of} ${mark.title}`}
                   accessible
+                  accessibilityRole="button"
                   accessibilityLabel={[
                     words,
                     ...sides.map(side => t('common.fieldValue', {field: side.label, value: measure(one, side.value)})),
                   ].join('. ')}
-                  style={styles.pair}>
-                  <PrimaryText token="body" weight="semibold">
-                    {words}
-                  </PrimaryText>
-                  {sides.map(({key, label, value}) => (
-                    <View key={key} style={styles.side}>
-                      <PrimaryText token="meta" color={colors.secondaryText} style={styles.sideName}>
-                        {label}
-                      </PrimaryText>
-                      <View style={[styles.track, {backgroundColor: colors.controlFill}]}>
-                        <View
-                          style={[
-                            styles.fill,
-                            {
-                              width: `${Math.round((value / most) * 100)}%`,
-                              backgroundColor: key === 'with' ? colors.accent : colors.heat2,
-                            },
-                          ]}
-                        />
-                      </View>
-                      <PrimaryText token="meta" weight="semibold" variant="number" style={styles.sideFigure}>
-                        {measure(one, value)}
-                      </PrimaryText>
-                    </View>
-                  ))}
-                </View>
+                  onPress={() => navigate('TogetherScreen', {mark, measure: one.measure, period: whole})}
+                  style={({pressed}) => [styles.pair, pressed && styles.pressed]}>
+                  <View style={styles.words}>
+                    <PrimaryText token="body" weight="semibold" style={gs.flex1}>
+                      {words}
+                    </PrimaryText>
+                    <Icon name="chevron-right" size={18} color={colors.secondaryText} />
+                  </View>
+                  <TwoSides sides={sides} most={most} say={value => measure(one, value)} />
+                </Pressable>
               );
             })}
           </ListSection>
@@ -165,10 +175,7 @@ const styles = StyleSheet.create({
   head: {flexDirection: 'row', alignItems: 'flex-start', gap: SPACE.md, marginBottom: SPACE.md},
   figure: {alignItems: 'flex-end'},
   pair: {padding: SPACE.lg, gap: SPACE.sm},
-  side: {flexDirection: 'row', alignItems: 'center', gap: SPACE.md},
-  sideName: {width: 104},
-  track: {flex: 1, height: 8, borderRadius: 4, overflow: 'hidden'},
-  fill: {height: 8, borderRadius: 4},
-  sideFigure: {minWidth: 72, textAlign: 'right'},
+  words: {flexDirection: 'row', alignItems: 'center', gap: SPACE.sm},
+  pressed: {opacity: 0.7},
   note: {marginTop: SPACE.sm, marginHorizontal: SPACE.xs},
 });

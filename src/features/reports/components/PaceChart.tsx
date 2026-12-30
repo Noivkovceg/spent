@@ -3,6 +3,8 @@ import {Pressable, StyleSheet, View, type AccessibilityActionEvent} from 'react-
 import Svg, {Circle, Line, Path} from 'react-native-svg';
 import {useTranslation} from 'react-i18next';
 import {PrimaryText} from '../../../ui/atoms/PrimaryText';
+import {navigate} from '../../../platform/navigationUtils';
+import {OpenRow} from '../../../ui/molecules/OpenRow';
 import {SectionHeader} from '../../../ui/molecules/SectionHeader';
 import {useFormatAmount} from '../../../ui/hooks/useFormatAmount';
 import {useThemeColors} from '../../../ui/hooks/useThemeColors';
@@ -144,6 +146,13 @@ export const PaceChart: React.FC<PaceChartProps> = ({pace, period, name, nameBef
         <PrimaryText token="body" weight="medium" style={gs.mt10}>
           {words[0]}
         </PrimaryText>
+        {picked === null ? null : (
+          <OpenRow
+            label={t('statDetail.paidOn', {day})}
+            onPress={() => navigate('EverydayTransactionScreen', {isDate: shiftIsoDay(period.start, at)})}
+            testID="open-day"
+          />
+        )}
         {words[1] === undefined ? null : (
           <PrimaryText token="meta" color={colors.secondaryText}>
             {words[1]}

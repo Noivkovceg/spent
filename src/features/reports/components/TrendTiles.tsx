@@ -1,5 +1,5 @@
 import React from 'react';
-import {StyleSheet, View} from 'react-native';
+import {StyleSheet, TouchableOpacity, View} from 'react-native';
 import {PrimaryText} from '../../../ui/atoms/PrimaryText';
 import {Icon} from '../../../ui/atoms/Icons';
 import type {IconName} from '../../../ui/atoms/IconRegistry';
@@ -21,6 +21,8 @@ interface TrendTilesProps {
     tone?: 'good' | 'bad';
     /** What the tile is about, drawn before the figure in the tile's tone (quiet without one). */
     icon: IconName;
+    /** Opens what is behind it. */
+    onPress?: () => void;
   }>;
 }
 
@@ -31,10 +33,14 @@ export const TrendTiles: React.FC<TrendTilesProps> = ({tiles}) => {
   return (
     <View style={[gs.row, gs.wrap, gs.gap8]}>
       {tiles.map(tile => (
-        <View
+        <TouchableOpacity
           key={tile.key}
           accessible
+          accessibilityRole={tile.onPress ? 'button' : undefined}
           accessibilityLabel={tile.spoken}
+          activeOpacity={0.7}
+          disabled={!tile.onPress}
+          onPress={tile.onPress}
           style={[
             gs.p12,
             gs.roundedCard,
@@ -68,10 +74,13 @@ export const TrendTiles: React.FC<TrendTilesProps> = ({tiles}) => {
               {tile.figure}
             </PrimaryText>
           </View>
-          <PrimaryText token="meta" color={colors.secondaryText} style={gs.mt3}>
-            {tile.words}
-          </PrimaryText>
-        </View>
+          <View style={[gs.rowCenter, gs.mt3]}>
+            <PrimaryText token="meta" color={colors.secondaryText} style={gs.flex1}>
+              {tile.words}
+            </PrimaryText>
+            {tile.onPress ? <Icon name="chevron-right" size={16} color={colors.secondaryText} /> : null}
+          </View>
+        </TouchableOpacity>
       ))}
     </View>
   );

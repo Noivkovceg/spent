@@ -23,7 +23,9 @@ import {TimeGoalsReport} from '../features/review/components/TimeGoalsReport';
 import {MonthGoalScreen} from '../features/review/screens/MonthGoalScreen';
 import {MonthReviewScreen} from '../features/review/screens/MonthReviewScreen';
 import {TimeGoalScreen} from '../features/review/screens/TimeGoalScreen';
+import {TogetherScreen} from '../features/review/screens/TogetherScreen';
 import {AppUseScreen} from '../features/time/screens/AppUseScreen';
+import {FigureScreen} from '../features/time/screens/FigureScreen';
 import {ScreenReportBody} from '../features/time/screens/ScreenReportBody';
 import {TasksScreen} from '../features/time/screens/TasksScreen';
 import {TimeReportBody} from '../features/time/screens/TimeReportBody';
@@ -45,6 +47,8 @@ export const PLAN_SCREENS: readonly {name: keyof HomeStackParamList; component: 
   {name: 'MonthGoalScreen', component: MonthGoalScreen},
   {name: 'TimeGoalScreen', component: TimeGoalScreen},
   {name: 'AppUseScreen', component: AppUseScreen},
+  {name: 'FigureScreen', component: FigureScreen},
+  {name: 'TogetherScreen', component: TogetherScreen},
   {name: 'TasksScreen', component: TasksScreen},
   {name: 'DiaryScreen', component: DiaryScreen},
   {name: 'DiaryEntryScreen', component: DiaryEntryScreen},

@@ -1,8 +1,11 @@
-import React, {useMemo} from 'react';
+import React, {useMemo, useState} from 'react';
 import {ScrollView, StyleSheet, View} from 'react-native';
 import {useRoute, type RouteProp} from '@react-navigation/native';
 import {useTranslation} from 'react-i18next';
 import {shiftIsoDay} from '../../../../domain/dates';
+import {whenKey} from '../../../../domain/when';
+import {useWhenWords} from '../../../../ui/hooks/useWhenWords';
+import {OpenRow} from '../../../../ui/molecules/OpenRow';
 import {periodKeyOf} from '../../../../domain/period';
 import {MINUTE_MS} from '../../../../domain/time';
 import {busiestHours} from '../../../../domain/timeReport';
@@ -44,6 +47,8 @@ export const AppUseScreen: React.FC = () => {
     params.name,
   );
   const week = length === 'week';
+  const whenWords = useWhenWords();
+  const [pickedHour, setPickedHour] = useState<number | null>(null);
   const bars = useMemo(
     () =>
       (detail?.days ?? []).map(({day, ms}, index) => ({
@@ -162,7 +167,34 @@ export const AppUseScreen: React.FC = () => {
                 <>
                   <SectionHeader title={t('timeReport.byHour')} />
                   <View style={[gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
-                    <HourBars hours={detail.hours} busiest={busiest} spoken={busiestWords} />
+                    <HourBars
+                      hours={detail.hours}
+                      busiest={busiest}
+                      spoken={busiestWords}
+                      picked={pickedHour}
+                      onPick={next => setPickedHour(current => (current === next ? null : next))}
+                      spokenOf={one =>
+                        t('timeReport.daySpoken', {
+                          day: whenWords({weekday: null, hour: one}),
+                          length: formatDuration(detail.hours?.[one] ?? 0),
+                        })
+                      }
+                    />
+                    {pickedHour === null ? null : (
+                      <OpenRow
+                        label={whenWords({weekday: null, hour: pickedHour})}
+                        figure={formatDuration(detail.hours[pickedHour] ?? 0)}
+                        onPress={() =>
+                          navigate('FigureScreen', {
+                            figure: 'phone',
+                            length,
+                            back,
+                            when: whenKey({weekday: null, hour: pickedHour}),
+                          })
+                        }
+                        testID="open-hour"
+                      />
+                    )}
                     <PrimaryText token="meta" color={colors.secondaryText} style={gs.mt10}>
                       {busiestWords}
                     </PrimaryText>

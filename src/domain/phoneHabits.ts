@@ -23,32 +23,40 @@ const middle = (values: readonly number[]): number | null => {
   return sorted[Math.floor((sorted.length - 1) / 2)] ?? null;
 };
 
-export const phoneHabits = (days: readonly ScreenDay[], today: IsoDay): PhoneHabits => {
-  const known = new Map(days.map(day => [day.day, day]));
-  const lived = days.map(({day, spans}) => {
-    const next = known.get(shiftIsoDay(day, 1));
+/** The same three for each day by itself. Put down after midnight, `put` is past 24 hours. */
+export const phoneDays = (days: readonly ScreenDay[], today: IsoDay): Array<PhoneHabits & {day: IsoDay}> => {
+  const byDay = new Map(days.map(day => [day.day, day]));
+  return days.map(({day, spans}) => {
+    const next = byDay.get(shiftIsoDay(day, 1));
     const from = daySpan(day).start + DAWN_MS;
     const until = daySpan(day).end + DAWN_MS;
     const own: Span[] = [...spans, ...(next?.spans ?? [])].filter(({start}) => start >= from && start < until);
-    // Today is not over, and without the next day's row nobody knows how late it got.
-    return {start: daySpan(day).start, spans: own, over: day < today && next !== undefined};
+    const start = daySpan(day).start;
+    const minutes = (moment: number): number => Math.round((moment - start) / MINUTE_MS);
+    const [first] = own;
+    const last = own[own.length - 1];
+    return {
+      day,
+      picked: first ? minutes(first.start) % DAY_MINUTES : null,
+      // Today is not over, and without the next day's row nobody knows how late it got.
+      put: day < today && next !== undefined && last ? minutes(last.end) : null,
+      away: own.reduce<number | null>((longest, span, index) => {
+        const before = own[index - 1];
+        return before && span.start - before.end > (longest ?? 0) ? span.start - before.end : longest;
+      }, null),
+    };
   });
-  const minutes = (moment: number, start: number): number => Math.round((moment - start) / MINUTE_MS) % DAY_MINUTES;
-  const ends = lived.flatMap(({start, spans, over}) => {
-    const last = spans[spans.length - 1];
-    return over && last ? [Math.round((last.end - start) / MINUTE_MS)] : [];
-  });
-  const put = middle(ends);
+};
+
+const known = (values: ReadonlyArray<number | null>): number[] => values.filter(value => value !== null);
+
+export const phoneHabits = (days: readonly ScreenDay[], today: IsoDay): PhoneHabits => {
+  const lived = phoneDays(days, today);
+  const put = middle(known(lived.map(day => day.put)));
+  const away = known(lived.map(day => day.away));
   return {
-    picked: middle(lived.flatMap(({start, spans}) => (spans[0] ? [minutes(spans[0].start, start)] : []))),
+    picked: middle(known(lived.map(day => day.picked))),
     put: put === null ? null : put % DAY_MINUTES,
-    away: lived.reduce<number | null>(
-      (most, {spans}) =>
-        spans.reduce<number | null>((longest, {start}, index) => {
-          const before = spans[index - 1];
-          return before && start - before.end > (longest ?? 0) ? start - before.end : longest;
-        }, most),
-      null,
-    ),
+    away: away.length === 0 ? null : Math.max(...away),
   };
 };

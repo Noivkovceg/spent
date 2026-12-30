@@ -24,7 +24,7 @@ it('opens on the period it was opened from; a tapped bar is another; months star
   await read('2026-11-04', 2);
   const {result} = await renderHookInApp(() => useTimeDetail('activity', 'reading', {length: 'week', back: 1}));
   await waitFor(() => expect(result.current.shown).not.toBeNull());
-  expect(result.current.shown?.current).toBe(false);
+  expect(result.current.shown?.back).toBe(1);
   expect(result.current.shown?.detail.sessions).toHaveLength(1);
 
   await act(async () => result.current.pick('1999-01-01'));
@@ -32,7 +32,6 @@ it('opens on the period it was opened from; a tapped bar is another; months star
   expect(result.current.shown?.detail.sessions).toHaveLength(1);
 
   await act(async () => result.current.chooseLength('month'));
-  await waitFor(() => expect(result.current.shown?.current).toBe(true));
-  expect(result.current.back).toBe(0);
+  await waitFor(() => expect(result.current.shown?.back).toBe(0));
   expect(result.current.shown?.detail.sessions[0]?.startAt).toBe(at('2026-11-04', '08:00'));
 });

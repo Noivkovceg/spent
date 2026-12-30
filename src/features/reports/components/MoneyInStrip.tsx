@@ -1,6 +1,7 @@
 import React, {memo} from 'react';
-import {StyleSheet, View} from 'react-native';
+import {Pressable, StyleSheet, View} from 'react-native';
 import {useTranslation} from 'react-i18next';
+import {Icon} from '../../../ui/atoms/Icons';
 import {PrimaryText} from '../../../ui/atoms/PrimaryText';
 import {Amount} from '../../../ui/atoms/Amount';
 import {useFormatAmount} from '../../../ui/hooks/useFormatAmount';
@@ -31,6 +32,8 @@ interface MoneyInStripProps {
   refunded: number;
   /** Pro: Value change, Unexplained, gaps found and the change in net worth. Without it the card ends at Kept. */
   gaps?: MoneyInGaps | null;
+  /** Opens the month's money in, or its spending; left out for a stretch that is no month. */
+  onOpen?: (what: 'received' | 'spent') => void;
 }
 
 /**
@@ -43,7 +46,7 @@ interface MoneyInStripProps {
  * card carries the whole sum (thesis S4, S6): Kept, then Value change and
  * Unexplained with the gaps found either way, then the change in net worth.
  */
-const MoneyInStripComponent: React.FC<MoneyInStripProps> = ({colors, received, spent, refunded, gaps}) => {
+const MoneyInStripComponent: React.FC<MoneyInStripProps> = ({colors, received, spent, refunded, gaps, onOpen}) => {
   const {t} = useTranslation();
   const formatAmount = useFormatAmount();
   // Refunds above spending read as money back, never "-₹50" (F60, C18).
@@ -55,19 +58,30 @@ const MoneyInStripComponent: React.FC<MoneyInStripProps> = ({colors, received, s
   const share = (value: number) => (whole > 0 ? Math.max(0, Math.min(100, (value / whole) * 100)) : 0);
   const spentShare = share(over ? received : spent);
   const endShare = share(over ? -kept : kept);
-  const figure = (label: string, value: string, color: string, swatch: string, end = false) => (
-    <View
-      style={[gs.gap2, end ? styles.end : undefined]}
+  const figure = (
+    what: 'received' | 'spent',
+    label: string,
+    value: string,
+    color: string,
+    swatch: string,
+    end = false,
+  ) => (
+    <Pressable
+      style={[gs.gap2, gs.minTouch, end ? styles.end : undefined]}
+      disabled={!onOpen}
+      onPress={() => onOpen?.(what)}
       accessible
+      accessibilityRole={onOpen ? 'button' : undefined}
       accessibilityLabel={t('common.fieldValue', {field: label, value})}>
       <View style={[gs.rowCenter, styles.swatchGap]}>
         <View style={[styles.swatch, {backgroundColor: swatch}]} />
         <PrimaryText token="meta" color={colors.secondaryText} numberOfLines={1}>
           {label}
         </PrimaryText>
+        {onOpen ? <Icon name="chevron-right" size={14} color={colors.secondaryText} /> : null}
       </View>
       <Amount color={color}>{value}</Amount>
-    </View>
+    </Pressable>
   );
   const line = (label: string, value: string, strong = false) => (
     <View
@@ -85,17 +99,21 @@ const MoneyInStripComponent: React.FC<MoneyInStripProps> = ({colors, received, s
 
   return (
     <View style={[gs.px14, gs.py12, gs.roundedCard, gs.mb15, {backgroundColor: colors.containerColor}]}>
-      <View
-        style={[gs.rowBetweenCenter, gs.gap8, gs.mb8]}
+      <Pressable
+        style={[gs.rowBetweenCenter, gs.gap8, gs.mb8, gs.minTouch]}
+        disabled={!onOpen}
+        onPress={() => onOpen?.('received')}
         accessible
+        accessibilityRole={onOpen ? 'button' : undefined}
         accessibilityLabel={t('common.fieldValue', {field: t('reports.moneyIn'), value: formatAmount(received)})}>
-        <PrimaryText token="meta" weight="semibold" color={colors.secondaryText} accessibilityRole="header">
+        <PrimaryText token="meta" weight="semibold" color={colors.secondaryText} style={gs.flex1}>
           {t('reports.moneyIn')}
         </PrimaryText>
         <Amount weight="semibold" color={colors.positive}>
           {formatAmount(received)}
         </Amount>
-      </View>
+        {onOpen ? <Icon name="chevron-right" size={18} color={colors.secondaryText} /> : null}
+      </Pressable>
       {whole > 0 ? (
         <View
           style={[
@@ -117,10 +135,10 @@ const MoneyInStripComponent: React.FC<MoneyInStripProps> = ({colors, received, s
         </View>
       ) : null}
       <View style={[gs.row, gs.wrap, gs.justifyBetween, gs.gap8, gs.mt10]}>
-        {figure(t('reports.spent'), formatSpend(spent).text, colors.primaryText, colors.secondaryText)}
+        {figure('spent', t('reports.spent'), formatSpend(spent).text, colors.primaryText, colors.secondaryText)}
         {over
-          ? figure(t('reports.overCameIn'), formatAmount(-kept), colors.owed, colors.owed, true)
-          : figure(t('reports.kept'), formatAmount(kept), colors.primaryText, colors.positiveFill, true)}
+          ? figure('received', t('reports.overCameIn'), formatAmount(-kept), colors.owed, colors.owed, true)
+          : figure('received', t('reports.kept'), formatAmount(kept), colors.primaryText, colors.positiveFill, true)}
       </View>
       {refunded > 0 ? (
         <Amount weight="medium" token="meta" color={colors.secondaryText} style={gs.mt8}>

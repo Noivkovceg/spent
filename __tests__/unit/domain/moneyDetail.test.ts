@@ -33,8 +33,8 @@ const taxis: MoneyRows = {
   refunds: [{title: 'Taxi', amount: 4, categoryId: 'transport', date: '2026-11-24T09:00:00'}],
 };
 const titles = new Map([
-  ['work', 'Work'],
-  ['ride', 'Taxi'],
+  ['work', {title: 'Work', categoryId: 'job'}],
+  ['ride', {title: 'Taxi', categoryId: null}],
 ]);
 
 it('looks at six months, and reads the one before them to set the first beside', () => {
@@ -104,5 +104,35 @@ it('a bill is nobody’s habit, and a month without it has no average', () => {
     each: null,
     parts: [],
     count: 0,
+  });
+});
+
+describe('all the money, and parts of it', () => {
+  it('is everything, or what was paid during something timed', () => {
+    expect(rowsOfSubject(taxis, {of: 'all', key: ''})).toBe(taxis);
+    const during = (of: 'during' | 'duringCategory', key: string): string[] =>
+      rowsOfSubject(taxis, {of, key}, titles).payments.map(({title}) => title);
+    expect(during('during', '*')).toEqual(['Taxi home', 'taxi home', 'Taxi to the market']);
+    expect(during('during', 'work')).toEqual(['Taxi home', 'taxi home']);
+    expect(during('duringCategory', 'job')).toEqual(['Taxi home', 'taxi home']);
+    expect(during('duringCategory', '')).toEqual(['Taxi to the market']);
+  });
+
+  it('is cut down to a weekday or an hour, without bills and without what came back', () => {
+    const rows: MoneyRows = {
+      ...taxis,
+      payments: [
+        ...taxis.payments,
+        paid('2026-11-02', 'Rent', 900, {recurring: true}),
+        paid('2026-11-02', 'Bread', 5), // no time known
+      ],
+    };
+    const cut = (weekday: number | null, hour: number | null) =>
+      rowsOfSubject(rows, {of: 'all', key: ''}, titles, {weekday, hour});
+    // Every payment here was made on a Monday.
+    expect(cut(1, null).payments).toHaveLength(7);
+    expect(cut(2, null).payments).toEqual([]);
+    expect(cut(null, 10).payments.map(({title}) => title)).toEqual(['Bus']);
+    expect(cut(1, null).refunds).toEqual([]);
   });
 });

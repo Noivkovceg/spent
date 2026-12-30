@@ -3,7 +3,15 @@ import {useAppSelector} from '../../../store/hooks';
 import {selectUserId} from '../../../store/slices/userIdSlice';
 import {getTimeReportRows, type TimeReportRows} from '../../../data/services/timeReportService';
 import type {WatchedTable} from '../../../data/services/tableChanges';
-import {activitiesOf, detailPeriods, entriesOfSubject, perPeriod, timeDetail} from '../../../domain/timeDetail';
+import {
+  activitiesOf,
+  detailPeriods,
+  entriesOfSubject,
+  perPeriod,
+  timeDetail,
+  type DetailSubject,
+} from '../../../domain/timeDetail';
+import {readWhen} from '../../../domain/when';
 import type {ReportLength} from '../../../domain/timeReport';
 import {appendErrorLog} from '../../../platform/errorLog';
 import {weekStartOffset, weekStartPreference} from '../../../platform/weekStart';
@@ -15,11 +23,11 @@ import {useMonthStartDay} from '../../../ui/hooks/useMonthStartDay';
 const TABLES: readonly WatchedTable[] = ['time_entries', 'expenses'];
 const NONE: TimeReportRows['entries'] = [];
 
-/** One activity or category over the last weeks or months, and one of those looked at closely. */
+/** Everything, one activity or one category over the last weeks or months, and one of those looked at closely. */
 export const useTimeDetail = (
-  of: 'activity' | 'category',
+  of: DetailSubject['of'],
   key: string,
-  opening: {length: ReportLength; back: number},
+  opening: {length: ReportLength; back: number; when?: string},
 ) => {
   const userId = useAppSelector(selectUserId);
   const today = useToday();
@@ -60,20 +68,22 @@ export const useTimeDetail = (
     if (!read || read.of !== periods || !picked) {
       return null;
     }
-    const entries = entriesOfSubject(kept, {of, key});
-    const detail = timeDetail({entries, paid: read.rows.paid}, picked, read.now);
+    const entries = entriesOfSubject(kept, {of, key}, readWhen(opening.when), read.now);
+    // Of everything, two things at once are one stretch of time, as in the total this opened from.
+    const once = of === 'all';
+    const detail = timeDetail({entries, paid: read.rows.paid}, picked, read.now, once);
     return {
       period: picked.period,
-      /** Whether it is the week or month going on now. */
-      current: back === 0 && picked === periods[periods.length - 1],
-      bars: perPeriod(entries, periods, read.now),
+      /** How many weeks or months ago it was; 0 for the one going on now. */
+      back: back + periods.length - 1 - periods.indexOf(picked),
+      bars: perPeriod(entries, periods, read.now, once),
       detail,
-      activities: of === 'category' ? activitiesOf(detail.sessions, picked.window, read.now) : [],
+      activities: of !== 'activity' ? activitiesOf(detail.sessions, picked.window, read.now) : [],
       /** The timer going on it now, whichever week is looked at. */
       running: entries.find(entry => entry.endAt === null) ?? null,
       now: read.now,
     };
-  }, [read, kept, periods, pickedStart, of, key, back]);
+  }, [read, kept, periods, pickedStart, of, key, back, opening.when]);
 
   const chooseLength = useCallback((next: ReportLength) => {
     setLength(next);
@@ -81,5 +91,5 @@ export const useTimeDetail = (
     setPickedStart(null);
   }, []);
 
-  return {length, chooseLength, back, shown, pick: setPickedStart};
+  return {length, chooseLength, shown, pick: setPickedStart, monthStartDay};
 };

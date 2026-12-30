@@ -18,6 +18,10 @@ import {SPACE, TABS_GAP, gs} from '../../../../ui/globalStyles';
 import {MINUTE_MS} from '../../../../domain/time';
 import {busiestHours} from '../../../../domain/timeReport';
 import {appsDuring} from '../../../../domain/appUse';
+import type {Figure} from '../../../../domain/figures';
+import {whenKey, type When} from '../../../../domain/when';
+import {useWhenWords} from '../../../../ui/hooks/useWhenWords';
+import {OpenRow} from '../../../../ui/molecules/OpenRow';
 import {periodKeyOf, type Period} from '../../../../domain/period';
 import type {IsoDay} from '../../../../domain/types';
 import {formatDisplayDate, getWeekdayShortNames} from '../../../../platform/dateFormat';
@@ -125,6 +129,12 @@ export const TimeReportBody: React.FC<TimeReportBodyProps> = ({renderHeader, par
       hours: report?.weekHours[weekday] ?? [],
     }));
   }, [report, weekOffset]);
+  const [pickedHour, setPickedHour] = useState<number | null>(null);
+  const [square, setSquare] = useState<{key: string; hour: number} | null>(null);
+  const whenWords = useWhenWords();
+  const openWhen = (when: When): void =>
+    navigate('TimeDetailScreen', {of: 'all', key: '', length, back, when: whenKey(when)});
+  const openFigure = (figure: Figure): void => navigate('FigureScreen', {figure, length, back});
   const longest = report?.categories[0]?.ms ?? 1;
   const activities = report?.activities ?? [];
 
@@ -151,6 +161,7 @@ export const TimeReportBody: React.FC<TimeReportBodyProps> = ({renderHeader, par
 
           <HeroCard
             testID="time-report-total"
+            onPress={() => navigate('TimeDetailScreen', {of: 'all', key: '', length, back})}
             label={t('timeReport.total')}
             figure={formatDuration(report?.totalMs ?? 0)}
             note={
@@ -180,11 +191,16 @@ export const TimeReportBody: React.FC<TimeReportBodyProps> = ({renderHeader, par
             <NumberTiles
               testID="time-tiles"
               tiles={[
-                {label: t('timeReport.started'), figure: String(report.count)},
-                {label: t('timeReport.longest'), figure: formatDuration(report.longestMs)},
+                {label: t('timeReport.started'), figure: String(report.count), onPress: () => openFigure('started')},
+                {
+                  label: t('timeReport.longest'),
+                  figure: formatDuration(report.longestMs),
+                  onPress: () => openFigure('longest'),
+                },
                 {
                   label: t('timeReport.daysWith'),
                   figure: String(report.days.filter(({ms}) => ms >= MINUTE_MS).length),
+                  onPress: () => openFigure('daysWith'),
                 },
               ]}
             />
@@ -209,6 +225,13 @@ export const TimeReportBody: React.FC<TimeReportBodyProps> = ({renderHeader, par
                   selectedKey={picked?.day ?? null}
                   onSelect={key => setPickedDay(current => (current === key ? null : key))}
                 />
+                {picked ? (
+                  <OpenRow
+                    label={t('statDetail.seeDay', {day: formatDisplayDate(picked.day, 'weekdayDayMonth')})}
+                    onPress={() => navigate('TabStack', {screen: 'CalendarScreen', params: {day: picked.day}})}
+                    testID="open-day"
+                  />
+                ) : null}
               </View>
 
               <ListSection title={t('timeReport.byCategory')}>
@@ -309,18 +332,64 @@ export const TimeReportBody: React.FC<TimeReportBodyProps> = ({renderHeader, par
 
               <SectionHeader title={t('timeReport.byHour')} />
               <View style={[gs.roundedCard, styles.card, {backgroundColor: colors.containerColor}]}>
-                <HourBars hours={report.hours} busiest={busiest} spoken={busiestWords} />
+                <HourBars
+                  hours={report.hours}
+                  busiest={busiest}
+                  spoken={busiestWords}
+                  picked={pickedHour}
+                  onPick={next => setPickedHour(current => (current === next ? null : next))}
+                  spokenOf={one =>
+                    t('timeReport.daySpoken', {
+                      day: whenWords({weekday: null, hour: one}),
+                      length: formatDuration(report.hours[one] ?? 0),
+                    })
+                  }
+                />
+                {pickedHour === null ? null : (
+                  <OpenRow
+                    label={whenWords({weekday: null, hour: pickedHour})}
+                    figure={formatDuration(report.hours[pickedHour] ?? 0)}
+                    onPress={() => openWhen({weekday: null, hour: pickedHour})}
+                    testID="open-hour"
+                  />
+                )}
                 <PrimaryText token="meta" color={colors.secondaryText} style={gs.mt10}>
                   {busiestWords}
                 </PrimaryText>
                 <View style={styles.weekHours}>
-                  <WeekHours rows={weekHours} spoken={t('timeReport.weekHours')} />
+                  <WeekHours
+                    rows={weekHours}
+                    spoken={t('timeReport.weekHours')}
+                    picked={square}
+                    onPick={next =>
+                      setSquare(current => (current?.key === next.key && current.hour === next.hour ? null : next))
+                    }
+                  />
+                  {square ? (
+                    <OpenRow
+                      label={whenWords({weekday: Number(square.key), hour: square.hour})}
+                      figure={formatDuration(report.weekHours[Number(square.key)]?.[square.hour] ?? 0)}
+                      onPress={() => openWhen({weekday: Number(square.key), hour: square.hour})}
+                      testID="open-square"
+                    />
+                  ) : null}
                 </View>
               </View>
 
               {report.spent > 0 ? (
                 <ListSection title={t('timeReport.paidDuring')}>
-                  <Row icon="wallet" title={t('timeReport.paidTotal', {amount: formatAmount(report.spent)})} />
+                  <Row
+                    icon="wallet"
+                    title={t('timeReport.paidTotal', {amount: formatAmount(report.spent)})}
+                    onPress={() =>
+                      navigate('MoneyDetailScreen', {
+                        of: 'during',
+                        key: '*',
+                        yearMonth: periodKeyOf(period.period.start, monthStartDay),
+                      })
+                    }
+                    testID="open-paid"
+                  />
                 </ListSection>
               ) : null}
             </>

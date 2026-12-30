@@ -102,3 +102,20 @@ it('a category says what it was made of, and each opens its own page', async () 
     back: 0,
   });
 });
+
+it('everything, cut down to a weekday and then to an hour of it', async () => {
+  mockParams = {of: 'all', key: '', length: 'week', back: 0, when: '3-'};
+  await renderInApp(<TimeDetailScreen />);
+  // Wednesday: an hour of reading and twenty minutes of letters.
+  expect(await total().findByText('1 h 20 min')).toBeTruthy();
+  expect(screen.queryByRole('header', {name: 'On which days'})).toBeNull();
+  await fireEvent.press(screen.getByRole('button', {name: /^20:00 – 21:00: 1 h/}));
+  await fireEvent.press(screen.getByTestId('open-hour'));
+  expect(navigate).toHaveBeenLastCalledWith('TimeDetailScreen', {
+    of: 'all',
+    key: '',
+    length: 'week',
+    back: 0,
+    when: '3-20',
+  });
+});

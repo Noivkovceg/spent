@@ -2,6 +2,7 @@ import {getAllExpensesByMonth} from './expenseService';
 import {getRefundRowsByMonth} from './refundService';
 import {getEntriesIn} from './timeService';
 import {windowOf} from '../../domain/goalProgress';
+import type {TimedTitles} from '../../domain/moneyDetail';
 import type {MoneyRows} from '../../domain/moneyReport';
 import type {Period} from '../../domain/period';
 
@@ -26,5 +27,5 @@ export const getMoneyRows = async (userId: string, period: Period): Promise<Mone
 };
 
 /** What was being timed in some days, by the id a payment made meanwhile names. */
-export const getTimedTitles = async (userId: string, period: Period): Promise<ReadonlyMap<string, string>> =>
-  new Map((await getEntriesIn(userId, windowOf(period))).map(({id, title}) => [id, title]));
+export const getTimedTitles = async (userId: string, period: Period): Promise<TimedTitles> =>
+  new Map((await getEntriesIn(userId, windowOf(period))).map(({id, title, categoryId}) => [id, {title, categoryId}]));

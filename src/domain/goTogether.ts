@@ -19,10 +19,10 @@ export type DayRows = Omit<GoalRows, 'payments'> & {
   payments: ReadonlyArray<GoalRows['payments'][number] & {date: string; recurringId?: string | null | undefined}>;
 };
 
-type DayMeasure = 'money' | 'phone' | 'time';
+export type DayMeasure = 'money' | 'phone' | 'time';
 
 /** What some of the days had in them. */
-interface DayMark {
+export interface DayMark {
   of: 'habit' | 'activity' | 'paid';
   title: string;
 }
@@ -117,8 +117,8 @@ const since = (days: readonly IsoDay[]): ((day: IsoDay) => boolean) => {
   return day => first !== null && day >= first;
 };
 
-/** The clearest pairs over `period`, today left out because it is not over. */
-export const goTogether = (rows: DayRows, period: Period, today: IsoDay, now: number): Together[] => {
+/** The days of `period` that are over, what each measured, and what each had in it. */
+const readDays = (rows: DayRows, period: Period, today: IsoDay, now: number) => {
   const days = daysOf(period).filter(day => day < today);
   const dayOf = (date: DateInput): IsoDay => toDayKey(date) as IsoDay; // toDayKey's shape is YYYY-MM-DD
   const chosen = rows.payments.filter(payment => !payment.recurringId);
@@ -141,10 +141,6 @@ export const goTogether = (rows: DayRows, period: Period, today: IsoDay, now: nu
     {measure: 'phone', on: day => phoneOf.get(day)},
     {measure: 'time', on: day => (wasTiming(day) ? msOf.get(day) : undefined)},
   ];
-  /** A thing paid for makes its own day dearer, and an activity its own day longer: that says nothing. */
-  const isItself = (of: DayMark['of'], measure: DayMeasure): boolean =>
-    (of === 'paid' && measure === 'money') || (of === 'activity' && measure === 'time');
-
   const habits = rows.habits.map((habit): Marked => {
     const own = rows.habitEntries.filter(entry => entry.habitId === habit.id);
     const skipped = new Set(own.filter(({state}) => state === 'skipped').map(({day}) => day));
@@ -155,7 +151,7 @@ export const goTogether = (rows: DayRows, period: Period, today: IsoDay, now: nu
       among: day => begun(day) && !skipped.has(day),
     };
   });
-  const marked = [
+  const marked: Marked[] = [
     ...habits,
     ...byName(timed, 'activity', wasTiming),
     ...byName(
@@ -165,16 +161,65 @@ export const goTogether = (rows: DayRows, period: Period, today: IsoDay, now: nu
     ),
   ];
 
+  return {days, measures, marked};
+};
+
+/** A day that counts: what it measured, and whether it had the thing in it. */
+export interface TogetherDay {
+  day: IsoDay;
+  value: number;
+  marked: boolean;
+}
+
+/** The days a thing could have been on whose measure is known. */
+const daysKnown = (
+  days: readonly IsoDay[],
+  {on, among}: Marked,
+  valueOn: (day: IsoDay) => number | undefined,
+): TogetherDay[] =>
+  days.filter(among).flatMap(day => {
+    const value = valueOn(day);
+    return value === undefined ? [] : [{day, value, marked: on.has(day)}];
+  });
+
+/** A thing paid for makes its own day dearer, and an activity its own day longer: that says nothing. */
+const isItself = (of: DayMark['of'], measure: DayMeasure): boolean =>
+  (of === 'paid' && measure === 'money') || (of === 'activity' && measure === 'time');
+
+/** The days behind one of the pairs, in order; empty when the thing is no longer among those looked at. */
+export const togetherDays = (
+  rows: DayRows,
+  period: Period,
+  today: IsoDay,
+  now: number,
+  {mark, measure}: Pick<Together, 'mark' | 'measure'>,
+): TogetherDay[] => {
+  const {days, measures, marked} = readDays(rows, period, today, now);
+  const own = marked.find(one => one.mark.of === mark.of && one.mark.title === mark.title);
+  const by = measures.find(one => one.measure === measure);
+  return own && by ? daysKnown(days, own, by.on) : [];
+};
+
+/** An average day with the thing and one without; null for a side with no days. */
+export const twoSides = (days: readonly TogetherDay[]): {withIt: number | null; without: number | null} => {
+  const side = (marked: boolean): number | null => {
+    const values = days.filter(day => day.marked === marked).map(({value}) => value);
+    return values.length === 0 ? null : mean(values);
+  };
+  return {withIt: side(true), without: side(false)};
+};
+
+/** The clearest pairs over `period`, today left out because it is not over. */
+export const goTogether = (rows: DayRows, period: Period, today: IsoDay, now: number): Together[] => {
+  const {days, measures, marked} = readDays(rows, period, today, now);
   return marked
-    .flatMap(({mark, on, among}) => {
+    .flatMap(thing => {
+      const {mark, on} = thing;
       const pairs = measures.flatMap(({measure, on: valueOn}) => {
         if (isItself(mark.of, measure)) {
           return [];
         }
-        const known = days.filter(among).flatMap(day => {
-          const value = valueOn(day);
-          return value === undefined ? [] : [{value, marked: on.has(day)}];
-        });
+        const known = daysKnown(days, thing, valueOn);
         const yes = known.filter(one => one.marked).map(({value}) => value);
         const no = known.filter(one => !one.marked).map(({value}) => value);
         const [withIt, without] = [mean(yes), mean(no)];
