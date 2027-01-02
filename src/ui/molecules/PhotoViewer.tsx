@@ -3,10 +3,10 @@ import {FlatList, Modal, StyleSheet, View, useWindowDimensions} from 'react-nati
 import {useTranslation} from 'react-i18next';
 import {GestureHandlerRootView} from 'react-native-gesture-handler';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import type {DiaryPhoto} from '../../../domain/diary';
-import {IconButton} from '../../../ui/atoms/IconButton';
-import {PrimaryText} from '../../../ui/atoms/PrimaryText';
-import {SPACE} from '../../../ui/globalStyles';
+import type {DiaryPhoto} from '../../domain/diary';
+import {IconButton} from '../atoms/IconButton';
+import {PrimaryText} from '../atoms/PrimaryText';
+import {SPACE} from '../globalStyles';
 import {ZoomablePhoto} from './ZoomablePhoto';
 
 interface PhotoViewerProps {

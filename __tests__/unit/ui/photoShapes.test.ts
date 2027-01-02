@@ -1,5 +1,5 @@
 /** The shapes the diary's photos are drawn in (Spent). */
-import {shapeOf, shapeOnCard} from '../../../../src/features/diary/photoShapes';
+import {shapeOf, shapeOnCard} from '../../../src/ui/photoShapes';
 
 const photo = (width: number, height: number) => ({name: 'x', width, height});
 

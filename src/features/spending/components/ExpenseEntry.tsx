@@ -21,6 +21,7 @@ import {SPACE, gs} from '../../../ui/globalStyles';
 import {MoneyField} from '../../../ui/molecules/MoneyField';
 import {useExpenseForm, type EditedExpense} from '../hooks/useExpenseForm';
 import {ExpenseRefunds} from './ExpenseRefunds';
+import {ReceiptPhotos} from './ReceiptPhotos';
 import {UsualPayments} from './UsualPayments';
 import {useDailyAllowanceHint} from '../hooks/useDailyAllowanceHint';
 import {Amount} from '../../../ui/atoms/Amount';
@@ -88,6 +89,9 @@ const ExpenseEntryComponent: React.FC<ExpenseEntryProps> = ({editing, draft, car
     expenseAmountError,
     amountIsValid,
     handleAmountBlur,
+    receipts,
+    receiptsNow,
+    setReceipts,
     isValid,
     save,
   } = useExpenseForm(editing, draft, carried?.now, carried?.kept?.spentCategoryId);
@@ -105,6 +109,7 @@ const ExpenseEntryComponent: React.FC<ExpenseEntryProps> = ({editing, draft, car
       during: during.chosen,
       repeat: repeat.choice,
       repeatEnd: repeat.endDate,
+      receipts: receipts.map(({name}) => name).join(),
     },
     !openingCategoryId || selectedCategories.length > 0,
     carried?.opened,
@@ -305,6 +310,9 @@ const ExpenseEntryComponent: React.FC<ExpenseEntryProps> = ({editing, draft, car
             returnKeyType="done"
           />
         )}
+
+        {/* A rule has no receipt: each payment it makes may be given its own. */}
+        {repeat.repeats ? null : <ReceiptPhotos photos={receipts} now={receiptsNow} onChange={setReceipts} />}
 
         {/* Editing only: money that came back on this expense (2.8 refunds). */}
         {editing ? (

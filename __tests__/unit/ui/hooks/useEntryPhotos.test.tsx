@@ -2,28 +2,28 @@
  * Photos on their way into an entry and out of it (Spent): added to those there are at that moment, never
  * more than there is room for, and one taken out goes back where it was.
  */
-import '../../../../../src/i18n';
+import '../../../../src/i18n';
 import {act} from '@testing-library/react-native';
 import {SheetManager} from 'react-native-actions-sheet';
-import type {DiaryPhoto} from '../../../../../src/domain/diary';
-import {useEntryPhotos} from '../../../../../src/features/diary/hooks/useEntryPhotos';
-import * as errorLog from '../../../../../src/platform/errorLog';
-import {photoName} from '../../../../harness/diaryEntry';
-import {dialogsSaid, resetDialogs} from '../../../../harness/mocks/dialogs';
-import {renderHookInApp} from '../../../../harness/render';
+import type {DiaryPhoto} from '../../../../src/domain/diary';
+import {useEntryPhotos} from '../../../../src/ui/hooks/useEntryPhotos';
+import * as errorLog from '../../../../src/platform/errorLog';
+import {photoName} from '../../../harness/diaryEntry';
+import {dialogsSaid, resetDialogs} from '../../../harness/mocks/dialogs';
+import {renderHookInApp} from '../../../harness/render';
 
-jest.mock('../../../../../src/ui/context/DialogContext', () =>
-  require('../../../../harness/mocks/dialogs').dialogContextMock(),
+jest.mock('../../../../src/ui/context/DialogContext', () =>
+  require('../../../harness/mocks/dialogs').dialogContextMock(),
 );
 const mockPick = jest.fn();
-jest.mock('../../../../../src/data/photos', () => ({
+jest.mock('../../../../src/data/photos', () => ({
   hasPhotos: () => true,
   pickPhotos: (room: number) => mockPick(room),
   clearPhotos: async () => undefined,
 }));
 const mockOffer = jest.fn();
-jest.mock('../../../../../src/ui/context/UndoContext', () => ({
-  ...jest.requireActual('../../../../../src/ui/context/UndoContext'),
+jest.mock('../../../../src/ui/context/UndoContext', () => ({
+  ...jest.requireActual('../../../../src/ui/context/UndoContext'),
   useUndo: () => ({offer: mockOffer, hidden: new Set()}),
 }));
 

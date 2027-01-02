@@ -1,10 +1,10 @@
 import React, {useState} from 'react';
 import {Image, StyleSheet, View, type StyleProp, type ViewStyle} from 'react-native';
-import type {DiaryPhoto} from '../../../domain/diary';
-import {photoUri} from '../../../platform/photoUri';
-import {Icon} from '../../../ui/atoms/Icons';
-import {gs} from '../../../ui/globalStyles';
-import {useThemeColors} from '../../../ui/hooks/useThemeColors';
+import type {DiaryPhoto} from '../../domain/diary';
+import {photoUri} from '../../platform/photoUri';
+import {Icon} from '../atoms/Icons';
+import {gs} from '../globalStyles';
+import {useThemeColors} from '../hooks/useThemeColors';
 
 interface PhotoProps {
   photo: DiaryPhoto;

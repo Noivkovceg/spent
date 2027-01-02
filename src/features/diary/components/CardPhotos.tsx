@@ -2,8 +2,8 @@ import React from 'react';
 import {StyleSheet, View} from 'react-native';
 import type {DiaryPhoto} from '../../../domain/diary';
 import {PrimaryText} from '../../../ui/atoms/PrimaryText';
-import {SHOWN_ON_CARD, shapeOnCard, shapeOf} from '../photoShapes';
-import {Photo} from './Photo';
+import {SHOWN_ON_CARD, shapeOnCard, shapeOf} from '../../../ui/photoShapes';
+import {Photo} from '../../../ui/atoms/Photo';
 
 /** An entry's first photos at the head of its card, side by side and as tall as one another. */
 export const CardPhotos: React.FC<{photos: readonly DiaryPhoto[]}> = ({photos}) => {

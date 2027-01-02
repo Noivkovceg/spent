@@ -2,11 +2,11 @@ import React from 'react';
 import {Pressable, ScrollView, StyleSheet} from 'react-native';
 import {useTranslation} from 'react-i18next';
 import Animated from 'react-native-reanimated';
-import type {DiaryPhoto} from '../../../domain/diary';
-import {RADIUS, SPACE} from '../../../ui/globalStyles';
-import {APPEAR, MAKE_ROOM, VANISH} from '../../../ui/motion';
+import type {DiaryPhoto} from '../../domain/diary';
+import {RADIUS, SPACE} from '../globalStyles';
+import {APPEAR, MAKE_ROOM, VANISH} from '../motion';
 import {shapeOf} from '../photoShapes';
-import {Photo} from './Photo';
+import {Photo} from '../atoms/Photo';
 
 interface PhotoStripProps {
   photos: readonly DiaryPhoto[];

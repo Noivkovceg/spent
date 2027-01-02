@@ -29,12 +29,12 @@ import {typeStyle} from '../../../../ui/typeScale';
 import {EntryMoment} from '../../components/EntryMoment';
 import {EntryTools} from '../../components/EntryTools';
 import {ItemsField} from '../../components/ItemsField';
-import {PhotoStrip} from '../../components/PhotoStrip';
-import {PhotoViewer} from '../../components/PhotoViewer';
+import {PhotoStrip} from '../../../../ui/molecules/PhotoStrip';
+import {PhotoViewer} from '../../../../ui/molecules/PhotoViewer';
 import {useDiary} from '../../hooks/useDiary';
 import {useDiaryEditor} from '../../hooks/useDiaryEditor';
 import {useEntryActions} from '../../hooks/useEntryActions';
-import {useEntryPhotos} from '../../hooks/useEntryPhotos';
+import {useEntryPhotos} from '../../../../ui/hooks/useEntryPhotos';
 
 type Opening = Parameters<typeof useDiaryEditor>[1];
 

@@ -1,12 +1,12 @@
 import {useCallback, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {SheetManager} from 'react-native-actions-sheet';
-import {pickPhotos, sharePhotos, takePhoto, type TakenPhotos} from '../../../data/photos';
-import {MAX_PHOTOS, type DiaryPhoto} from '../../../domain/diary';
-import {appendErrorLog, logRejection} from '../../../platform/errorLog';
-import {useDialog} from '../../../ui/context/DialogContext';
-import {useUndo} from '../../../ui/context/UndoContext';
-import {useReportFailure} from '../../../ui/hooks/useReportFailure';
+import {hasPhotos, pickPhotos, sharePhotos, takePhoto, type TakenPhotos} from '../../data/photos';
+import {MAX_PHOTOS, type DiaryPhoto} from '../../domain/diary';
+import {appendErrorLog, logRejection} from '../../platform/errorLog';
+import {useDialog} from '../context/DialogContext';
+import {useUndo} from '../context/UndoContext';
+import {useReportFailure} from '../hooks/useReportFailure';
 
 const codeOf = (error: unknown): unknown =>
   typeof error === 'object' && error !== null && 'code' in error ? error.code : undefined;
@@ -96,5 +96,12 @@ export const useEntryPhotos = (now: () => readonly DiaryPhoto[], change: (photos
 
   const share = useCallback((photo: DiaryPhoto) => logRejection(sharePhotos([photo.name], '', t('common.share'))), [t]);
 
-  return {busy, add, remove, share};
+  return {
+    /** Whether this phone can add any. */
+    canAdd: hasPhotos(),
+    busy,
+    add,
+    remove,
+    share,
+  };
 };

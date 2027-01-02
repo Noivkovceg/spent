@@ -1,4 +1,4 @@
-import type {DiaryPhoto} from '../../domain/diary';
+import type {DiaryPhoto} from '../domain/diary';
 
 /** Width to height, within what still looks like a photo and not a stripe. */
 const NARROWEST = 0.6;

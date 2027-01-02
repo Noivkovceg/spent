@@ -27,6 +27,7 @@ import {useDialog} from '../../../ui/context/DialogContext';
 import {useTranslation} from 'react-i18next';
 import {useFormatAmount} from '../../../ui/hooks/useFormatAmount';
 import {useLinkedConfirm} from '../../../ui/hooks/useLinkedConfirm';
+import type {DiaryPhoto} from '../../../domain/diary';
 import type {EntryFields, QuickAddDraft} from '../../../ui/quickAddDraft';
 
 /** How long typing must pause before the title is looked up in the history (2.8). */
@@ -42,6 +43,8 @@ const TITLE_MAX = 25;
  */
 const titleOrCategory = (typed: string, categoryName: string): string =>
   typed.trim() ? typed : categoryName.slice(0, TITLE_MAX);
+
+const NO_RECEIPTS: readonly DiaryPhoto[] = [];
 
 /** The transaction being edited, as read from the database (M19). */
 export type EditedExpense = ExpenseWithCategory;
@@ -89,6 +92,14 @@ export const useExpenseForm = (
   const [expenseTitle, setExpenseTitle] = useState(editing?.title ?? draft?.title ?? carried?.text ?? '');
   const [expenseDescription, setExpenseDescription] = useState(editing?.description ?? '');
   const paidIn = usePaidIn(editing?.paidIn, carried);
+  // Kept beside the state as well: a photo comes back from the camera long after the page drew.
+  const [receipts, showReceipts] = useState<readonly DiaryPhoto[]>(editing?.receipts ?? NO_RECEIPTS);
+  const receiptsRef = useRef(receipts);
+  const receiptsNow = useCallback(() => receiptsRef.current, []);
+  const setReceipts = useCallback((photos: readonly DiaryPhoto[]) => {
+    receiptsRef.current = photos;
+    showReceipts(photos);
+  }, []);
   const [expenseAmount, setExpenseAmount] = useState(
     // An edit shows what was typed: the 20 dollars, not what they came to.
     editing
@@ -289,6 +300,7 @@ export const useExpenseForm = (
           account.chosen,
           during.chosen,
           paidIn.paidIn(expenseAmount),
+          receipts,
         );
       } else if (repeating && repeat.cadence !== null && ruleAccountId !== undefined) {
         await saveRepeating(
@@ -307,6 +319,7 @@ export const useExpenseForm = (
           accountId: account.chosen,
           timeEntryId: during.chosen,
           paidIn: paidIn.paidIn(expenseAmount),
+          receipts,
         });
       }
     } catch (error) {
@@ -333,6 +346,7 @@ export const useExpenseForm = (
     createdAt,
     account.chosen,
     during.chosen,
+    receipts,
     repeating,
     repeat.cadence,
     repeat.endDate,
@@ -440,6 +454,9 @@ export const useExpenseForm = (
     /** The amount is one that can be saved: the pinned button may name it ("Add ₹130", D-G). */
     amountIsValid,
     handleAmountBlur,
+    receipts,
+    receiptsNow,
+    setReceipts,
     isValid,
     save,
   };

@@ -3,8 +3,8 @@ import {StyleSheet} from 'react-native';
 import {Gesture, GestureDetector} from 'react-native-gesture-handler';
 import Animated, {ReduceMotion, useAnimatedStyle, useSharedValue, withTiming} from 'react-native-reanimated';
 import {scheduleOnRN} from 'react-native-worklets';
-import type {DiaryPhoto} from '../../../domain/diary';
-import {Photo} from './Photo';
+import type {DiaryPhoto} from '../../domain/diary';
+import {Photo} from '../atoms/Photo';
 
 interface ZoomablePhotoProps {
   photo: DiaryPhoto;

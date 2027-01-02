@@ -1,5 +1,5 @@
 import {itemsOf, type DiaryEntry} from '../../domain/diary';
-import {shapeOnCard} from './photoShapes';
+import {shapeOnCard} from '../../ui/photoShapes';
 
 /** How much of an entry its card shows. */
 export const CARD_LINES = 9;
