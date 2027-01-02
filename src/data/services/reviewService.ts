@@ -13,13 +13,13 @@ import {getRefundRowsByMonth} from './refundService';
 import {getScreenDays} from './screenTimeService';
 import {getEntriesIn} from './timeService';
 import {windowOf} from '../../domain/goalProgress';
-import type {FigureRows} from '../../domain/figures';
 import type {DayRows} from '../../domain/goTogether';
 import {lookBack} from '../../domain/habitDays';
 import type {ReviewRows} from '../../domain/monthFindings';
 import {shiftIsoDay} from '../../domain/dates';
 import {lastDayOf, type Period} from '../../domain/period';
 import type {Span, TimeEntryData} from '../../domain/time';
+import type {YearRows} from '../../domain/yearReview';
 import type {TaskProgress} from '../../domain/taskGroups';
 
 /** What the monthly review, its goals and the to-do list read across tables. Nothing here writes. */
@@ -128,8 +128,7 @@ export const getWeekStatRows = async (userId: string, both: Period) => {
 /** A habit's entries are read from this many days before a month, to know whether it had begun by then. */
 const HABIT_LOOK_BACK = 31;
 
-/** What the goals of a month are measured by. */
-export const getGoalRows = async (userId: string, period: Period): Promise<DayRows> => {
+const readDayRows = async (userId: string, period: Period) => {
   const [payments, refunds, entries, habits, habitEntries, screen] = await Promise.all([
     getAllExpensesByMonth(userId, period),
     getRefundRowsByMonth(userId, period),
@@ -142,9 +141,12 @@ export const getGoalRows = async (userId: string, period: Period): Promise<DayRo
   return {payments, refunds, entries, habits, habitEntries, screen};
 };
 
-/** What one figure of Stats is worked out from: the same, and the money that came in. */
-export const getFigureRows = async (userId: string, period: Period): Promise<FigureRows> => {
-  const [rows, incomes] = await Promise.all([getGoalRows(userId, period), getIncomesByMonth(userId, period)]);
+/** What the goals of a month are measured by. */
+export const getGoalRows = (userId: string, period: Period): Promise<DayRows> => readDayRows(userId, period);
+
+/** What one figure of Stats, or a whole year, is worked out from: the same, and the money that came in. */
+export const getFigureRows = async (userId: string, period: Period): Promise<YearRows> => {
+  const [rows, incomes] = await Promise.all([readDayRows(userId, period), getIncomesByMonth(userId, period)]);
   return {...rows, incomes};
 };
 

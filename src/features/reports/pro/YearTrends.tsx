@@ -6,6 +6,7 @@ import {gapsAreNil} from '../../../domain/positions';
 import {categorySeries, rangeTotal, topCategories, trendColumns, type TrendPoint} from '../../../domain/trends';
 import {formatBalance, signedAmount} from '../../../ui/accountWords';
 import {PrimaryText} from '../../../ui/atoms/PrimaryText';
+import {navigate} from '../../../platform/navigationUtils';
 import {formatDisplayDate} from '../../../platform/dateFormat';
 import {SPACE, gs} from '../../../ui/globalStyles';
 import {useFormatAmount} from '../../../ui/hooks/useFormatAmount';
@@ -212,6 +213,11 @@ export const YearTrends: React.FC<YearTrendsProps> = ({trends, range, nameOf, ca
           {shown.length === 1 ? t('trends.oneYear') : t('trends.monthStillRunning', {month: runningKey})}
         </PrimaryText>
         <OpenRow label={t('trends.yearByMonths', {year: selected.key})} onPress={open} testID="open-year" />
+        <OpenRow
+          label={t('yearReview.open', {year: selected.key})}
+          onPress={() => navigate('YearReviewScreen', {year: Number(selected.key)})}
+          testID="open-year-review"
+        />
       </View>
 
       <TrendCategoryRows

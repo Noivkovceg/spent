@@ -75,6 +75,10 @@ export const yearPeriod = (year: number, monthStartDay: number = DEFAULT_MONTH_S
   next: periodFor(`${year + 1}-01`, monthStartDay).start,
 });
 
+/** The keys of the twelve months of a year. */
+export const monthKeysOf = (year: number): string[] =>
+  Array.from({length: 12}, (_, index) => shiftPeriodKey(`${year}-01`, index));
+
 /**
  * The year before `year`, only as far as it had come a year before `today`: what a year still running
  * can fairly be held against. On 29 February it goes up to the 28th.

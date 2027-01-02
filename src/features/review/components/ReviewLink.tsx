@@ -1,6 +1,6 @@
 import React from 'react';
 import {useTranslation} from 'react-i18next';
-import {periodFor, periodKeyOf, type Period} from '../../../domain/period';
+import {periodFor, periodKeyOf, yearOfKey, type Period} from '../../../domain/period';
 import {navigate} from '../../../platform/navigationUtils';
 import {ListSection} from '../../../ui/molecules/ListSection';
 import {Row} from '../../../ui/molecules/Row';
@@ -26,6 +26,13 @@ export const ReviewLink: React.FC<{period: Period}> = ({period}) => {
         title={t('review.openReview', {month: monthTitleOf(periodFor(month, monthStartDay)).shown})}
         onPress={() => navigate('MonthReviewScreen', {month})}
         testID="open-review"
+      />
+      <Row
+        icon="calendar-days"
+        tint={colors.accent}
+        title={t('yearReview.open', {year: yearOfKey(month)})}
+        onPress={() => navigate('YearReviewScreen', {year: yearOfKey(month)})}
+        testID="open-year-review"
       />
     </ListSection>
   );

@@ -21,6 +21,7 @@ import {ReviewLink} from '../features/review/components/ReviewLink';
 import {SwapFor} from '../features/review/components/SwapFor';
 import {TimeGoalsReport} from '../features/review/components/TimeGoalsReport';
 import {MonthGoalScreen} from '../features/review/screens/MonthGoalScreen';
+import {YearReviewScreen} from '../features/review/screens/YearReviewScreen';
 import {MonthReviewScreen} from '../features/review/screens/MonthReviewScreen';
 import {TimeGoalScreen} from '../features/review/screens/TimeGoalScreen';
 import {TogetherScreen} from '../features/review/screens/TogetherScreen';
@@ -44,6 +45,7 @@ export const PLAN_SCREENS: readonly {name: keyof HomeStackParamList; component: 
   {name: 'HabitFormScreen', component: HabitFormScreen},
   {name: 'LoopImportScreen', component: LoopImportScreen},
   {name: 'MonthReviewScreen', component: MonthReviewScreen},
+  {name: 'YearReviewScreen', component: YearReviewScreen},
   {name: 'MonthGoalScreen', component: MonthGoalScreen},
   {name: 'TimeGoalScreen', component: TimeGoalScreen},
   {name: 'AppUseScreen', component: AppUseScreen},

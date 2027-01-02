@@ -42,4 +42,6 @@ it('an earlier month on the page has its own review', async () => {
   await settle();
   await fireEvent.press(screen.getByRole('button', {name: 'Look back on August'}));
   expect(navigate).toHaveBeenLastCalledWith('MonthReviewScreen', {month: '2026-08'});
+  await fireEvent.press(screen.getByRole('button', {name: 'Look back on 2026'}));
+  expect(navigate).toHaveBeenLastCalledWith('YearReviewScreen', {year: 2026});
 });

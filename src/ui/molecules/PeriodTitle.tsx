@@ -24,6 +24,8 @@ interface PeriodTitleProps {
   /** Steps a month; left out, the title is static (the category list) and has no chevrons. */
   onShift?: (delta: -1 | 1) => void;
   canGoForward?: boolean;
+  /** It steps a year, and its chevrons say so. */
+  years?: boolean;
   /** Makes the title open the month picker (▾). */
   onOpenPicker?: () => void;
   /** Words after the month, said with it ("so far" on Trends). */
@@ -49,6 +51,7 @@ const PeriodTitleView: React.FC<PeriodTitleProps> = ({
   size,
   onShift,
   canGoForward = false,
+  years = false,
   onOpenPicker,
   suffix,
   testID,
@@ -97,7 +100,11 @@ const PeriodTitleView: React.FC<PeriodTitleProps> = ({
   }
   return (
     <View testID={testID} style={[styles.row, styles.onGutter]}>
-      <IconButton icon="chevron-left" accessibilityLabel={t('home.previousMonth')} onPress={() => onShift(-1)} />
+      <IconButton
+        icon="chevron-left"
+        accessibilityLabel={t(years ? 'yearReview.previousYear' : 'home.previousMonth')}
+        onPress={() => onShift(-1)}
+      />
       {title}
       <IconButton
         icon="chevron-right"
@@ -106,7 +113,11 @@ const PeriodTitleView: React.FC<PeriodTitleProps> = ({
         // makes the native view non-clickable, the same fall-through. A no-op
         // press swallows it; the label and the dim say there is no next month.
         onPress={canGoForward ? () => onShift(1) : () => undefined}
-        accessibilityLabel={canGoForward ? t('home.nextMonth') : t('home.nextMonthUnavailable')}
+        accessibilityLabel={
+          canGoForward
+            ? t(years ? 'yearReview.nextYear' : 'home.nextMonth')
+            : t(years ? 'yearReview.nextYearUnavailable' : 'home.nextMonthUnavailable')
+        }
         color={canGoForward ? undefined : hexToRgba(colors.primaryText, UNAVAILABLE_ALPHA)}
       />
     </View>

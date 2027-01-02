@@ -80,6 +80,8 @@ export type HomeStackParamList = {
   LoopImportScreen: undefined;
   /** `month`: 'YYYY-MM', the month looked back on; the one before this when left out. */
   MonthReviewScreen: {month?: string} | undefined;
+  /** The year looked back on; this one when left out. */
+  YearReviewScreen: {year?: number} | undefined;
   /** A goal for `month`: one to change, or a new one, filled in from what the review found. */
   MonthGoalScreen: {
     month: string;
