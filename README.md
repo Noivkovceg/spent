@@ -13,7 +13,7 @@ Everything below is built and in use on a phone. Spent is young, so export your 
 - **Diary:** notes and lists with a day, a colour, labels and photos; pin them, put them away, or make one something to do. Each shows on its day in the calendar
 - **Search:** one box finds past spending, time, tasks, events, habits and diary entries
 - **Together:** an expense paid while a timer runs belongs to that timer, and money and time share one list of categories
-- **Stats:** money, time, screen time and trends, by week and month: what grew and what shrank, when in the day and the week, a page for every thing, category, activity and app, and which days go together
+- **Stats:** money, time, screen time and trends, by week and month: what grew and what shrank, when in the day and the week, a page for every thing, category, activity and app, which days go together, the same day of last year, whole years beside each other, and a year in review
 - **Monthly review:** what changed since the month before and what it had to do with, one or two goals for the next, and a "what if": the bus instead of the taxi, in money and in time
 - **Getting around:** on every tab a swipe sideways goes to the day, week or month before or after, and one button brings you back to now. Hold a row to see all you can do with it. What you delete there can be undone
 - **Yours:** no account, no servers, nothing about you leaves the phone. The one thing Spent uses the internet for is a newer version of itself, and only when you ask (see [Updates](#updates)). Export and import everything, including a backup made by zero 3.0.0. If you like, Spent opens only with your phone's own lock
@@ -50,7 +50,7 @@ Spent tells GitHub nothing about you or your records. GitHub does see your inter
 
 ### Your records
 
-Your records are only on your phone. A diary with photos is exported as one `.zip`, with the photos in it.
+Your records are only on your phone. Photos in the diary and of receipts are exported with the rest as one `.zip`.
 
 Every push also builds an APK for trying things: open the **Actions** tab, choose the latest **Build** run, and download `spent-apk`. It is signed with Android's public debug key and installs beside the released one, with records of its own.
 
