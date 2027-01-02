@@ -76,6 +76,20 @@ export const yearPeriod = (year: number, monthStartDay: number = DEFAULT_MONTH_S
 });
 
 /**
+ * The year before `year`, only as far as it had come a year before `today`: what a year still running
+ * can fairly be held against. On 29 February it goes up to the 28th.
+ */
+export const yearBeforeSoFar = (
+  year: number,
+  today: IsoDay,
+  monthStartDay: number = DEFAULT_MONTH_START_DAY,
+): Period => {
+  const monthDay = today.slice(5) === '02-29' ? '02-28' : today.slice(5);
+  const then = `${Number(today.slice(0, 4)) - 1}-${monthDay}` as IsoDay;
+  return {start: yearPeriod(year - 1, monthStartDay).start, next: shiftIsoDay(then, 1)};
+};
+
+/**
  * The key of the period a stored date falls in: its calendar month, or the
  * month before when its day comes before the start day (the 3rd, with months
  * starting on the 7th, still belongs to last month's period).

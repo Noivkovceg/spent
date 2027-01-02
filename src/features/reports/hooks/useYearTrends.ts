@@ -1,7 +1,9 @@
 import {useCallback} from 'react';
 import {getFirstRecordDay, getTrends} from '../../../data/services/trendsService';
 import type {WatchedTable} from '../../../data/services/tableChanges';
-import {periodKeyOf, yearOfKey} from '../../../domain/period';
+import {shiftIsoDay, todayIsoDay} from '../../../domain/dates';
+import {lastDayOf, periodKeyOf, yearBeforeSoFar, yearOfKey} from '../../../domain/period';
+import type {IsoDay} from '../../../domain/types';
 import {isActiveMonth, trendYears, type TrendPoint} from '../../../domain/trends';
 import {appendErrorLog} from '../../../platform/errorLog';
 import {monthKeyNow} from '../../../pro/monthStart';
@@ -19,6 +21,17 @@ const TABLES: readonly WatchedTable[] = [
   'screen_days',
 ];
 
+/** Records that began this many days into last year, or later, leave too much of it out to pass over. */
+const LATE_START_DAYS = 31;
+
+/** Last year up to this day of it. */
+interface SameDayBefore {
+  point: TrendPoint;
+  day: IsoDay;
+  /** The first day with money, when that was well after last year began: less of it was written down. */
+  since: string | null;
+}
+
 export interface YearFigures {
   /** Every year with a record of any kind, oldest first, up to this one. */
   all: readonly TrendPoint[];
@@ -26,6 +39,8 @@ export interface YearFigures {
   shown: readonly TrendPoint[];
   /** This year: not over, so drawn paler and said "so far". */
   runningKey: string;
+  /** Null when last year had no money in it by this day. */
+  before: SameDayBefore | null;
   failed: boolean;
 }
 
@@ -43,12 +58,25 @@ export const useYearTrends = (on: boolean): YearFigures | null => {
     try {
       const first = await getFirstRecordDay(userId);
       const from = first === null ? thisYear : yearOfKey(periodKeyOf(first, monthStartDay));
-      const all = await getTrends(userId, trendYears(from, thisYear, monthStartDay));
+      const soFar = yearBeforeSoFar(thisYear, todayIsoDay(), monthStartDay);
+      const [all, [point], firstMoney] = await Promise.all([
+        getTrends(userId, trendYears(from, thisYear, monthStartDay)),
+        getTrends(userId, [{key: String(thisYear - 1), period: soFar}]),
+        getFirstRecordDay(userId, 'money'),
+      ]);
+      const before: SameDayBefore | null =
+        point && isActiveMonth(point)
+          ? {
+              point,
+              day: lastDayOf(soFar),
+              since: firstMoney !== null && firstMoney >= shiftIsoDay(soFar.start, LATE_START_DAYS) ? firstMoney : null,
+            }
+          : null;
       const firstPaid = all.findIndex(isActiveMonth);
-      return {all, shown: firstPaid < 0 ? [] : all.slice(firstPaid), runningKey, failed: false};
+      return {all, shown: firstPaid < 0 ? [] : all.slice(firstPaid), runningKey, before, failed: false};
     } catch (error) {
       appendErrorLog(error, false);
-      return {all: [], shown: [], runningKey, failed: true};
+      return {all: [], shown: [], runningKey, before: null, failed: true};
     }
   }, [on, userId, thisYear, monthStartDay]);
   return useFreshRead(load, TABLES);

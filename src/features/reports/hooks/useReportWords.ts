@@ -16,7 +16,7 @@ import type {ReportWords} from '../reportDocs';
  */
 export const useReportWords = () => {
   const {t} = useTranslation();
-  const money = useFormatAmount();
+  const money = useFormatAmount({evenHidden: true});
   const currencyCode = useAppSelector(selectCurrencyCode);
   return useMemo(() => {
     const words: ReportWords = {

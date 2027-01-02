@@ -21,6 +21,7 @@ import {
   rangePeriod,
   shiftPeriodKey,
   toMonthStartDay,
+  yearBeforeSoFar,
   yearOfKey,
 } from '../../../src/domain/period';
 import {shiftIsoDay, toDayKey} from '../../../src/domain/dates';
@@ -147,5 +148,14 @@ describe('a range the user picked', () => {
 
   it('cannot end before it starts', () => {
     expect(() => rangePeriod(day('2026-11-10'), day('2026-11-09'))).toThrow('cannot end');
+  });
+});
+
+describe('yearBeforeSoFar', () => {
+  it('ends with the same day a year earlier, from the day the year began', () => {
+    expect(yearBeforeSoFar(2027, day('2027-01-02'))).toEqual({start: '2026-01-01', next: '2026-01-03'});
+    // With months from the 7th, 2 January is still in the year before.
+    expect(yearBeforeSoFar(2026, day('2027-01-02'), 7)).toEqual({start: '2025-01-07', next: '2026-01-03'});
+    expect(yearBeforeSoFar(2028, day('2028-02-29')).next).toBe('2027-03-01');
   });
 });

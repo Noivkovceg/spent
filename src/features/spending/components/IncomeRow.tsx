@@ -6,6 +6,7 @@ import {Icon} from '../../../ui/atoms/Icons';
 import {Row, rowCardGap} from '../../../ui/molecules/Row';
 import {SwipeableRow} from '../../../ui/atoms/SwipeableRow';
 import {displayCategoryName} from '../../../i18n/displayNames';
+import {hideFigure, isFigureHidden} from '../../../platform/hiddenAmounts';
 import {formatAmountWithSymbol} from '../../../platform/numberFormat';
 import type {IncomeListItemRow} from '../listRows';
 
@@ -51,6 +52,7 @@ export const IncomeRow: React.FC<IncomeRowProps> = React.memo(
     const tint = income.category?.color || colors.positive;
     const open = useCallback(() => onOpen(income), [onOpen, income]);
     const remove = useCallback(() => onDelete(income.id), [onDelete, income.id]);
+    const paidIn = income.paidIn ? formatAmountWithSymbol(income.paidIn.amount, income.paidIn.currency) : '';
     return (
       <View style={rowCardGap}>
         <SwipeableRow
@@ -83,9 +85,7 @@ export const IncomeRow: React.FC<IncomeRowProps> = React.memo(
               .join(' · ')}
             amount={t('money.inAmount', {amount})}
             amountColor={colors.positive}
-            amountNote={
-              income.paidIn ? formatAmountWithSymbol(income.paidIn.amount, income.paidIn.currency) : undefined
-            }
+            amountNote={isFigureHidden(amount) ? hideFigure(paidIn) : paidIn}
             amountNoteColor={colors.secondaryText}
           />
         </SwipeableRow>

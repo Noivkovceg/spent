@@ -33,7 +33,7 @@ import {fromMoneyUnits, toMoneyUnits} from '../../../domain/money';
  */
 export const useRefundForm = (expense: ExpenseWithCategory, refundId?: string) => {
   const {t} = useTranslation();
-  const formatAmount = useFormatAmount();
+  const formatAmount = useFormatAmount({evenHidden: true});
   const {showAlert} = useDialog();
   const currencyCode = useAppSelector(selectCurrencyCode);
   const [refunds, setRefunds] = useState<RefundData[] | null>(null);

@@ -6,6 +6,7 @@ import {gapsAreNil} from '../../../domain/positions';
 import {categorySeries, rangeTotal, topCategories, trendColumns, type TrendPoint} from '../../../domain/trends';
 import {formatBalance, signedAmount} from '../../../ui/accountWords';
 import {PrimaryText} from '../../../ui/atoms/PrimaryText';
+import {formatDisplayDate} from '../../../platform/dateFormat';
 import {SPACE, gs} from '../../../ui/globalStyles';
 import {useFormatAmount} from '../../../ui/hooks/useFormatAmount';
 import {usePeriodArticulation} from '../../../ui/hooks/usePeriodArticulation';
@@ -75,6 +76,26 @@ export const YearTrends: React.FC<YearTrendsProps> = ({trends, range, nameOf, ca
   const received = formatAmount(selected.received);
   const spent = formatAmount(spentIn(selected));
   const kept = formatBalance(formatAmount, selected.kept);
+  const {before} = trends;
+  /** This year against last year on the same day: the whole of last year would be no match for it. */
+  const sameDay = (): string | null => {
+    if (!running || before === null) {
+      return null;
+    }
+    const then = spentIn(before.point);
+    const change = spentIn(selected) - then;
+    const words = {
+      day: formatDisplayDate(before.day, 'dayMonth'),
+      amount: formatAmount(then),
+      change: formatAmount(Math.abs(change)),
+    };
+    return change === 0
+      ? t('trends.sameDaySame', words)
+      : change > 0
+        ? t('trends.sameDayMore', words)
+        : t('trends.sameDayLess', words);
+  };
+  const sameDayLine = sameDay();
   const rowsLabel = picked ? nameOf(picked) : t('trends.years', {count: shown.length});
 
   return (
@@ -139,6 +160,17 @@ export const YearTrends: React.FC<YearTrendsProps> = ({trends, range, nameOf, ca
             </>
           )}
         </View>
+
+        {sameDayLine === null ? null : (
+          <View style={gs.mt10} testID="same-day-last-year">
+            <PrimaryText token="meta">{sameDayLine}</PrimaryText>
+            {before?.since ? (
+              <PrimaryText token="meta" color={colors.secondaryText}>
+                {t('trends.sameDaySince', {day: formatDisplayDate(before.since, 'dayMonth')})}
+              </PrimaryText>
+            ) : null}
+          </View>
+        )}
 
         {category === null && whole && !gapsAreNil(whole) ? (
           <PrimaryText token="meta" weight="regular" color={colors.secondaryText} style={gs.mt8}>

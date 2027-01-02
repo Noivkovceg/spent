@@ -141,6 +141,8 @@
     "searchPlaceholder": "Search currency..."
   },
   "home": {
+    "hideAmounts": "Hide amounts",
+    "showAmounts": "Show amounts",
     "amountLeftToday": "{{amount}} left today",
     "amountOverToday": "{{amount}} over today",
     "addTransaction": "Add new transaction",
@@ -488,6 +490,8 @@
     "swipeActions": "Swipe to edit or delete",
     "calculator": "Calculator in amount fields",
     "linkFailed": "That link couldn't be opened on this device.",
+    "hideAmounts": "Hide amounts",
+    "hideAmountsHint": "Shows dots instead of sums. The eye on the Money page does the same.",
     "widgetAmounts": "Show amounts on widgets",
     "sectionTimer": "Timer",
     "timerNotice": "Show the running timer",
@@ -1397,6 +1401,10 @@
     "years_one": "{{count}} year",
     "years_other": "{{count}} years",
     "yearByMonths": "See {{year}} month by month",
+    "sameDayMore": "By {{day}} last year you had spent {{amount}}. This year it is {{change}} more.",
+    "sameDayLess": "By {{day}} last year you had spent {{amount}}. This year it is {{change}} less.",
+    "sameDaySame": "By {{day}} last year you had spent {{amount}}, the same as this year.",
+    "sameDaySince": "Your records began on {{day}} last year, so part of it is missing.",
     "oneYear": "There is only one year so far. The next one will stand beside it.",
     "columnLabel": "{{month}}: money in {{received}}, spent {{spent}}, kept {{kept}}",
     "usualLegend": "your usual spending",

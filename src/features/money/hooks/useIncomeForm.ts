@@ -189,7 +189,7 @@ export const useIncomeForm = (
   // the app's undo strip, which names it and shows on the screen this one goes back to. A let-go
   // money in deletes its settlement row too, so it still asks, naming that row (D-M), and goes at once.
   const {offer} = useUndo();
-  const formatAmount = useFormatAmount();
+  const formatAmount = useFormatAmount({evenHidden: true});
   const remove = useCallback(async () => {
     if (!editing) {
       return;

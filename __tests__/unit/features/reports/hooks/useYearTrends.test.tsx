@@ -39,6 +39,7 @@ it('one year alone, then the years before it; money begins with the first year t
   expect(await show()).toMatchObject({
     shown: [{key: '2026', spent: 4070, received: 15000}],
     runningKey: '2026',
+    before: null,
     failed: false,
   });
   await services.createExpense(seed.userId, 'Petrol', 700, '', seed.fuel, '2025-05-05T10:00:00');
@@ -50,6 +51,12 @@ it('one year alone, then the years before it; money begins with the first year t
     ['2025', 700],
     ['2026', 4070],
   ]);
+  // Only what was spent by this day of last year, and its records began in May.
+  await services.createExpense(seed.userId, 'Petrol', 50, '', seed.fuel, '2025-12-30T10:00:00');
+  expect((await show())?.before).toMatchObject({point: {spent: 700}, since: '2025-05-05'});
+  // A first payment in January is no late start.
+  await services.createExpense(seed.userId, 'Petrol', 5, '', seed.fuel, '2025-01-09T10:00:00');
+  expect((await show())?.before).toMatchObject({point: {spent: 705}, since: null});
 });
 
 it('a failed read is logged and said', async () => {

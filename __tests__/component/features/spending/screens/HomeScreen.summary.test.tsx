@@ -23,6 +23,7 @@ import {formatMonthLabel, getMonthNames} from '../../../../../src/platform/dateF
 import {periodFor} from '../../../../../src/domain/period';
 import {monthKeyNow} from '../../../../../src/pro/monthStart';
 import {createRefund} from '../../../../../src/data/services/refundService';
+import {amountsHiddenPreference} from '../../../../../src/platform/hiddenAmounts';
 import {store} from '../../../../../src/store/store';
 import {setUserName} from '../../../../../src/store/slices/userNameSlice';
 
@@ -269,4 +270,18 @@ it('a swipe goes to the month before, never past this one, and one button back',
   await fireEvent.press(screen.getByTestId('go-now'));
   await settle();
   expect(screen.getByRole('button', {name: month(0)})).toBeTruthy();
+});
+
+it('the eye turns every sum on the page into dots, and back', async () => {
+  await moneyIn(50000);
+  await show();
+  const figure = () => within(screen.getByTestId('home-hero')).queryAllByText(/\d/);
+  expect(figure().length).toBeGreaterThan(0);
+  await fireEvent.press(screen.getByTestId('home-eye'));
+  expect(figure()).toHaveLength(0);
+  expect(within(screen.getByTestId('home-hero')).getAllByText(/••••/).length).toBeGreaterThan(0);
+  expect(screen.getByLabelText('home.showAmounts')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByTestId('home-eye'));
+  expect(figure().length).toBeGreaterThan(0);
+  expect(amountsHiddenPreference.get()).toBe(false);
 });

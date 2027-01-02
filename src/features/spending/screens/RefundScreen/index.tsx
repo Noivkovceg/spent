@@ -39,7 +39,7 @@ import {useAccountNames} from '../../hooks/useAccountNames';
 const RefundForm: React.FC<{expense: ExpenseWithCategory; refundId?: string}> = ({expense, refundId}) => {
   const {t} = useTranslation();
   const colors = useThemeColors();
-  const formatAmount = useFormatAmount();
+  const formatAmount = useFormatAmount({evenHidden: true});
   const [showDatePicker, setShowDatePicker] = useState(false);
   const form = useRefundForm(expense, refundId);
   // F143 (A4): Back asks before dropping a change; ready once the refund is read or the remainder prefilled.

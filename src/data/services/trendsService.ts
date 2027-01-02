@@ -76,18 +76,19 @@ const groupInSql = async (userId: string, periods: readonly Period[]): Promise<T
     .unsafeFetchRaw()) as TrendSumsRow[]; // the statement selects exactly these five columns
 
 /** The tables of Stats and where each keeps its day; time is kept as a moment. */
-const DATED = [
+const MONEY = [
   ['expenses', 'date'],
   ['incomes', 'date'],
-  ['time_entries', 'start_at'],
-  ['habit_entries', 'day'],
-  ['screen_days', 'day'],
 ] as const;
+const DATED = [...MONEY, ['time_entries', 'start_at'], ['habit_entries', 'day'], ['screen_days', 'day']] as const;
 
-/** The day of the oldest record Stats can show, or null when there is none: how far back years go. */
-export const getFirstRecordDay = async (userId: string): Promise<string | null> => {
+/**
+ * The day of the oldest record Stats can show, or null when there is none: how far back years go. With
+ * `of` 'money', the oldest money alone.
+ */
+export const getFirstRecordDay = async (userId: string, of: 'all' | 'money' = 'all'): Promise<string | null> => {
   const days = await Promise.all(
-    DATED.map(async ([table, column]) => {
+    (of === 'money' ? MONEY : DATED).map(async ([table, column]) => {
       // unsafeFetchRaw is typed any[]; the columns are the schema's.
       const [row]: Array<Record<string, string | number>> = await database
         .get(table)

@@ -54,7 +54,7 @@ export const TransferScreen = () => {
   const params = useRoute<RouteProp<HomeStackParamList, 'TransferScreen'>>().params;
   const {t} = useTranslation();
   const colors = useThemeColors();
-  const formatAmount = useFormatAmount();
+  const formatAmount = useFormatAmount({evenHidden: true});
   const form = useTransferForm(params?.transferId, {
     fromAccountId: params?.fromAccountId,
     toAccountId: params?.toAccountId,

@@ -37,7 +37,7 @@ export const SettleScreen = () => {
   const target = useRoute<RouteProp<HomeStackParamList, 'SettleScreen'>>().params;
   const {t} = useTranslation();
   const colors = useThemeColors();
-  const formatAmount = useFormatAmount();
+  const formatAmount = useFormatAmount({evenHidden: true});
   const form = useSettleForm(target);
   // F143 (A4): Back asks before dropping a change; ready once the person and accounts are read.
   useDiscardGuard(

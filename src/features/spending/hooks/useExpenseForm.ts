@@ -241,7 +241,7 @@ export const useExpenseForm = (
   const {showAlert} = useDialog();
   const confirmLinked = useLinkedConfirm();
   const {t} = useTranslation();
-  const formatAmount = useFormatAmount();
+  const formatAmount = useFormatAmount({evenHidden: true});
 
   /** An edit the refunds forbid (lower than what came back, or after a refund's day): say which. */
   const explainRefundRule = useCallback(

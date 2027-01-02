@@ -3,7 +3,10 @@ import React, {useCallback, useMemo} from 'react';
 import {AddFab} from '../../../../ui/atoms/AddFab';
 import {StyleSheet, TouchableOpacity, View} from 'react-native';
 import {useTranslation} from 'react-i18next';
+import {amountsHiddenPreference} from '../../../../platform/hiddenAmounts';
 import {navigate} from '../../../../platform/navigationUtils';
+import {IconButton} from '../../../../ui/atoms/IconButton';
+import {usePreference} from '../../../../ui/hooks/usePreference';
 import {TransactionList, type ListScroller} from '../../components/TransactionList';
 import {AppBar} from '../../../../ui/molecules/AppBar';
 import {BackToNow} from '../../../../ui/molecules/BackToNow';
@@ -93,6 +96,8 @@ export const HomeScreen = () => {
     itemCount: list.transactions.length,
   });
 
+  const amountsHidden = usePreference(amountsHiddenPreference);
+  const turnAmounts = useCallback(() => amountsHiddenPreference.set(!amountsHiddenPreference.get()), []);
   const goToThisMonth = useThisMonth(month.select);
   const again = useTabAgain<ListScroller>(goToThisMonth, fabScroll.onScroll);
   const openMonthPicker = useCallback(() => {
@@ -177,7 +182,18 @@ export const HomeScreen = () => {
           testID="home-hero"
           label={t('home.spent')}
           figure={formatBalance(formatAmount, totals.spent)}
-          note={keptLine}>
+          note={keptLine}
+          trailing={
+            <View style={styles.eye}>
+              <IconButton
+                icon={amountsHidden ? 'eye-off' : 'eye'}
+                color={colors.onHeroQuiet}
+                accessibilityLabel={amountsHidden ? t('home.showAmounts') : t('home.hideAmounts')}
+                onPress={turnAmounts}
+                testID="home-eye"
+              />
+            </View>
+          }>
           {gapLine ? (
             <View testID="home-gap-line">
               <PrimaryText token="meta" color={colors.onHeroQuiet}>
@@ -242,6 +258,8 @@ export const HomeScreen = () => {
       </View>
     ),
     [
+      amountsHidden,
+      turnAmounts,
       comingUp,
       greeting,
       gapLine,
@@ -337,6 +355,8 @@ export const HomeScreen = () => {
 };
 
 const styles = StyleSheet.create({
+  // The button's box hangs into the card's padding, so the card stays as tall as it was.
+  eye: {margin: -SPACE.md},
   chip: {maxWidth: '100%'},
   budget: {padding: SPACE.lg, marginBottom: SPACE.md},
 });

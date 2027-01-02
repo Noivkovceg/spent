@@ -64,6 +64,7 @@ it('lists the rows as drawn, with a line under Budget, Backup and What leaves th
       'settings.whatLeavesDevice, settings.whatLeavesDeviceSubtitle',
       'settings.swipeActions',
       'settings.calculator',
+      'settings.hideAmounts, settings.hideAmountsHint',
       'settings.widgetAmounts',
     ]),
   );

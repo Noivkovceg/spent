@@ -485,7 +485,7 @@ export const useTransferForm = (transferId?: string, start: TransferStart = {}) 
   // R5, owner ruling D-N: one move is a single entry, so no confirm; the delete waits behind the
   // app's undo strip, which names it and shows on the screen this one goes back to.
   const {offer} = useUndo();
-  const formatAmount = useFormatAmount();
+  const formatAmount = useFormatAmount({evenHidden: true});
   const deleteDebt = useDebtDelete();
   const remove = useCallback(async () => {
     if (editingDebt) {

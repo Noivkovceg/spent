@@ -54,7 +54,7 @@ export interface SettleParty {
 export const useSettleForm = ({debtorId}: SettleTarget) => {
   const {t} = useTranslation();
   const {showAlert} = useDialog();
-  const formatAmount = useFormatAmount();
+  const formatAmount = useFormatAmount({evenHidden: true});
   const userId = useAppSelector(selectUserId);
   const currencyCode = useAppSelector(selectCurrencyCode);
   const expenseCategories = useAppSelector(selectActiveCategories);

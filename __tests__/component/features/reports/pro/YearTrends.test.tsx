@@ -65,6 +65,17 @@ it('a category takes over the chart, and gives it back', async () => {
   expect(screen.getByLabelText(LAST_YEAR)).toBeOnTheScreen();
 });
 
+it('holds this year against the same day of last year, and a category against its own', async () => {
+  await show();
+  const line = screen.getByTestId('same-day-last-year');
+  expect(line).toHaveTextContent(/last year you had spent ₹700\. This year it is ₹3370 more\.\s*Your records began on/);
+  await fireEvent.press(screen.getByLabelText('Fuel, ₹2350 over 2 years'));
+  expect(screen.getByTestId('same-day-last-year')).toHaveTextContent(/₹700\. This year it is ₹950 more\./);
+  // A year that is over is held against nothing.
+  await fireEvent.press(screen.getByLabelText('2025: ₹700'));
+  expect(screen.queryByTestId('same-day-last-year')).toBeNull();
+});
+
 it('time, phone and habits get the same years', async () => {
   await show();
   expect(Life).toHaveBeenLastCalledWith(

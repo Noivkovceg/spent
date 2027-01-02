@@ -148,7 +148,7 @@ export const ReconcileScreen = () => {
   const {accountId, checkpointId} = useRoute<RouteProp<HomeStackParamList, 'ReconcileScreen'>>().params;
   const {t} = useTranslation();
   const colors = useThemeColors();
-  const formatAmount = useFormatAmount();
+  const formatAmount = useFormatAmount({evenHidden: true});
   const form = useReconcile(accountId, checkpointId);
   // F143 (A4): Back asks before dropping a change; an edited check holds its count once read.
   useDiscardGuard([form.balance, form.pickerDate], !form.editing || form.balance !== '');

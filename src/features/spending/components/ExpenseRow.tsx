@@ -11,6 +11,7 @@ import type {RowExtraAction} from '../../../ui/hooks/useRowActions';
 import {navigate} from '../../../platform/navigationUtils';
 import {refundableRemainder} from '../../../domain/periodMath';
 import {samePaidIn} from '../../../domain/paidIn';
+import {hideFigure, isFigureHidden} from '../../../platform/hiddenAmounts';
 import {formatAmountWithSymbol} from '../../../platform/numberFormat';
 import type {ExpenseWithCategory} from '../../../domain/types';
 import type {ExpenseListRow} from '../listRows';
@@ -85,7 +86,8 @@ export const ExpenseRow: React.FC<ExpenseRowProps> = React.memo(
   }) => {
     const amount = formatAmount(expense.amount);
     // "$20" under what it came to, when it was paid in another currency.
-    const paidIn = expense.paidIn ? formatAmountWithSymbol(expense.paidIn.amount, expense.paidIn.currency) : '';
+    const written = expense.paidIn ? formatAmountWithSymbol(expense.paidIn.amount, expense.paidIn.currency) : '';
+    const paidIn = isFigureHidden(amount) ? hideFigure(written) : written;
     const repeats = showRepeat && Boolean(expense.recurringId);
     const categoryName = expense.category?.name ? displayCategoryName(expense.category.name, t) : undefined;
 

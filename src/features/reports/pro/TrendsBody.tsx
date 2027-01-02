@@ -178,8 +178,11 @@ export const TrendsBody: React.FC<TrendsBodyProps> = ({renderHeader, life: Life}
 
   // Whole units in a sentence: paise in an average are noise.
   const money = (amount: number): string => formatAmount(Math.round(amount));
+  // For the PDF: sent, so never hidden.
   const insightLines = trends.ready
-    ? trends.insights.map(insight => insightText(insight, t, money, categoryName, monthYearOfKey))
+    ? trends.insights.map(insight =>
+        insightText(insight, t, amount => format.money(Math.round(amount)), categoryName, monthYearOfKey),
+      )
     : [];
 
   // A category's own icon for the biggest-category tile ('' for none).

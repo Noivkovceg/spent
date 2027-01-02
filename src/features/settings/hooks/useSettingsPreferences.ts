@@ -13,6 +13,7 @@ import {usePreference} from '../../../ui/hooks/usePreference';
 import {useReportFailure} from '../../../ui/hooks/useReportFailure';
 import type {MmkvPreference} from '../../../platform/mmkvPreference';
 import {weekStartPreference, type WeekStartDay} from '../../../platform/weekStart';
+import {amountsHiddenPreference} from '../../../platform/hiddenAmounts';
 import {widgetAmountsPreference} from '../../../platform/widgetPreferences';
 import {swipeActionsPreference} from '../../../platform/swipeActions';
 import {calculatorPreference} from '../../../platform/calculatorPreference';
@@ -108,6 +109,10 @@ export const useSettingsPreferences = () => {
       setAskHours: (hours: number) => save(timerAskHoursPreference, hours),
       goOn: usePreference(timerGoOnPreference),
       setGoOn: (choice: GoOnChoice) => save(timerGoOnPreference, choice),
+    },
+    amounts: {
+      hidden: usePreference(amountsHiddenPreference),
+      hide: (hidden: boolean) => save(amountsHiddenPreference, hidden),
     },
     // The widget publisher subscribes to this preference and rewrites the snapshot.
     widgetAmounts: {

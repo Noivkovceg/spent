@@ -172,6 +172,13 @@ export const SettingsScreen = () => {
             value={preferences.calculator.enabled}
             onValueChange={preferences.calculator.set}
           />
+          <ToggleRow
+            icon={preferences.amounts.hidden ? 'eye-off' : 'eye'}
+            title={t('settings.hideAmounts')}
+            subtitle={t('settings.hideAmountsHint')}
+            value={preferences.amounts.hidden}
+            onValueChange={preferences.amounts.hide}
+          />
           {/* 2.8 widgets: off writes "••••" instead of every figure into the widget's storage. */}
           <ToggleRow
             icon={preferences.widgetAmounts.shown && !lock.on ? 'eye' : 'eye-off'}

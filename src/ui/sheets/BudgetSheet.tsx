@@ -40,7 +40,7 @@ let keptDraft: KeptDraft | null = null;
 export const BudgetSheet: React.FC<SheetProps<'budget-sheet'>> = React.memo(props => {
   const {t} = useTranslation();
   const colors = useThemeColors();
-  const formatAmount = useFormatAmount();
+  const formatAmount = useFormatAmount({evenHidden: true});
   const payloadScopes = props.payload?.scopes;
   const scopes: BudgetScopeList = useMemo(
     () => payloadScopes ?? [{categoryId: '', name: t('sheets.scopeOverall'), isRecurring: true}],

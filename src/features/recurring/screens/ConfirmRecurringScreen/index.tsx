@@ -42,7 +42,7 @@ const Confirm = ({rule, index}: {rule: RuleData; index: number}) => {
   // B21: a typed amount that Add refuses says why under the field (none before anything is typed).
   const amountError = amount.trim() === '' ? undefined : issues[0]?.message;
   const date = formatDisplayDate(occurrence(rule, index), 'dayMonth');
-  const formatAmount = useFormatAmount();
+  const formatAmount = useFormatAmount({evenHidden: true});
   const userId = useAppSelector(selectUserId);
   const expenseCategories = useAppSelector(selectCategoryData);
   const incomeCategories = useAppSelector(selectIncomeCategories);
