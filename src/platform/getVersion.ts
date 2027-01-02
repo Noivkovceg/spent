@@ -6,6 +6,6 @@
  * §8.3). The migration runner compares it to decide whether a permanent
  * migration failure belongs to the current build.
  */
-const APP_VERSION = '3.4.0';
+const APP_VERSION = '3.5.0';
 
 export const getAppVersion = (): string => APP_VERSION;

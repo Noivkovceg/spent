@@ -128,8 +128,8 @@ android {
         applicationId "io.github.noivkovceg.spent"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 48
-        versionName "3.4.0"
+        versionCode 49
+        versionName "3.5.0"
     }
 
     flavorDimensions "store"
