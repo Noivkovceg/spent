@@ -1,5 +1,6 @@
 import type {ThemeMode} from '../ui/context/ThemeContext';
 import type {WeekStartDay} from '../platform/weekStart';
+import type {GoOnChoice} from '../platform/timerPreferences';
 import React from 'react';
 import {registerSheet, type SheetDefinition, type SheetProps} from 'react-native-actions-sheet';
 import {IconPickerSheet} from '../features/categories/sheets/IconPickerSheet';
@@ -11,6 +12,7 @@ import {ChangeNameSheet} from '../ui/sheets/ChangeNameSheet';
 import {MonthYearPickerSheet} from '../ui/sheets/MonthYearPickerSheet';
 import {ThemePickerSheet} from '../features/settings/sheets/ThemePickerSheet';
 import {TimerAskPickerSheet} from '../features/settings/sheets/TimerAskPickerSheet';
+import {TimerGoOnPickerSheet} from '../features/settings/sheets/TimerGoOnPickerSheet';
 import {WeekStartPickerSheet} from '../features/settings/sheets/WeekStartPickerSheet';
 import {MonthStartPickerSheet} from '../features/settings/sheets/MonthStartPickerSheet';
 import {LanguagePickerSheet} from '../features/settings/sheets/LanguagePickerSheet';
@@ -70,6 +72,9 @@ registerSheet('week-start-picker-sheet', (props: SheetProps<'week-start-picker-s
 ));
 registerSheet('timer-ask-picker-sheet', (props: SheetProps<'timer-ask-picker-sheet'>) => (
   <TimerAskPickerSheet {...props} />
+));
+registerSheet('timer-go-on-picker-sheet', (props: SheetProps<'timer-go-on-picker-sheet'>) => (
+  <TimerGoOnPickerSheet {...props} />
 ));
 registerSheet('month-start-picker-sheet', (props: SheetProps<'month-start-picker-sheet'>) => (
   <MonthStartPickerSheet {...props} />
@@ -202,6 +207,12 @@ declare module 'react-native-actions-sheet' {
         /** Hours; 0 for never. */
         current?: number;
         onSelect?: (hours: number) => void;
+      };
+    }>;
+    'timer-go-on-picker-sheet': SheetDefinition<{
+      payload: {
+        current?: GoOnChoice;
+        onSelect?: (choice: GoOnChoice) => void;
       };
     }>;
     'month-start-picker-sheet': SheetDefinition<{

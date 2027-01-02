@@ -16,7 +16,13 @@ import {weekStartPreference, type WeekStartDay} from '../../../platform/weekStar
 import {widgetAmountsPreference} from '../../../platform/widgetPreferences';
 import {swipeActionsPreference} from '../../../platform/swipeActions';
 import {calculatorPreference} from '../../../platform/calculatorPreference';
-import {timerAskHoursPreference, timerDuePreference, timerNoticePreference} from '../../../platform/timerPreferences';
+import {
+  timerAskHoursPreference,
+  timerDuePreference,
+  timerGoOnPreference,
+  timerNoticePreference,
+  type GoOnChoice,
+} from '../../../platform/timerPreferences';
 
 /**
  * Settings' Personalisation and Preferences sections: each setting's value
@@ -100,6 +106,8 @@ export const useSettingsPreferences = () => {
       setSaysDue: (says: boolean) => save(timerDuePreference, says),
       askHours: usePreference(timerAskHoursPreference),
       setAskHours: (hours: number) => save(timerAskHoursPreference, hours),
+      goOn: usePreference(timerGoOnPreference),
+      setGoOn: (choice: GoOnChoice) => save(timerGoOnPreference, choice),
     },
     // The widget publisher subscribes to this preference and rewrites the snapshot.
     widgetAmounts: {

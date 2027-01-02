@@ -10,9 +10,7 @@ import {TurnPages} from '../../../ui/molecules/TurnPages';
 import {HintDisclosure} from '../../../ui/molecules/HintDisclosure';
 import {SegmentedControl} from '../../../ui/molecules/SegmentedControl';
 import {tileIcon} from '../trendTileIcon';
-import {Amount} from '../../../ui/atoms/Amount';
 import {useThemeColors} from '../../../ui/hooks/useThemeColors';
-import {useLargeText} from '../../../ui/hooks/useLargeText';
 import {useFormatAmount} from '../../../ui/hooks/useFormatAmount';
 import {useMonthStartDay} from '../../../ui/hooks/useMonthStartDay';
 import {useAppSelector} from '../../../store/hooks';
@@ -22,7 +20,7 @@ import {formatMonthLabel, getMonthNames, getMonthNamesShort} from '../../../plat
 import {logRejection} from '../../../platform/errorLog';
 import {navigate} from '../../../platform/navigationUtils';
 import {monthKeyNow} from '../../../pro/monthStart';
-import {monthIndexOfKey, monthsBefore, periodFor} from '../../../domain/period';
+import {monthIndexOfKey, monthsBefore, periodFor, yearOfKey} from '../../../domain/period';
 import {gapsAreNil} from '../../../domain/positions';
 import {
   categorySeries,
@@ -38,11 +36,14 @@ import {gs, SPACE, TABS_GAP} from '../../../ui/globalStyles';
 import {useBottomBarSpace} from '../../../ui/context/BottomBarContext';
 import {TrendCategoryRows} from '../components/TrendCategoryRows';
 import {TrendColumns} from '../components/TrendColumns';
+import {TrendFigure} from '../components/TrendFigure';
 import {TrendTiles} from '../components/TrendTiles';
 import {TREND_CHOICES, useTrends, type TrendLength} from '../hooks/useTrends';
+import {useYearTrends} from '../hooks/useYearTrends';
 import {useReportWords} from '../hooks/useReportWords';
 import {useSharePdf} from '../hooks/useSharePdf';
 import {insightText} from '../insightText';
+import {YearTrends} from './YearTrends';
 import {trendsReportDoc} from '../reportDocs';
 import {formatBalance, signedAmount} from '../../../ui/accountWords';
 import {usePeriodArticulation} from '../../../ui/hooks/usePeriodArticulation';
@@ -86,6 +87,8 @@ const periodWords = (point: TrendPoint, thisYear: string) => ({
  * user's own entries, read by the same rules as Home and Reports; nothing is
  * forecast and nothing is advised.
  *
+ * "Years" puts whole years beside each other instead (YearTrends).
+ *
  * A body, not a screen (RP7, design audit 2026-12): Reports shows it as its
  * second tab under one bar, and the Trends route keeps it for a link. It
  * lives in `pro/`, so only ProStack imports it (law L8).
@@ -94,12 +97,13 @@ export const TrendsBody: React.FC<TrendsBodyProps> = ({renderHeader, life: Life}
   const {t} = useTranslation();
   const barSpace = useBottomBarSpace();
   const colors = useThemeColors();
-  const largeText = useLargeText();
   const formatAmount = useFormatAmount();
-  const [length, setLength] = useState<TrendLength>(6);
+  const [length, setLength] = useState<TrendLength | 'years'>(6);
+  const asYears = length === 'years';
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [pickedKey, setPickedKey] = useState<string | null>(null);
-  const trends = useTrends(length);
+  const trends = useTrends(length === 'years' ? 12 : length);
+  const years = useYearTrends(asYears);
   // F63 (A-023, I-045): the window ends at the month chosen in Month, and the chevrons step it.
   const nav = useMonthNavigation();
   const {shiftMonth, handleMonthYearSelect: selectMonth} = nav;
@@ -118,6 +122,14 @@ export const TrendsBody: React.FC<TrendsBodyProps> = ({renderHeader, life: Life}
     },
     [selectMonth],
   );
+  /** From a year to its months: twelve of them, up to its last, or to this month while it runs. */
+  const openYear = (year: string): void => {
+    const now = monthKeyNow();
+    const last = `${year}-12`;
+    const key = last < now ? last : now;
+    setLength(12);
+    goToMonth(monthIndexOfKey(key), yearOfKey(key));
+  };
   const goToThisMonth = useThisMonth(goToMonth);
   const again = useTabAgain<ScrollViewInstance>(goToThisMonth);
   const categories = useAppSelector(selectCategoryData);
@@ -281,7 +293,30 @@ export const TrendsBody: React.FC<TrendsBodyProps> = ({renderHeader, life: Life}
     };
   });
 
+  const shareYears = (points: readonly TrendPoint[]) => {
+    const [from, to] = [points[0]?.key ?? '', points.at(-1)?.key ?? ''];
+    return pdf.share(
+      () =>
+        trendsReportDoc(
+          {
+            rangeLabel: from === to ? from : t('reports.rangeLabel', {from, to}),
+            months: points.map(point => ({label: soFarYear(point), point})),
+            insights: [],
+            categories: categories.map(item => ({id: item.id ?? '', name: displayCategoryName(item.name, t)})),
+          },
+          {...words, month: t('trends.year')},
+          format,
+        ),
+      `zero trends ${from} ${to}`,
+    );
+  };
+  const soFarYear = ({key}: TrendPoint): string =>
+    key === years?.runningKey ? t('trends.thisMonthSoFar', {month: key}) : key;
+
   const sharePdf = () => {
+    if (asYears) {
+      return shareYears(years?.shown ?? []);
+    }
     const first = shown[0];
     const last = shown.at(-1);
     if (!first || !last) {
@@ -323,32 +358,7 @@ export const TrendsBody: React.FC<TrendsBodyProps> = ({renderHeader, life: Life}
     value: string,
     onPress: () => void,
     more?: {color?: string; swatch?: string; note?: string},
-  ) => (
-    // TRD-026 (F78): at large text a third of the row split "Spent" into "Spe/nt"; each figure takes the row.
-    <TouchableOpacity
-      key={key}
-      style={largeText ? styles.figureWhole : styles.figure}
-      accessible
-      accessibilityRole="button"
-      accessibilityLabel={spoken}
-      activeOpacity={0.7}
-      onPress={onPress}>
-      <View style={[gs.rowCenter, gs.gap4]}>
-        {more?.swatch ? <View style={[styles.swatch, {backgroundColor: more.swatch}]} /> : null}
-        <PrimaryText token="meta" color={colors.secondaryText}>
-          {label}
-        </PrimaryText>
-      </View>
-      <Amount token="barTitle" weight="semibold" color={more?.color}>
-        {value}
-      </Amount>
-      {more?.note ? (
-        <PrimaryText token="meta" color={colors.secondaryText}>
-          {more.note}
-        </PrimaryText>
-      ) : null}
-    </TouchableOpacity>
-  );
+  ) => <TrendFigure key={key} label={label} spoken={spoken} value={value} onPress={onPress} {...more} />;
   const fieldValue = (field: string, value: string): string => t('common.fieldValue', {field, value});
 
   // The share action for whichever bar sits above (PD1, RP7): a 48 IconButton. No ProSlot (X24): this
@@ -357,16 +367,37 @@ export const TrendsBody: React.FC<TrendsBodyProps> = ({renderHeader, life: Life}
     <IconButton
       icon="share-2"
       onPress={() => logRejection(sharePdf())}
-      disabled={!trends.ready || trends.empty}
+      disabled={asYears ? !years?.shown.length : !trends.ready || trends.empty}
       busy={pdf.sharing}
       accessibilityLabel={t('reports.sharePdf')}
     />
   );
   const thisYear = String(new Date().getFullYear());
+  const range = (
+    <SegmentedControl<TrendLength | 'years'>
+      width="content"
+      options={[
+        ...TREND_CHOICES.map(key => ({
+          key,
+          label: t(`trends.range${key}`),
+          spoken: t('trends.months', {count: key}),
+        })),
+        {key: 'years', label: t('trends.rangeYears'), spoken: t('trends.wholeYears')},
+      ]}
+      value={length}
+      onChange={setLength}
+    />
+  );
 
   return (
     <>
-      <TurnPages at={nav.yearMonth} onTurn={shift} canGoForward={nav.canGoForward} head={renderHeader(share)}>
+      <TurnPages
+        at={nav.yearMonth}
+        onTurn={shift}
+        canGoForward={nav.canGoForward}
+        // All the years are on the page: there is none to turn to.
+        off={asYears}
+        head={renderHeader(share)}>
         <ScrollView
           ref={again.scroller}
           onScroll={again.onScroll}
@@ -374,16 +405,30 @@ export const TrendsBody: React.FC<TrendsBodyProps> = ({renderHeader, life: Life}
           testID="trends-body"
           showsVerticalScrollIndicator={false}
           contentContainerStyle={[styles.scroll, {paddingBottom: barSpace + SPACE.xl}]}>
-          {!trends.ready ? (
+          {asYears ? (
+            years && (
+              <YearTrends
+                trends={years}
+                range={range}
+                nameOf={soFarYear}
+                categoryName={categoryName}
+                onOpen={openYear}
+              />
+            )
+          ) : !trends.ready ? (
             trends.failed ? (
               <PrimaryText token="meta" color={colors.error} accessibilityLiveRegion="polite">
                 {t('trends.loadFailed')}
               </PrimaryText>
             ) : null
           ) : trends.empty || !selected || !newest ? (
-            <PrimaryText token="meta" color={colors.secondaryText}>
-              {t('trends.empty')}
-            </PrimaryText>
+            <View style={card}>
+              {/* Nothing in these months may still be something in the years. */}
+              {range}
+              <PrimaryText token="meta" color={colors.secondaryText} style={gs.mt10}>
+                {t('trends.empty')}
+              </PrimaryText>
+            </View>
           ) : (
             <>
               <View style={card}>
@@ -397,16 +442,7 @@ export const TrendsBody: React.FC<TrendsBodyProps> = ({renderHeader, life: Life}
                     canGoForward={nav.canGoForward}
                     testID="trends-period"
                   />
-                  <SegmentedControl
-                    width="content"
-                    options={TREND_CHOICES.map(key => ({
-                      key,
-                      label: t(`trends.range${key}`),
-                      spoken: t('trends.months', {count: key}),
-                    }))}
-                    value={length}
-                    onChange={setLength}
-                  />
+                  {range}
                 </View>
 
                 {/* The figures of the tapped month. They wrap onto more lines when the text is large. */}
@@ -567,7 +603,18 @@ export const TrendsBody: React.FC<TrendsBodyProps> = ({renderHeader, life: Life}
               </View>
             </>
           )}
-          {Life && trends.ready ? (
+          {Life && asYears && years ? (
+            <Life
+              span="years"
+              months={years.all.map(point => ({
+                key: point.key,
+                period: point.period,
+                label: point.key,
+                name: soFarYear(point),
+              }))}
+            />
+          ) : null}
+          {Life && !asYears && trends.ready ? (
             <Life
               months={shown.map(point => ({
                 key: point.key,
@@ -579,7 +626,7 @@ export const TrendsBody: React.FC<TrendsBodyProps> = ({renderHeader, life: Life}
           ) : null}
         </ScrollView>
       </TurnPages>
-      <BackToNow away={!nav.isCurrentMonth} label={t('common.thisMonth')} onPress={goToThisMonth} />
+      <BackToNow away={!asYears && !nav.isCurrentMonth} label={t('common.thisMonth')} onPress={goToThisMonth} />
     </>
   );
 };
@@ -590,10 +637,6 @@ const LEGEND_DASHES = [0, 1, 2] as const;
 const styles = StyleSheet.create({
   // Owner walk 2026-12-12: the first card butted against the Month/Trends row; Month's gap (TABS_GAP).
   scroll: {paddingTop: TABS_GAP},
-  // Three to a row on a phone; fewer to a row when the text is large and a figure needs the width.
-  figure: {flexGrow: 1, flexBasis: 84},
-  figureWhole: {flexGrow: 1, flexBasis: '100%'},
-  swatch: {width: 8, height: 8, borderRadius: 2},
   dash: {width: 4, height: 1},
   figures: {marginTop: 12},
   gaps: {marginTop: 6},

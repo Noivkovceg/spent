@@ -118,7 +118,10 @@ describe('with a user', () => {
     const userId = await seed();
     await setMonthStartDay(userId, 7);
     setEntitlement({state: 'subscribed'});
+    // The label leaves out the year it is now.
+    jest.useFakeTimers({now: NOW, advanceTimers: true});
     await publishWidgetSnapshot(NOW);
+    jest.useRealTimers();
     const s = lastSnapshot();
     // 6 November is the last day of the month that began on 7 October.
     expect(s).toMatchObject({

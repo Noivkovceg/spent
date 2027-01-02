@@ -2,6 +2,7 @@ import {useCallback} from 'react';
 import {useTranslation} from 'react-i18next';
 import {SLIP_MS} from '../../../domain/time';
 import {formatDisplayDate} from '../../../platform/dateFormat';
+import {timerGoOnPreference} from '../../../platform/timerPreferences';
 import {useDialog} from '../../../ui/context/DialogContext';
 import {useFormatDuration} from '../../../ui/hooks/useFormatDuration';
 
@@ -10,7 +11,8 @@ export type GoOnHow = 'count' | 'fresh';
 
 /**
  * How to go on with something stopped at `endAt`. A stop taken back at once is a slip, and nothing is
- * asked; after a while only the user knows whether it went on. Null when they chose neither.
+ * asked; after a while only the user knows whether it went on, each time or once for all in Settings.
+ * Null when they chose neither.
  */
 export const useAskGoOn = () => {
   const {t} = useTranslation();
@@ -21,6 +23,10 @@ export const useAskGoOn = () => {
       const since = Date.now() - endAt;
       if (since <= SLIP_MS) {
         return 'count';
+      }
+      const always = timerGoOnPreference.get();
+      if (always !== 'ask') {
+        return always;
       }
       const answer = await showChoice({
         message: t('time.goOnAsk', {time: formatDisplayDate(new Date(endAt), 'time'), length: formatDuration(since)}),

@@ -60,6 +60,12 @@ export const useSettingsSheets = ({preferences, budget}: Pick<Settings, 'prefere
     });
   };
 
+  const openTimerGoOnPicker = () => {
+    void SheetManager.show('timer-go-on-picker-sheet', {
+      payload: {current: timer.goOn, onSelect: timer.setGoOn},
+    });
+  };
+
   const openThemePicker = () => {
     void SheetManager.show('theme-picker-sheet', {
       payload: {
@@ -88,6 +94,7 @@ export const useSettingsSheets = ({preferences, budget}: Pick<Settings, 'prefere
     openNoiseFloor,
     openWeekStartPicker,
     openTimerAskPicker,
+    openTimerGoOnPicker,
     openThemePicker,
     // The same rename flow as the Home header's avatar (useUserName).
     openNameSheet: useRenameSheet(),

@@ -1,5 +1,5 @@
 import {fromMoneyUnits, toMoneyUnits} from './money';
-import {periodFor, shiftPeriodKey, type Period} from './period';
+import {periodFor, shiftPeriodKey, yearPeriod, type Period} from './period';
 
 /**
  * Trends over the user's months (3.0, plan P12): the figures of several
@@ -11,7 +11,7 @@ import {periodFor, shiftPeriodKey, type Period} from './period';
 
 /** One month's figures, as trendsService reads them. Money as amounts (exact to 10⁻⁴). */
 export interface TrendPoint {
-  /** The month's key ('YYYY-MM', the month it starts in). */
+  /** The month's key ('YYYY-MM', the month it starts in), or a year's ('YYYY'). */
   key: string;
   period: Period;
   /** Net of the refunds dated in it (R2). */
@@ -36,6 +36,25 @@ export const trendMonths = (
     const key = shiftPeriodKey(lastKey, index - (count - 1));
     return {key, period: periodFor(key, monthStartDay)};
   });
+
+/** More years than this beside each other are too thin to tap. */
+const MAX_YEARS = 10;
+
+/**
+ * The years from `firstYear` to `lastYear`, oldest first, the newest ten at most. A year is its twelve
+ * months as the month start day cuts them, so the months of a year add up to it.
+ */
+export const trendYears = (
+  firstYear: number,
+  lastYear: number,
+  monthStartDay: number,
+): Array<{key: string; period: Period}> => {
+  const from = Math.max(Math.min(firstYear, lastYear), lastYear - MAX_YEARS + 1);
+  return Array.from({length: lastYear - from + 1}, (_, index) => {
+    const year = from + index;
+    return {key: String(year), period: yearPeriod(year, monthStartDay)};
+  });
+};
 
 /**
  * The mean of amounts, to the money unit; 0 for none.

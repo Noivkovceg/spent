@@ -13,10 +13,11 @@ import {upgradeExportData} from '../../../../src/data/backup/export/upgrader';
 import {importAllData} from '../../../../src/data/services/importService';
 import {deleteAllData} from '../../../../src/data/services/deleteService';
 import {getMonthSummary} from '../../../../src/data/services/periodSummaryService';
-import {getTrends} from '../../../../src/data/services/trendsService';
+import {getFirstRecordDay, getTrends} from '../../../../src/data/services/trendsService';
 import {createRefund} from '../../../../src/data/services/refundService';
 import {periodFor, periodKeyOf} from '../../../../src/domain/period';
 import {trendMonths} from '../../../../src/domain/trends';
+import {createTimeEntry} from '../../../../src/data/services/timeService';
 import * as services from '../../../harness/services';
 import {seedBackup, SEED_ANCHOR} from '../../../harness/seed';
 
@@ -93,4 +94,17 @@ describe('refunds', () => {
       byCategory: {[shoes]: -1500, [food]: 300},
     });
   });
+});
+
+it('the oldest record is found in whatever table it is, and there is none in an empty app', async () => {
+  await deleteAllData();
+  const userId = await services.createUser('Ravi', '');
+  expect(await getFirstRecordDay(userId)).toBeNull();
+  const food = await services.createCategory('Food', userId, 'pizza', '#111111', 'expense');
+  await services.createExpense(userId, 'Tea', 5, '', food, '2025-03-04T10:00:00');
+  await services.createExpense(userId, 'Tea', 5, '', food, '2026-03-04T10:00:00');
+  expect(await getFirstRecordDay(userId)).toBe('2025-03-04');
+  const startAt = new Date(2024, 5, 7, 9).getTime();
+  await createTimeEntry(userId, {title: 'Work', startAt, endAt: startAt + 3_600_000});
+  expect(await getFirstRecordDay(userId)).toBe('2024-06-07');
 });

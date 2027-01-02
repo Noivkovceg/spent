@@ -54,6 +54,7 @@ export const SettingsScreen = () => {
     openNoiseFloor,
     openWeekStartPicker,
     openTimerAskPicker,
+    openTimerGoOnPicker,
     openThemePicker,
     openNameSheet,
     openLanguagePicker,
@@ -208,6 +209,13 @@ export const SettingsScreen = () => {
                   : t('settings.timerAskAfter', {count: preferences.timer.askHours})
               }
               onPress={openTimerAskPicker}
+            />
+            <SettingsRow
+              icon="play"
+              label={t('settings.timerGoOn')}
+              // Under the name: beside it, the longest answer cut both.
+              subtitle={t(`settings.timerGoOn_${preferences.timer.goOn}`)}
+              onPress={openTimerGoOnPicker}
             />
           </SettingsSection>
         ) : null}

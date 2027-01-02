@@ -1,6 +1,7 @@
 import {Q} from '@nozbe/watermelondb';
 import {database, runsSql} from '../database/database';
 import {fromMoneyUnits, toMoneyUnits} from '../../domain/money';
+import {toDayKey} from '../../domain/dates';
 import type {Period} from '../../domain/period';
 import type {TrendPoint} from '../../domain/trends';
 import {assertContiguous, trendSumsArgs, trendSumsSql, type TrendSumsRow} from './trendSumsQuery';
@@ -73,6 +74,31 @@ const groupInSql = async (userId: string, periods: readonly Period[]): Promise<T
     .get('expenses')
     .query(Q.unsafeSqlQuery(trendSumsSql(periods.length), trendSumsArgs(userId, periods)))
     .unsafeFetchRaw()) as TrendSumsRow[]; // the statement selects exactly these five columns
+
+/** The tables of Stats and where each keeps its day; time is kept as a moment. */
+const DATED = [
+  ['expenses', 'date'],
+  ['incomes', 'date'],
+  ['time_entries', 'start_at'],
+  ['habit_entries', 'day'],
+  ['screen_days', 'day'],
+] as const;
+
+/** The day of the oldest record Stats can show, or null when there is none: how far back years go. */
+export const getFirstRecordDay = async (userId: string): Promise<string | null> => {
+  const days = await Promise.all(
+    DATED.map(async ([table, column]) => {
+      // unsafeFetchRaw is typed any[]; the columns are the schema's.
+      const [row]: Array<Record<string, string | number>> = await database
+        .get(table)
+        .query(Q.where('user_id', userId), Q.sortBy(column, Q.asc), Q.take(1))
+        .unsafeFetchRaw();
+      const at = row?.[column];
+      return at === undefined ? null : toDayKey(typeof at === 'number' ? new Date(at) : at);
+    }),
+  );
+  return days.filter(day => day !== null).sort()[0] ?? null;
+};
 
 /**
  * The figures of each of `periods` (in order, touching), one point per

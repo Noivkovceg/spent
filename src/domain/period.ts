@@ -69,6 +69,12 @@ export const periodFor = (yearMonth: string, monthStartDay: number = DEFAULT_MON
   return {start: `${yearMonth}-${day}` as IsoDay, next: `${shiftPeriodKey(yearMonth, 1)}-${day}` as IsoDay};
 };
 
+/** The twelve periods of `year`, as one: with day 7, 2026 is 7 Jan 2026 to 6 Jan 2027. */
+export const yearPeriod = (year: number, monthStartDay: number = DEFAULT_MONTH_START_DAY): Period => ({
+  start: periodFor(`${year}-01`, monthStartDay).start,
+  next: periodFor(`${year + 1}-01`, monthStartDay).start,
+});
+
 /**
  * The key of the period a stored date falls in: its calendar month, or the
  * month before when its day comes before the start day (the 3rd, with months

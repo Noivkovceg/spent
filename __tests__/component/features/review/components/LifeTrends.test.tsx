@@ -68,3 +68,18 @@ it('tells which days go together, with both sides and the caution', async () => 
   });
   expect(screen.getByText(/does not say that one caused the other/)).toBeOnTheScreen();
 });
+
+it('puts whole years beside each other, with no page of a month to open', async () => {
+  await createTimeEntry(userId, {title: 'Work', startAt: at('2025-10-05', '09:00'), endAt: at('2025-10-05', '11:00')});
+  await createTimeEntry(userId, {title: 'Work', startAt: at('2026-11-02', '09:00'), endAt: at('2026-11-02', '10:00')});
+  const years: LifeTrendsPart['months'] = [
+    {key: '2025', period: {start: '2025-01-01', next: '2026-01-01'}, label: '2025', name: '2025'},
+    {key: '2026', period: {start: '2026-01-01', next: '2027-01-01'}, label: '2026', name: '2026 so far'},
+  ];
+  await renderInApp(<LifeTrends months={years} span="years" />);
+  const time = within(await screen.findByTestId('life-trends-time'));
+  await fireEvent.press(time.getByRole('button', {name: '2025: 2 h'}));
+  expect(time.getByText('2 h')).toBeOnTheScreen();
+  expect(screen.getByText('The same years in time, phone and habits')).toBeOnTheScreen();
+  expect(screen.queryByTestId('open-time')).toBeNull();
+});

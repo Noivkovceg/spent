@@ -31,10 +31,12 @@ interface Figure {
 
 /**
  * Under the money of Trends: the time recorded, the phone and the habits of the same months, and the days
- * that go together. A tap on a month shows its figures in every one of them.
+ * that go together. A tap on a month shows its figures in every one of them. Whole years the same way,
+ * without the days that go together: those are about a stretch, not about one year against another.
  */
-export const LifeTrends: React.FC<LifeTrendsPart> = ({months}) => {
+export const LifeTrends: React.FC<LifeTrendsPart> = ({months, span = 'months'}) => {
   const {t} = useTranslation();
+  const years = span === 'years';
   const colors = useThemeColors();
   const formatDuration = useFormatDuration();
   const formatAmount = useFormatAmount();
@@ -88,7 +90,9 @@ export const LifeTrends: React.FC<LifeTrendsPart> = ({months}) => {
     of === 'money' ? formatAmount(Math.round(value)) : formatDuration(value);
   return (
     <View testID="life-trends">
-      {known.length > 0 ? <SectionHeader title={t('lifeTrends.monthByMonth')} /> : null}
+      {known.length > 0 ? (
+        <SectionHeader title={t(years ? 'lifeTrends.yearByYear' : 'lifeTrends.monthByMonth')} />
+      ) : null}
       {known.map(({key, title, valueOf, say}) => {
         const saidOf = (index: number): string => {
           const month = read.figures[index];
@@ -121,11 +125,11 @@ export const LifeTrends: React.FC<LifeTrendsPart> = ({months}) => {
               selectedKey={months[picked]?.key ?? null}
               onSelect={next => pick(now => (now === next ? null : next))}
             />
-            <OpenRow label={t('statDetail.behind')} onPress={() => open(key)} testID={`open-${key}`} />
+            {years ? null : <OpenRow label={t('statDetail.behind')} onPress={() => open(key)} testID={`open-${key}`} />}
           </View>
         );
       })}
-      {read.together.length > 0 ? (
+      {!years && read.together.length > 0 ? (
         <>
           <SectionHeader title={t('lifeTrends.together')} />
           <ListSection>

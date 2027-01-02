@@ -14,6 +14,7 @@ import {
   topCategories,
   trendColumns,
   trendMonths,
+  trendYears,
   usualSpending,
   type TrendPoint,
 } from '../../../src/domain/trends';
@@ -250,5 +251,21 @@ describe('what is said about a month', () => {
   it('a month whose refunds outweigh its spending names no biggest category', () => {
     const month = point('2026-08', -50, {count: 1, byCategory: {food: -50}});
     expect(insightsOf(month, []).map(insight => insight.kind)).toEqual([]);
+  });
+});
+
+describe('whole years', () => {
+  it('touch, and are cut by the month start day', () => {
+    expect(trendYears(2025, 2026, 7)).toEqual([
+      {key: '2025', period: {start: '2025-01-07', next: '2026-01-07'}},
+      {key: '2026', period: {start: '2026-01-07', next: '2027-01-07'}},
+    ]);
+  });
+
+  it('are ten at most, and this one even when everything is dated later', () => {
+    expect(trendYears(1970, 2026, 1).map(year => year.key)).toEqual(
+      Array.from({length: 10}, (_, index) => String(2017 + index)),
+    );
+    expect(trendYears(2030, 2026, 1).map(year => year.key)).toEqual(['2026']);
   });
 });

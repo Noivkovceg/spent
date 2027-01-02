@@ -577,7 +577,9 @@ describe('design audit Phase 5 (accounts)', () => {
     await settle();
     await settle();
     expect(screen.getByText(formatCalendar(seam))).toBeTruthy();
-    expect(screen.queryByText(formatDisplayDate(seam, 'date'))).toBeNull();
+    // In the first days of January the two are one: last year's day is said with its year.
+    const full = formatDisplayDate(seam, 'date');
+    expect(screen.queryByText(full) === null).toBe(formatCalendar(seam) !== full);
   });
 
   it('the earlier block is titled with its count and closes on what was there when the month began', async () => {
