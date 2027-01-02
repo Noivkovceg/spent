@@ -21,6 +21,7 @@ import {TimerAskPickerSheet} from '../../../src/features/settings/sheets/TimerAs
 import {TimerGoOnPickerSheet} from '../../../src/features/settings/sheets/TimerGoOnPickerSheet';
 import {LanguagePickerSheet} from '../../../src/features/settings/sheets/LanguagePickerSheet';
 import {MonthStartPickerSheet} from '../../../src/features/settings/sheets/MonthStartPickerSheet';
+import {AppKindSheet} from '../../../src/features/time/sheets/AppKindSheet';
 import {BudgetSheet} from '../../../src/ui/sheets/BudgetSheet';
 import {RowActionsSheet} from '../../../src/ui/sheets/RowActionsSheet';
 import {PdfShareSheet} from '../../../src/ui/sheets/PdfShareSheet';
@@ -51,6 +52,7 @@ const EXPECTED: Record<string, unknown> = {
   'icon-picker-sheet': IconPickerSheet,
   'timer-ask-picker-sheet': TimerAskPickerSheet,
   'timer-go-on-picker-sheet': TimerGoOnPickerSheet,
+  'app-kind-sheet': AppKindSheet,
   'color-picker-sheet': ColorPickerSheet,
   'date-picker-sheet': DatePickerSheet,
   'currency-picker-sheet': CurrencyPickerSheet,

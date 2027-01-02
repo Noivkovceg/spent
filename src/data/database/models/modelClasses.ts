@@ -23,6 +23,7 @@ import {
   MonthReview,
   ScreenDayRow,
   DiaryEntryRow,
+  AppKindRow,
 } from '.';
 
 /**
@@ -55,4 +56,5 @@ export const MODEL_CLASSES = [
   MonthReview,
   ScreenDayRow,
   DiaryEntryRow,
+  AppKindRow,
 ];

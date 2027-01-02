@@ -1,6 +1,7 @@
 import {Q, type Model} from '@nozbe/watermelondb';
 import {periodFor} from '../../domain/period';
 import {database} from '../database/database';
+import type {AppKindRow} from '../database/models/AppKindRow';
 import type {Block} from '../database/models/Block';
 import type {BlockRule} from '../database/models/BlockRule';
 import type {DiaryEntryRow} from '../database/models/DiaryEntryRow';
@@ -12,6 +13,7 @@ import type {ScreenDayRow} from '../database/models/ScreenDayRow';
 import type {TimeGoal} from '../database/models/TimeGoal';
 import type {ExportDraft} from '../backup/export/format';
 import {inFixedOrder} from '../backup/export/fixedOrder';
+import {APP_KINDS} from '../../domain/appKinds';
 import {BOUNDS, HABIT_KINDS, HABIT_SOURCES, HABIT_STATES, TIMER_LINKS} from '../../domain/habits';
 import {DIARY_COLORS, unpackLabels, unpackPhotos} from '../../domain/diary';
 import {GOAL_KINDS} from '../../domain/goals';
@@ -19,7 +21,7 @@ import {oneOf} from '../../domain/oneOf';
 import {packSpans, unpackApps} from '../../domain/screenTime';
 import type {IsoDay} from '../../domain/types';
 
-/** The v8 lists of a backup: blocks, habits, goals and reviews; v10's screen time; and v11's diary. */
+/** The v8 lists of a backup: blocks, habits, goals and reviews; v10's screen time; v11's diary; and v13's apps. */
 type PlanRows = Pick<
   ExportDraft,
   | 'blockRules'
@@ -31,6 +33,7 @@ type PlanRows = Pick<
   | 'monthReviews'
   | 'screenDays'
   | 'diaryEntries'
+  | 'appKinds'
 >;
 
 const all = <T extends Model>(table: string): Promise<T[]> =>
@@ -45,7 +48,7 @@ const timesOf = (row: {createdAt: Date; updatedAt: Date}) => ({
 export const readPlanRows = async (
   categoryOf: (categoryId: string | null) => {name: string} | undefined,
 ): Promise<PlanRows> => {
-  const [rules, blocks, habits, habitEntries, timeGoals, monthGoals, monthReviews, screenDays, diary] =
+  const [rules, blocks, habits, habitEntries, timeGoals, monthGoals, monthReviews, screenDays, diary, appKinds] =
     await Promise.all([
       all<BlockRule>('block_rules'),
       all<Block>('blocks'),
@@ -56,6 +59,7 @@ export const readPlanRows = async (
       all<MonthReview>('month_reviews'),
       all<ScreenDayRow>('screen_days'),
       all<DiaryEntryRow>('diary_entries'),
+      all<AppKindRow>('app_kinds'),
     ]);
 
   const ruleRows = inFixedOrder(
@@ -218,6 +222,10 @@ export const readPlanRows = async (
         ...timesOf(entry),
       })),
       entry => Date.parse(entry.day) + (entry.minute ?? 0),
+    ),
+    appKinds: bodies(
+      appKinds.map(row => ({app: row.app, kind: oneOf(APP_KINDS, row.kind), ...timesOf(row)})),
+      row => row.createdAt,
     ),
   };
 };

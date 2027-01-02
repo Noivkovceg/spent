@@ -1,5 +1,6 @@
 import {z} from 'zod';
 import {normalizeDebtType} from '../../../domain/debtType';
+import {APP_KINDS} from '../../../domain/appKinds';
 import {DIARY_COLORS, MAX_LABELS, MAX_PHOTOS, PHOTO_NAME} from '../../../domain/diary';
 import {MAX_AMOUNT, MAX_DIARY, MAX_NOTE, MAX_TEXT} from '../../../domain/limits';
 import {toMoneyUnits} from '../../../domain/money';
@@ -105,6 +106,13 @@ const paidInSchema = z.object({
   rate: z.number({error: 'must be a number'}).positive().max(MAX_AMOUNT),
 });
 
+/** A picture, by its file's name: the files are beside the JSON, not in it (docs/BACKUP_FORMAT.md). */
+const photoSchema = z.object({
+  name: z.string().regex(PHOTO_NAME, {error: 'must be the name of a picture'}),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+});
+
 const expenseSchema = z.object({
   title: field,
   amount,
@@ -124,6 +132,8 @@ const expenseSchema = z.object({
   timeEntry: field.optional(),
   // v9. Omitted when it was paid in the user's own currency.
   paidIn: paidInSchema.optional(),
+  // v13. Pictures of its receipt; omitted when there are none.
+  receipts: z.array(photoSchema).max(MAX_PHOTOS).optional(),
 });
 
 /** v5: money that came in. `category` names a category of kind 'income'. */
@@ -413,19 +423,14 @@ const diaryEntrySchema = z.object({
   color: z.enum(DIARY_COLORS),
   labels: z.array(field).max(MAX_LABELS),
   // Their files are beside the JSON, not in it (docs/BACKUP_FORMAT.md, "The diary's pictures").
-  photos: z
-    .array(
-      z.object({
-        name: z.string().regex(PHOTO_NAME, {error: 'must be the name of a picture'}),
-        width: z.number().int().positive(),
-        height: z.number().int().positive(),
-      }),
-    )
-    .max(MAX_PHOTOS),
+  photos: z.array(photoSchema).max(MAX_PHOTOS),
   pinned: z.boolean(),
   archivedAt: timestamp.optional(),
   ...times,
 });
+
+/** v13: what the user said an app is for. */
+const appKindSchema = z.object({app: field, kind: z.enum(APP_KINDS), ...times});
 
 const budgetSchema = z.object({
   amount,
@@ -467,6 +472,8 @@ const exportDataSchema = z.object({
   screenDays: z.array(screenDaySchema).default([]),
   // v11. Older files have none.
   diaryEntries: z.array(diaryEntrySchema).default([]),
+  // v13. Older files have none.
+  appKinds: z.array(appKindSchema).default([]),
 });
 
 /**

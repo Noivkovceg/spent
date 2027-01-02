@@ -22,6 +22,7 @@ import {TASK_PLAN_COLUMNS, V8_TABLES} from './v8Tables';
 import {PAID_IN_COLUMNS} from './v9Tables';
 import {V10_TABLES} from './v10Tables';
 import {V11_TABLES} from './v11Tables';
+import {RECEIPTS_COLUMN, V12_TABLES} from './v12Tables';
 
 /**
  * v6 data step (audit 2026-11-29 H1, owner answer 2): every debt row from
@@ -39,6 +40,15 @@ const V6_DEBT_ACCOUNT_SQL =
 
 export const migrations = schemaMigrations({
   migrations: [
+    {
+      // Spent: pictures of a payment's receipt, and what an app is for. Additive: no existing row changes (a
+      // payment from before has no picture).
+      toVersion: 12,
+      steps: [
+        addColumns({table: 'expenses', columns: [RECEIPTS_COLUMN]}),
+        ...V12_TABLES.map(table => createTable(table)),
+      ],
+    },
     {
       // Spent: the diary, a table of its own. Additive: no existing row changes.
       toVersion: 11,

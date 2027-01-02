@@ -3,7 +3,7 @@ import NativePhotos from '../native/specs/NativePhotos';
 import {PHOTO_NAME, type DiaryPhoto} from '../domain/diary';
 
 /**
- * The diary's pictures (Spent): files beside the database, which keeps only their names. The only module
+ * The pictures of the diary and of receipts (Spent): files beside the database, which keeps only their names. The only module
  * that talks to the native one (.dependency-cruiser.cjs); without it (iOS, jest) there are none to add,
  * and nothing to clear away or to back up.
  */

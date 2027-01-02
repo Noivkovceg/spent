@@ -25,6 +25,8 @@ interface ShareRowProps {
   index: number;
   /** Opens what the figure is made of. */
   onPress?: () => void;
+  /** Said of a row that narrows what is under it, in place of opening anything: whether it does now. */
+  chosen?: boolean;
 }
 
 /** A named figure over a bar of its share: one line of "By category". */
@@ -40,6 +42,7 @@ export const ShareRow: React.FC<ShareRowProps> = ({
   share,
   index,
   onPress,
+  chosen,
 }) => {
   const colors = useThemeColors();
   return (
@@ -47,9 +50,10 @@ export const ShareRow: React.FC<ShareRowProps> = ({
       accessible
       accessibilityLabel={[title, figure, note, noteEnd, under?.spoken].filter(Boolean).join(', ')}
       accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityState={chosen === undefined ? undefined : {selected: chosen}}
       disabled={!onPress}
       onPress={onPress}
-      style={({pressed}) => [styles.row, pressed && styles.pressed]}>
+      style={({pressed}) => [styles.row, chosen && {backgroundColor: colors.accentSoft}, pressed && styles.pressed]}>
       <RowTile icon={icon ? undefined : 'timer'} dynamicIcon={icon} tint={color} tile={tile} />
       <View style={styles.body}>
         <View style={styles.line}>
@@ -77,7 +81,7 @@ export const ShareRow: React.FC<ShareRowProps> = ({
         ) : null}
         {under?.node}
       </View>
-      {onPress ? (
+      {onPress && chosen === undefined ? (
         <View style={styles.open}>
           <Icon name="chevron-right" size={18} color={colors.secondaryText} />
         </View>

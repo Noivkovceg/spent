@@ -8,6 +8,7 @@ import {act, fireEvent, screen, within} from '@testing-library/react-native';
 import {fireGestureHandler, getByGestureTestId} from 'react-native-gesture-handler/jest-utils';
 import '../../../../../src/i18n';
 import * as phone from '../../../../../src/data/screenTime';
+import {setAppKind} from '../../../../../src/data/services/appKindService';
 import {saveScreenDays} from '../../../../../src/data/services/screenTimeService';
 import {createTimeEntry} from '../../../../../src/data/services/timeService';
 import {MINUTE_MS} from '../../../../../src/domain/time';
@@ -163,4 +164,23 @@ it('a swipe goes to the week before, and one button back to this one', async () 
   await fireEvent.press(screen.getByTestId('go-now'));
   await settle();
   expect(screen.getByLabelText('Chat, 1 h 50 min, Opened 24 times, 55 min a day')).toBeOnTheScreen();
+});
+
+it('gathers the apps by what they are for; a kind shows only its own, and lets go again', async () => {
+  await twoDays();
+  await setAppKind(userId, 'com.example.chat', 'chat');
+  await show();
+  expect(screen.getByText('What kind of apps')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', {name: 'Chats and calls, 1 h 50 min, Chat'}));
+  expect(screen.getByRole('button', {name: 'Chats and calls, 1 h 50 min, Chat', selected: true})).toBeOnTheScreen();
+  expect(screen.queryByLabelText(/^Video, /)).toBeNull();
+  expect(screen.getByLabelText(/^Chat, /)).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', {name: 'Show every kind'}));
+  expect(screen.getByLabelText(/^Video, /)).toBeOnTheScreen();
+});
+
+it('says nothing of kinds while none of the apps has one', async () => {
+  await twoDays();
+  await show();
+  expect(screen.queryByText('What kind of apps')).toBeNull();
 });

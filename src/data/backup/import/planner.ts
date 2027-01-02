@@ -582,6 +582,7 @@ export const buildImportPlan = (data: ExportData, now: number = Date.now()): Imp
       settlementRef: settlementRefOf(expense.settlement),
       timeEntryRef: expense.timeEntry !== undefined && entryRefs.has(expense.timeEntry) ? expense.timeEntry : null,
       ...(expense.paidIn === undefined ? {} : {paidIn: expense.paidIn}),
+      ...(expense.receipts === undefined ? {} : {receipts: expense.receipts}),
     };
   });
 

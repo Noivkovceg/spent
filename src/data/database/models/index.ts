@@ -22,3 +22,4 @@ export {MonthGoal} from './MonthGoal';
 export {MonthReview} from './MonthReview';
 export {ScreenDayRow} from './ScreenDayRow';
 export {DiaryEntryRow} from './DiaryEntryRow';
+export {AppKindRow} from './AppKindRow';

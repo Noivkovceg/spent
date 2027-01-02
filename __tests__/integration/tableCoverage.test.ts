@@ -50,6 +50,7 @@ import {
   updateMonthReview,
 } from '../../src/data/services/goalService';
 import {createDiaryEntry, setDiaryArchived} from '../../src/data/services/diaryService';
+import {setAppKind} from '../../src/data/services/appKindService';
 import {saveScreenDays} from '../../src/data/services/screenTimeService';
 
 const TABLES = MODEL_CLASSES.map(model => model.table).sort();
@@ -84,6 +85,7 @@ const ROWS_IN_BACKUP: Record<string, (data: ExportData) => unknown[] | undefined
   month_reviews: data => data.monthReviews,
   screen_days: data => data.screenDays,
   diary_entries: data => data.diaryEntries,
+  app_kinds: data => data.appKinds,
 };
 
 type Raw = Record<string, unknown>;
@@ -214,6 +216,8 @@ describe('every table is in every data path', () => {
     const lunch = await createExpense(userId, 'Lunch', 250, 'with Ravi', food, '2026-11-05T10:00:00', {
       // v9: paid in another currency.
       paidIn: {currency: 'USD', amount: 2.5, rate: 100},
+      // v12: a picture of its receipt.
+      receipts: [{name: '7b1d5e22-4c3a-4f0e-8d21-0a9b8c7d6e5f.jpg', width: 900, height: 1600}],
     });
     const shoes = await createExpense(userId, 'Shoes', 2000, 'online', food, '2026-11-06T18:30:00');
     await createRefund(shoes, {amount: 500, date: '2026-11-07T09:00:00', note: 'wrong size'});
@@ -428,6 +432,8 @@ describe('every table is in every data path', () => {
       pinned: true,
     });
     await setDiaryArchived(written, at('21:40:00'));
+    // v12: what an app is for.
+    await setAppKind(userId, 'com.example.chat', 'chat');
     // v10: a day of screen time.
     await saveScreenDays(userId, [
       {

@@ -68,6 +68,7 @@ export const BACKED_UP_TABLES: readonly WatchedTable[] = [
   'month_goals',
   'month_reviews',
   'diary_entries',
+  'app_kinds',
 ];
 
 /**
@@ -101,7 +102,7 @@ const run = async (): Promise<BackupRunResult> => {
     const keepDays = Number(autoBackupKeepPreference.get());
     const result = await writeEncryptedBackup(built.json, todayIsoDay(), keepDays);
     if (result.ok) {
-      // The diary's photos, each once, beside it. One that cannot be written fails the run: the next tries again.
+      // The photos of the diary and of receipts, each once, beside it. One that cannot be written fails the run: the next tries again.
       await backUpPhotos(built.photos, keepDays);
       autoBackupLastAtPreference.set(Date.now());
       autoBackupStatusPreference.set('ok');

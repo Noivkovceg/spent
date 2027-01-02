@@ -1,6 +1,8 @@
-import type {IsoDay} from './types';
+import type {DiaryPhoto, IsoDay} from './types';
 import {periodKeyOf} from './period';
 import {holdsAll, plainWords} from './search';
+
+export type {DiaryPhoto} from './types';
 
 /**
  * The diary (Spent): thoughts and lists, each on a day. Pure rules; the rows are diaryService's.
@@ -27,13 +29,6 @@ export type DiaryColor = (typeof DIARY_COLORS)[number];
 export interface DiaryItem {
   text: string;
   done: boolean;
-}
-
-/** A picture of an entry: its file's name (the photos module's own), and its size for its place on the page. */
-export interface DiaryPhoto {
-  name: string;
-  width: number;
-  height: number;
 }
 
 /** What a picture's file may be called: a name, never a place. PhotoFiles.kt has the same rule. */
@@ -179,6 +174,18 @@ export const unpackPhotos = (packed: string): DiaryPhoto[] => {
     return []; // as unpackLabels
   }
 };
+
+/** The names of every picture a backup's data speaks of: the diary's, and the receipts'. */
+export const photoNamesIn = ({
+  diaryEntries,
+  expenses,
+}: {
+  diaryEntries: ReadonlyArray<{photos: readonly DiaryPhoto[]}>;
+  expenses: ReadonlyArray<{receipts?: readonly DiaryPhoto[]}>;
+}): string[] => [
+  ...diaryEntries.flatMap(({photos}) => photos.map(({name}) => name)),
+  ...expenses.flatMap(({receipts = []}) => receipts.map(({name}) => name)),
+];
 
 /** Every label in use, by name. */
 export const labelsOf = (entries: ReadonlyArray<Pick<DiaryEntry, 'labels'>>): string[] =>

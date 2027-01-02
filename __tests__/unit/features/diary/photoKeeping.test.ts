@@ -1,6 +1,7 @@
 /** Pictures no entry has any more are cleared away (Spent), and never those of a database that came up empty. */
 import {createDiaryEntry, deleteDiaryEntry} from '../../../../src/data/services/diaryService';
 import {clearLeftPhotos, startPhotoKeeping} from '../../../../src/features/diary/photoKeeping';
+import {createCategory, createExpense} from '../../../harness/services';
 import {seedAccounts} from '../../../harness/accountsSeed';
 import {photoName} from '../../../harness/diaryEntry';
 
@@ -27,8 +28,11 @@ it('keeps what the entries have, and the rest for a day', async () => {
   await createDiaryEntry(userId, {day: '2026-11-05', body: 'Rain'});
   const gone = await createDiaryEntry(userId, {day: '2026-11-05', photos: [photo(3)]});
   await deleteDiaryEntry(gone);
+  // The pictures of a receipt are kept with them.
+  const food = await createCategory('Food', userId, 'pizza', '#111111', 'expense');
+  await createExpense(userId, 'Lunch', 5, '', food, '2026-11-05T10:00:00', {receipts: [photo(4)]});
   await clearLeftPhotos();
-  expect(mockClear).toHaveBeenCalledWith([photoName(1), photoName(2)], DAY_MS);
+  expect(mockClear).toHaveBeenCalledWith([photoName(1), photoName(2), photoName(4)], DAY_MS);
 });
 
 it('does it once at the start, and not where there are no photos', async () => {

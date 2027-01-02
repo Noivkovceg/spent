@@ -64,7 +64,7 @@ const expectSameCode = (name: string, without: readonly string[] = []): void => 
 
 describe('the v6 reader is today what 3.0.0 shipped, statement for statement', () => {
   it('validate.ts: every schema, bound, regular expression and message', () => {
-    // Spent's formats 7 to 12: the new rows, the expense that may name one, what an entry was made in, and
+    // Spent's formats 7 to 13: the new rows, the expense that may name one, what an entry was made in, and
     // the lists that hold them. v6FormatFrozen.test.ts compares the old ones among them field by field.
     expectSameCode('validate.ts', [
       'taskSchema',
@@ -94,6 +94,8 @@ describe('the v6 reader is today what 3.0.0 shipped, statement for statement', (
       'stretches',
       'screenDaySchema',
       'diaryEntrySchema',
+      'photoSchema',
+      'appKindSchema',
     ]);
     // The file is the real one: it holds the bounds the field list cannot see.
     const code = codeOf(path.join(TODAY, 'validate.ts')).join('\n');
@@ -104,9 +106,9 @@ describe('the v6 reader is today what 3.0.0 shipped, statement for statement', (
 
   it('format.ts: the version and the too-new check', () => {
     // ExportDraft is the type the app builds an export with; the frozen copy keeps the reader's values only.
-    // The version moved on to 12 with Spent; the check that reads it did not.
+    // The version moved on to 13 with Spent; the check that reads it did not.
     expectSameCode('format.ts', ['ExportDraft', 'CURRENT_EXPORT_VERSION']);
-    expect(codeOf(path.join(TODAY, 'format.ts')).join('\n')).toContain('CURRENT_EXPORT_VERSION = 12');
+    expect(codeOf(path.join(TODAY, 'format.ts')).join('\n')).toContain('CURRENT_EXPORT_VERSION = 13');
   });
 
   it('key.ts: the key check (the frozen copy has no key generator)', () => {

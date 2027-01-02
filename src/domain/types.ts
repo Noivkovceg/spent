@@ -10,6 +10,13 @@
 /** A calendar day, 'YYYY-MM-DD'. Build one with `isIsoDay` from a checked string. */
 export type IsoDay = `${number}-${number}-${number}`;
 
+/** A picture of a diary's entry or of a receipt: its file's name (the photos module's own), and its size for its place on the page. */
+export interface DiaryPhoto {
+  name: string;
+  width: number;
+  height: number;
+}
+
 /** What the app writes for a debt. Stored rows may hold any spelling; services normalise on read. */
 export type DebtType = 'Borrow' | 'Lend';
 
@@ -68,6 +75,8 @@ interface ExpenseData {
   timeEntryId?: string | null;
   /** What was handed over, when it was another currency (schema v9); absent or null otherwise. */
   paidIn?: PaidIn | null;
+  /** Pictures of its receipt (schema v12); absent when there are none. */
+  receipts?: readonly DiaryPhoto[];
 }
 
 /**

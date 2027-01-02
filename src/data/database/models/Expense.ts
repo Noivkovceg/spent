@@ -28,6 +28,8 @@ export class Expense extends Model {
   @text('paid_currency') paidCurrency!: string | null;
   @field('paid_amount') paidAmount!: number | null;
   @field('paid_rate') paidRate!: number | null;
+  /** v12: the pictures of its receipt, packed (domain/diary); null for none. */
+  @text('receipts') receipts!: string | null;
   @readonly @date('created_at') createdAt!: Date;
   @date('updated_at') updatedAt!: Date;
 

@@ -20,6 +20,7 @@ import {appendErrorLog, logRejection} from '../../../../platform/errorLog';
 import {validateExportEnvelope} from '../../../../data/backup/export/validate';
 import {MAX_IMPORT_BYTES, loadBackupFile} from '../../../../data/backup/import/loadBackupFile';
 import {wipeUserStorage} from '../../../../platform/storageInventory';
+import {photoNamesIn} from '../../../../domain/diary';
 import {decryptBackup} from '../../../../data/backup/vault';
 import {adoptPhotos, missingPhotos, restorePhotos, unpackWithPhotos} from '../../../../data/photos';
 import {resetSession} from '../../../../store/rootReducer';
@@ -443,10 +444,7 @@ export const useExistingUser = () => {
           appendErrorLog(outcome.reason, false);
         }
       }
-      await missingPhotos(data.diaryEntries.flatMap(({photos}) => photos.map(photo => photo.name))).then(
-        setPhotosLeft,
-        error => appendErrorLog(error, false),
-      );
+      await missingPhotos(photoNamesIn(data)).then(setPhotosLeft, error => appendErrorLog(error, false));
       // The restored rules ran at once (with Pro) and made what came due since the backup: said, never silent (W7).
       // Counted for the user the import minted, so rows a pass already running made for it are told too (A-05).
       const madeByRules = takeRowsMadeByRules(userId);

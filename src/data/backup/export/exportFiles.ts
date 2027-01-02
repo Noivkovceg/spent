@@ -4,6 +4,7 @@ import {generateUniqueKey} from './key';
 import {getTimestamp} from '../../../domain/dates';
 import {CURRENT_EXPORT_VERSION, type ExportDraft} from './format';
 import {entriesToCsv, timeToCsv, type CsvView} from './csv';
+import {photoNamesIn} from '../../../domain/diary';
 import {hasPhotos, packWithPhotos} from '../../photos';
 import {savedBackupAtPreference} from '../../../platform/backupPreferences';
 import {appendErrorLog} from '../../../platform/errorLog';
@@ -122,7 +123,7 @@ const writeAndShareFile = async (
 
 /** The backup JSON, or why there is none. */
 export type BackupJson =
-  /** `photos`: the files of the diary's pictures, which are not in the JSON. */
+  /** `photos`: the files of the diary's pictures and the receipts', which are not in the JSON. */
   | {ok: true; json: string; photos: string[]}
   | {ok: false; reason: 'readFailed'}
   | {ok: false; reason: 'noUser'}
@@ -168,7 +169,7 @@ export const buildBackupJson = async (getAllData: ExportDeps['getAllData']): Pro
     return {
       ok: true,
       json: JSON.stringify(envelope),
-      photos: dataToExport.diaryEntries.flatMap(({photos}) => photos.map(({name}) => name)),
+      photos: photoNamesIn(dataToExport),
     };
   } catch (error) {
     appendErrorLog(error, false);

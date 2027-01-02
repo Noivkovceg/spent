@@ -12,6 +12,8 @@ import {ChangeNameSheet} from '../ui/sheets/ChangeNameSheet';
 import {MonthYearPickerSheet} from '../ui/sheets/MonthYearPickerSheet';
 import {ThemePickerSheet} from '../features/settings/sheets/ThemePickerSheet';
 import {TimerAskPickerSheet} from '../features/settings/sheets/TimerAskPickerSheet';
+import {AppKindSheet} from '../features/time/sheets/AppKindSheet';
+import type {AppKind} from '../domain/appKinds';
 import {TimerGoOnPickerSheet} from '../features/settings/sheets/TimerGoOnPickerSheet';
 import {WeekStartPickerSheet} from '../features/settings/sheets/WeekStartPickerSheet';
 import {MonthStartPickerSheet} from '../features/settings/sheets/MonthStartPickerSheet';
@@ -76,6 +78,7 @@ registerSheet('timer-ask-picker-sheet', (props: SheetProps<'timer-ask-picker-she
 registerSheet('timer-go-on-picker-sheet', (props: SheetProps<'timer-go-on-picker-sheet'>) => (
   <TimerGoOnPickerSheet {...props} />
 ));
+registerSheet('app-kind-sheet', (props: SheetProps<'app-kind-sheet'>) => <AppKindSheet {...props} />);
 registerSheet('month-start-picker-sheet', (props: SheetProps<'month-start-picker-sheet'>) => (
   <MonthStartPickerSheet {...props} />
 ));
@@ -213,6 +216,13 @@ declare module 'react-native-actions-sheet' {
       payload: {
         current?: GoOnChoice;
         onSelect?: (choice: GoOnChoice) => void;
+      };
+    }>;
+    'app-kind-sheet': SheetDefinition<{
+      payload: {
+        name: string;
+        current?: AppKind;
+        onSelect?: (kind: AppKind) => void;
       };
     }>;
     'month-start-picker-sheet': SheetDefinition<{

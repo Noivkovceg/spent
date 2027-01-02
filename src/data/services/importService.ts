@@ -16,6 +16,7 @@ import {RecurringRule} from '../database/models/RecurringRule';
 import {Task} from '../database/models/Task';
 import {TimeEntry} from '../database/models/TimeEntry';
 import {preparePlanRows} from './planRowsImport';
+import {packPhotos} from '../../domain/diary';
 import {setPaidIn} from './paidInService';
 import {nextRunOf} from '../../domain/recurrence';
 import {Checkpoint} from '../database/models/Checkpoint';
@@ -298,6 +299,7 @@ export const importAllData = async (
         expense.recurringId = ruleIdFor(planned.recurringRef);
         expense.timeEntryId = planned.timeEntryRef === null ? null : (entryIdByRef.get(planned.timeEntryRef) ?? null);
         setPaidIn(expense, planned.paidIn ?? null);
+        expense.receipts = packPhotos(planned.receipts ?? []) || null;
         keepTimestamps(expense, planned);
       }),
     );

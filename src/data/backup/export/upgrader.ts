@@ -25,7 +25,8 @@ type LaterList =
   | 'monthGoals'
   | 'monthReviews'
   | 'screenDays'
-  | 'diaryEntries';
+  | 'diaryEntries'
+  | 'appKinds';
 type RawExportData = Omit<ExportData, LaterList> & Partial<Pick<ExportData, LaterList>>;
 
 interface RawExport {
@@ -111,6 +112,12 @@ export const upgradeExportData = (raw: RawExport): ExportData => {
     version = 12;
   }
 
+  // v12 → v13 (Spent) added a payment's pictures, which an older one lacks because there were none, and what
+  // apps are for (defaulted to none below). No row changes.
+  if (version < 13) {
+    version = 13;
+  }
+
   const upgraded: ExportData = {
     ...data,
     budgets: data.budgets ?? [],
@@ -131,6 +138,7 @@ export const upgradeExportData = (raw: RawExport): ExportData => {
     monthReviews: data.monthReviews ?? [],
     screenDays: data.screenDays ?? [],
     diaryEntries: data.diaryEntries ?? [],
+    appKinds: data.appKinds ?? [],
   };
 
   if (__DEV__ && version < CURRENT_EXPORT_VERSION) {

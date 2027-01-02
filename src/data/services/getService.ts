@@ -18,6 +18,7 @@ import type {ExportDraft} from '../backup/export/format';
 import {inFixedOrder} from '../backup/export/fixedOrder';
 import {readPlanRows} from './planRowsExport';
 import {paidInOfRow, type RawPaidIn} from './paidInService';
+import {unpackPhotos} from '../../domain/diary';
 import {REPEAT_UNITS} from '../../domain/time';
 import {appendErrorLog} from '../../platform/errorLog';
 import {UNKNOWN_NAME} from '../../i18n/displayNames';
@@ -37,6 +38,8 @@ const PAID_IN = ['paid_currency', 'paid_amount', 'paid_rate'] as const;
 
 interface RawExpenseRow extends RawPaidIn {
   id: string;
+  /** v12. */
+  receipts: string | null;
   recurring_id: string | null;
   title: string;
   amount: number;
@@ -171,7 +174,7 @@ export const getAllData = async (): Promise<ExportDraft | null> => {
     assertColumns(refunds[0], ['expense_id', 'account_id', 'amount', 'date', 'note', 'created_at'], 'refunds');
     assertColumns(incomes[0], ['category_id', 'account_id', 'amount', 'date', 'note', 'created_at'], 'incomes');
     assertColumns(debts[0], ['account_id'], 'debts');
-    assertColumns(expenses[0], ['recurring_id', 'time_entry_id', ...PAID_IN], 'expenses');
+    assertColumns(expenses[0], ['recurring_id', 'time_entry_id', ...PAID_IN, 'receipts'], 'expenses');
     assertColumns(incomes[0], ['recurring_id', ...PAID_IN], 'incomes');
     assertColumns(transfers[0], ['recurring_id'], 'transfers');
     assertColumns(debts[0], ['flow_id'], 'debts');
@@ -353,6 +356,7 @@ export const getAllData = async (): Promise<ExportDraft | null> => {
           settlement: settlementRef(e.id),
           timeEntry: e.time_entry_id ? entryRefById.get(e.time_entry_id) : undefined,
           paidIn: paidInOfRow(e) ?? undefined,
+          receipts: e.receipts ? unpackPhotos(e.receipts) : undefined,
         };
       }),
       currencies: currencies.map(c => ({

@@ -20,7 +20,12 @@ import {toMoneyUnits} from '../../domain/money';
 import {isLocalIsoDate, parseDate, toDayKey, todayIsoDay} from '../../domain/dates';
 import {paidInOf} from '../../domain/paidIn';
 import type {CategoryRef, ExpenseWithCategory, PaidIn} from '../../domain/types';
+import {packPhotos, unpackPhotos, type DiaryPhoto} from '../../domain/diary';
 import {paidInOfRow, setPaidIn, type RawPaidIn} from './paidInService';
+
+/** Said only of a payment that has any: most have none. */
+const receiptsOf = (packed: string | null | undefined): {receipts?: DiaryPhoto[]} =>
+  packed ? {receipts: unpackPhotos(packed)} : {};
 
 const mapExpenseWithCategory = (e: Expense, categoryMap: ReadonlyMap<string, CategoryRef>): ExpenseWithCategory => ({
   id: e.id,
@@ -35,6 +40,7 @@ const mapExpenseWithCategory = (e: Expense, categoryMap: ReadonlyMap<string, Cat
   accountId: e.accountId,
   timeEntryId: e.timeEntryId || null,
   paidIn: paidInOf(e.paidCurrency, e.paidAmount, e.paidRate),
+  ...receiptsOf(e.receipts),
 });
 
 /**
@@ -55,6 +61,8 @@ interface RawExpenseRow extends RawPaidIn {
   date: string;
   /** v7. */
   time_entry_id?: string | null;
+  /** v12. */
+  receipts?: string | null;
 }
 
 // unsafeFetchRaw is typed any[]; the rows are schema.ts's expenses table, and
@@ -110,7 +118,14 @@ const mapRawExpense = (row: RawExpenseRow, categoryMap: ReadonlyMap<string, Cate
   accountId: row.account_id ?? null,
   timeEntryId: row.time_entry_id || null,
   paidIn: paidInOfRow(row),
+  ...receiptsOf(row.receipts),
 });
+
+/** The names of every receipt's pictures, whoever's: their files must stay (photoKeeping). */
+export const getReceiptNames = async (): Promise<string[]> =>
+  (await fetchExpenseRows(Q.where('receipts', Q.notEq(null)))).flatMap(row =>
+    unpackPhotos(row.receipts ?? '').map(({name}) => name),
+  );
 
 /** One expense with its category, or null when the id no longer exists (M19). */
 export const getExpenseById = async (expenseId: string): Promise<ExpenseWithCategory | null> => {
@@ -226,6 +241,8 @@ export const createExpense = async (
     timeEntryId?: string | null;
     /** What was handed over, when it was another currency; `amount` is what it came to in the user's own. */
     paidIn?: PaidIn | null;
+    /** Pictures of its receipt. */
+    receipts?: readonly DiaryPhoto[];
   } = {},
 ): Promise<string> => {
   assertUserId(userId, 'expense');
@@ -259,6 +276,7 @@ export const createExpense = async (
       exp.accountId = accountId;
       exp.timeEntryId = timeEntryId;
       setPaidIn(exp, options.paidIn ?? null);
+      exp.receipts = packPhotos(options.receipts ?? []) || null;
       if (options.id) {
         exp._raw.id = options.id;
       }
@@ -286,6 +304,8 @@ export const updateExpenseById = async (
   newTimeEntryId?: string | null,
   /** v9: what was handed over in another currency; null: the user's own. Omitted, a new amount is the user's own. */
   newPaidIn?: PaidIn | null,
+  /** v12: the pictures of its receipt. Omitted, they stay as they are. */
+  newReceipts?: readonly DiaryPhoto[],
 ): Promise<void> => {
   await database.write(async () => {
     const expense = await database.get<Expense>('expenses').find(expenseId);
@@ -348,6 +368,9 @@ export const updateExpenseById = async (
       }
       if (newTimeEntryId !== undefined) {
         exp.timeEntryId = newTimeEntryId;
+      }
+      if (newReceipts !== undefined) {
+        exp.receipts = packPhotos(newReceipts) || null;
       }
       if (newPaidIn !== undefined) {
         setPaidIn(exp, newPaidIn);

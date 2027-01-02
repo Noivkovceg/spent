@@ -20,6 +20,7 @@ import {TASK_PLAN_COLUMNS, V8_TABLES} from './v8Tables';
 import {PAID_IN_COLUMNS} from './v9Tables';
 import {V10_TABLES} from './v10Tables';
 import {V11_TABLES} from './v11Tables';
+import {RECEIPTS_COLUMN, V12_TABLES} from './v12Tables';
 
 /**
  * What v6 adds to a v5 table for fresh installs, after the table's own v5 SQL, so a fresh
@@ -50,7 +51,7 @@ const withV6Indexes = (table: TableDefinition): TableDefinition => {
  * table says what it is, so no query can count the wrong kind of money.
  */
 export const schema = appSchema({
-  version: 11,
+  version: 12,
   tables: [
     tableSchema({
       name: 'users',
@@ -90,9 +91,10 @@ export const schema = appSchema({
         ...TIMESTAMP_COLUMNS,
         // v6 (P9), last: an upgraded table gets it appended (addColumns), so a fresh one must match.
         RECURRING_ID_COLUMN,
-        // v7 and v9, after it for the same reason.
+        // v7, v9 and v12, after it for the same reason.
         EXPENSES_TIME_ENTRY_COLUMN,
         ...PAID_IN_COLUMNS,
+        RECEIPTS_COLUMN,
       ],
       // v4: the composite index the month/day range queries need (see indexes.ts); v6: by account.
       unsafeSql: sql =>
@@ -161,5 +163,7 @@ export const schema = appSchema({
     ...V10_TABLES.map(table => tableSchema(table)),
     // v11 (Spent): the diary (v11Tables.ts).
     ...V11_TABLES.map(table => tableSchema(table)),
+    // v12 (Spent): what an app is for (v12Tables.ts).
+    ...V12_TABLES.map(table => tableSchema(table)),
   ],
 });

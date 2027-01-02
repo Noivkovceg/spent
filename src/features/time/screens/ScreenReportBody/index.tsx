@@ -19,6 +19,7 @@ import {TurnPages} from '../../../../ui/molecules/TurnPages';
 import {useTabAgain} from '../../../../ui/hooks/useTabAgain';
 import {SectionHeader} from '../../../../ui/molecules/SectionHeader';
 import {ShareRow} from '../../../../ui/molecules/ShareRow';
+import {gatherByKind, type AppKind} from '../../../../domain/appKinds';
 import {shiftIsoDay} from '../../../../domain/dates';
 import type {Figure} from '../../../../domain/figures';
 import {whenKey} from '../../../../domain/when';
@@ -31,14 +32,18 @@ import {busiestHours} from '../../../../domain/timeReport';
 import {formatDisplayDate} from '../../../../platform/dateFormat';
 import {navigate} from '../../../../platform/navigationUtils';
 import {AppsDuringList} from '../../components/AppsDuringList';
+import {APP_KIND_LOOKS} from '../../appKindLooks';
 import {AppTile} from '../../components/AppTile';
 import {ReportPeriodHead} from '../../components/ReportPeriodHead';
 import {ScreenAccessCard} from '../../components/ScreenAccessCard';
 import {useAppIcons} from '../../../../ui/hooks/useAppIcons';
+import {useAppKinds} from '../../hooks/useAppKinds';
 import {useScreenReport} from '../../hooks/useScreenReport';
 
 /** How many apps show before "Show all". */
 const TOP = 8;
+/** How many apps a kind names. */
+const NAMED_OF_KIND = 3;
 /** A month names every fifth day under its bars. */
 const NAMED_EVERY = 5;
 /** A goal set in a month's last week is for the month to come. */
@@ -81,7 +86,14 @@ export const ScreenReportBody: React.FC<ScreenReportBodyProps> = ({renderHeader,
       })),
     [report, known, week, t, formatDuration],
   );
-  const apps = picked?.apps ?? report?.apps ?? [];
+  const {said} = useAppKinds();
+  const [pickedKind, setPickedKind] = useState<AppKind | null>(null);
+  const everyApp = picked?.apps ?? report?.apps ?? [];
+  const kinds = said === null ? [] : gatherByKind(everyApp, said);
+  const longestKind = Math.max(1, ...kinds.map(({ms}) => ms));
+  // A kind none of these days had narrows nothing.
+  const kind = kinds.find(one => one.kind === pickedKind);
+  const apps = kind?.apps ?? everyApp;
   const shown = allShown ? apps : apps.slice(0, TOP);
   const icons = useAppIcons(shown.map(({app}) => app));
   const longest = apps[0]?.ms ?? 1;
@@ -221,7 +233,44 @@ export const ScreenReportBody: React.FC<ScreenReportBodyProps> = ({renderHeader,
                 </PrimaryText>
               ) : null}
 
-              <ListSection title={picked ? t('screenTime.byAppThatDay') : t('screenTime.byApp')}>
+              {kinds.some(one => one.kind !== 'other') ? (
+                <>
+                  <ListSection title={t('screenTime.byKind')}>
+                    {kinds.map((one, index) => (
+                      <ShareRow
+                        key={one.kind}
+                        index={index}
+                        icon={APP_KIND_LOOKS[one.kind].icon}
+                        color={APP_KIND_LOOKS[one.kind].color}
+                        title={t(`screenTime.kind.${one.kind}`)}
+                        figure={formatDuration(one.ms)}
+                        note={one.apps
+                          .slice(0, NAMED_OF_KIND)
+                          .map(({name}) => name)
+                          .join(', ')}
+                        chosen={kind === one}
+                        onPress={() => {
+                          setAllShown(false);
+                          setPickedKind(current => (current === one.kind ? null : one.kind));
+                        }}
+                        share={one.ms / longestKind}
+                      />
+                    ))}
+                  </ListSection>
+                  <PrimaryText token="meta" color={colors.secondaryText} style={styles.under}>
+                    {t('screenTime.tapAKind')}
+                  </PrimaryText>
+                </>
+              ) : null}
+
+              <ListSection
+                title={
+                  kind
+                    ? t(`screenTime.kind.${kind.kind}`)
+                    : picked
+                      ? t('screenTime.byAppThatDay')
+                      : t('screenTime.byApp')
+                }>
                 {shown.map((app, index) => {
                   const perDayMs = picked ? null : screenPerDay(read.days, app.name, today);
                   const beforeMs = picked ? undefined : report.beforeApps.get(app.app);
@@ -251,6 +300,9 @@ export const ScreenReportBody: React.FC<ScreenReportBodyProps> = ({renderHeader,
                 })}
               </ListSection>
               <View style={styles.actions}>
+                {kind ? (
+                  <Pill tone="quiet" icon="x" label={t('screenTime.allKinds')} onPress={() => setPickedKind(null)} />
+                ) : null}
                 {apps.length > TOP ? (
                   <Pill
                     tone="quiet"

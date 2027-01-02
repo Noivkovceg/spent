@@ -2,6 +2,8 @@ import React, {useMemo, useState} from 'react';
 import {ScrollView, StyleSheet, View} from 'react-native';
 import {useRoute, type RouteProp} from '@react-navigation/native';
 import {useTranslation} from 'react-i18next';
+import {SheetManager} from 'react-native-actions-sheet';
+import {kindOfApp} from '../../../../domain/appKinds';
 import {shiftIsoDay} from '../../../../domain/dates';
 import {whenKey} from '../../../../domain/when';
 import {useWhenWords} from '../../../../ui/hooks/useWhenWords';
@@ -24,11 +26,14 @@ import {DayBars} from '../../../../ui/molecules/DayBars';
 import {HeroCard} from '../../../../ui/molecules/HeroCard';
 import {HourBars} from '../../../../ui/molecules/HourBars';
 import {ListSection} from '../../../../ui/molecules/ListSection';
+import {Row} from '../../../../ui/molecules/Row';
 import {SectionHeader} from '../../../../ui/molecules/SectionHeader';
 import {ShareRow} from '../../../../ui/molecules/ShareRow';
 import {TurnPages} from '../../../../ui/molecules/TurnPages';
 import {ReportPeriodHead} from '../../components/ReportPeriodHead';
+import {APP_KIND_LOOKS} from '../../appKindLooks';
 import {useAppDetail} from '../../hooks/useAppDetail';
+import {useAppKinds} from '../../hooks/useAppKinds';
 
 /** A month names every fifth day under its bars. */
 const NAMED_EVERY = 5;
@@ -46,6 +51,8 @@ export const AppUseScreen: React.FC = () => {
     params.app,
     params.name,
   );
+  const {said, say} = useAppKinds();
+  const kind = kindOfApp(params.app, said ?? new Map());
   const week = length === 'week';
   const whenWords = useWhenWords();
   const [pickedHour, setPickedHour] = useState<number | null>(null);
@@ -106,6 +113,23 @@ export const AppUseScreen: React.FC = () => {
               </PrimaryText>
             ) : null}
           </HeroCard>
+          {said ? (
+            <ListSection style={gs.mt10}>
+              <Row
+                icon={APP_KIND_LOOKS[kind].icon}
+                tint={APP_KIND_LOOKS[kind].color}
+                title={t('screenTime.countsAs')}
+                value={t(`screenTime.kind.${kind}`)}
+                container="grouped"
+                onPress={() => {
+                  void SheetManager.show('app-kind-sheet', {
+                    payload: {name: params.name, current: kind, onSelect: chosen => say(params.app, chosen)},
+                  });
+                }}
+                testID="app-kind"
+              />
+            </ListSection>
+          ) : null}
           <View style={styles.actions}>
             <Pill
               tone="quiet"

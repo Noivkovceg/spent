@@ -45,6 +45,8 @@ import type {ExportData} from './validate';
  *   v11         — Spent (DB schema v11): `diaryEntries`, the diary. Additions only.
  *   v12         — Spent (DB schema stays at v11): an app of a screen day may carry `spans`, when it was
  *                 in front. Additions only.
+ *   v13         — Spent (DB schema v12): an expense may carry `receipts`, the names of its pictures;
+ *                 `appKinds`, what the user said an app is for. Additions only.
  *
  * RULES:
  *   - Bump when the ExportData shape or data semantics change.
@@ -53,10 +55,10 @@ import type {ExportData} from './validate';
  *
  * FILE NAMING:
  *   Exported files are named: spent_v{version}_{timestamp}.json
- *   Example: spent_v12_20261228163018.json
+ *   Example: spent_v13_20261228163018.json
  *   The version in the filename matches the version inside the JSON.
  */
-export const CURRENT_EXPORT_VERSION = 12;
+export const CURRENT_EXPORT_VERSION = 13;
 
 /**
  * A file written by a NEWER app may carry fields this version does not know

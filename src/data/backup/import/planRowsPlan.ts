@@ -2,7 +2,7 @@ import type {ExportData} from '../export/format';
 
 /**
  * The v8 lists of a backup as a restore writes them (blocks, habits, goals and reviews), v10's screen
- * time and v11's diary. Pure, like the rest of the planner. A row that names a schedule line or a habit the file lacks is not lost: a block
+ * time, v11's diary and v13's apps. Pure, like the rest of the planner. A row that names a schedule line or a habit the file lacks is not lost: a block
  * becomes one with no rule, a goal one about no habit; only a habit's day needs its habit.
  */
 
@@ -26,6 +26,7 @@ export interface PlannedRows {
   monthReviews: Array<Planned<Row<'monthReviews'>>>;
   screenDays: Array<Planned<Row<'screenDays'>>>;
   diaryEntries: Array<Planned<Row<'diaryEntries'>>>;
+  appKinds: Array<Planned<Row<'appKinds'>>>;
 }
 
 const planned = <T extends {category?: {name: string} | undefined; createdAt?: number; updatedAt?: number}>(
@@ -73,6 +74,7 @@ export const planRows = (data: ExportData, now: number): PlannedRows => {
     monthReviews: firstOfEach(data.monthReviews, review => review.month).map(review => planned(review, now)),
     screenDays: firstOfEach(data.screenDays, row => row.day).map(row => planned(row, now)),
     diaryEntries: data.diaryEntries.map(entry => planned(entry, now)),
+    appKinds: firstOfEach(data.appKinds, row => row.app).map(row => planned(row, now)),
   };
 };
 

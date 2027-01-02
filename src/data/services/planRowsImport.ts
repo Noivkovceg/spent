@@ -1,6 +1,7 @@
 import {nanoid} from 'nanoid';
 import type {Model} from '@nozbe/watermelondb';
 import {database} from '../database/database';
+import type {AppKindRow} from '../database/models/AppKindRow';
 import type {Block} from '../database/models/Block';
 import type {BlockRule} from '../database/models/BlockRule';
 import type {DiaryEntryRow} from '../database/models/DiaryEntryRow';
@@ -23,7 +24,7 @@ interface Tools {
   keepTimestamps: (record: Model, stamps: {createdAt: number; updatedAt: number}) => void;
 }
 
-/** The v8, v10 and v11 rows of a restore, prepared for its one batch. Every id is made anew. */
+/** The v8, v10, v11 and v13 rows of a restore, prepared for its one batch. Every id is made anew. */
 export const preparePlanRows = (plan: PlannedRows, {userId, categoryId, keepTimestamps}: Tools): Model[] => {
   const rules = new Map(plan.blockRules.map(rule => [rule.ref, nanoid(24)]));
   const habits = new Map(plan.habits.map(habit => [habit.ref, nanoid(24)]));
@@ -163,6 +164,14 @@ export const preparePlanRows = (plan: PlannedRows, {userId, categoryId, keepTime
         entry.pinned = row.pinned;
         entry.archivedAt = row.archivedAt ?? null;
         keepTimestamps(entry, row);
+      }),
+    ),
+    ...plan.appKinds.map(row =>
+      database.get<AppKindRow>('app_kinds').prepareCreate(known => {
+        known.userId = userId;
+        known.app = row.app;
+        known.kind = row.kind;
+        keepTimestamps(known, row);
       }),
     ),
   ];
