@@ -28,6 +28,7 @@ import {
   unarchiveCategory,
   updateCategoryById,
 } from '../../src/data/services/categoryService';
+import {getAppKinds, setAppKind} from '../../src/data/services/appKindService';
 import {createExpense, updateExpenseById} from '../../src/data/services/expenseService';
 import {createIncome, updateIncome} from '../../src/data/services/incomeService';
 import {createRefund, updateRefund} from '../../src/data/services/refundService';
@@ -386,7 +387,11 @@ const WRITERS: Writer[] = [
       const savings = await seedAccount(userId, 'Savings');
       const timeEntryId = await createTimeEntry(userId, {title: 'Out', startAt: AT('09:30'), endAt: AT('11:00')});
       const otherEntryId = await createTimeEntry(userId, {title: 'Work', startAt: AT('12:00'), endAt: AT('13:00')});
-      const id = await createExpense(userId, 'Lunch', 250, 'with Ravi', food, WHEN, {timeEntryId, paidIn: DOLLARS});
+      const id = await createExpense(userId, 'Lunch', 250, 'with Ravi', food, WHEN, {
+        timeEntryId,
+        paidIn: DOLLARS,
+        receipts: [{name: photoName(1), width: 4, height: 3}],
+      });
       await linkToRule('expenses', id, await seedRule(userId, food, savings));
       return {
         id,
@@ -417,6 +422,10 @@ const WRITERS: Writer[] = [
             // Every argument but the last is left as it is.
             apply: () => updateExpenseById(id, ...LEFT_AS_IT_IS, EUROS),
             columns: PAID_IN,
+          },
+          receipts: {
+            apply: () => updateExpenseById(id, ...LEFT_AS_IT_IS, undefined, []),
+            columns: ['receipts'],
           },
         },
       };
@@ -567,8 +576,8 @@ const WRITERS: Writer[] = [
     // REC-1: an edit of "the recurring entry" opened from an entry the rule made reaches that entry.
     fn: 'updateRule',
     table: 'expenses',
-    // No timer runs when a rule adds its entry, and a rule knows only the user's own currency.
-    mayBeEmpty: ['time_entry_id', ...PAID_IN],
+    // No timer runs when a rule adds its entry, a rule knows only the user's own currency, and has no receipt.
+    mayBeEmpty: ['time_entry_id', ...PAID_IN, 'receipts'],
     seed: async () => {
       const {userId, food, travel} = await seedUser();
       const savings = await seedAccount(userId, 'Savings');
@@ -1154,6 +1163,30 @@ const WRITERS: Writer[] = [
     },
   },
   {
+    fn: 'setAppKind',
+    table: 'app_kinds',
+    seed: async () => {
+      const {userId} = await seedUser();
+      const app = 'com.example.chat';
+      await setAppKind(userId, app, 'chat');
+      const [row] = await database.get('app_kinds').query().fetch();
+      return {
+        id: row?.id ?? '',
+        empty: () => setAppKind(userId, app, 'chat'),
+        patches: {
+          kind: {
+            apply: async () => {
+              await setAppKind(userId, app, 'work');
+              // Said again, it is the same app's one row.
+              expect([...(await getAppKinds(userId))]).toEqual([[app, 'work']]);
+            },
+            columns: ['kind'],
+          },
+        },
+      };
+    },
+  },
+  {
     // A day read again a moment later: it is told whole each time.
     fn: 'saveScreenDays',
     table: 'screen_days',
@@ -1236,6 +1269,8 @@ const EDIT_SITES: Record<string, number> = {
   // (timeService.test.ts).
   'services/timeService.ts': 4,
   'services/incomeService.ts': 2,
+  // What an app is for, said again (writer above; appKindService.test.ts).
+  'services/appKindService.ts': 1,
   // A day of screen time read again (writer above; screenTimeService.test.ts).
   'services/screenTimeService.ts': 1,
   // updateDiaryEntry and setDiaryArchived (writers above; diaryService.test.ts).
